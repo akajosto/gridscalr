@@ -35,6 +35,15 @@ jobs:
       - name: Run local verification gate
         run: npm run check:local
 
+      - name: Install Chromium
+        run: npx playwright install chromium
+
+      - name: Run browser and canvas navigation regressions
+        run: |
+          npm run test:ui
+          npm run test:canvas
+          npm run test:touch
+
   package:
     name: Build and verify Windows portable ZIP
     runs-on: windows-2022
@@ -56,15 +65,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Install Chromium
-        run: npx playwright install chromium
-
-      - name: Run browser and canvas navigation regressions
-        run: |
-          npm run test:ui
-          npm run test:canvas
-          npm run test:touch
 
       - name: Test Rust commands and per-user demo preservation
         run: cargo test --manifest-path src-tauri/Cargo.toml --lib
