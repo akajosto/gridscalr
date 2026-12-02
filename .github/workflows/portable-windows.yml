@@ -1,6 +1,7 @@
 name: Portable Windows package
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - packaging/portable-windows-0.36.0
@@ -77,13 +78,25 @@ jobs:
           $process = Start-Process `
             -FilePath "src-tauri/target/debug/gridscalr.exe" `
             -ArgumentList "--smoke-test `"$smoke`"" `
-            -Wait `
             -PassThru
           $result = Join-Path $smoke "result.json"
+          $deadline = (Get-Date).AddMinutes(5)
+          while (-not (Test-Path $result) -and (Get-Date) -lt $deadline) {
+            $process.Refresh()
+            if ($process.HasExited) {
+              throw "The debug smoke test exited with code $($process.ExitCode) before creating result.json."
+            }
+            Start-Sleep -Seconds 2
+          }
           if (-not (Test-Path $result)) {
+            Stop-Process -Id $process.Id -Force
             throw "The debug smoke test did not create result.json."
           }
           Get-Content $result
+          if (-not $process.WaitForExit(15000)) {
+            Stop-Process -Id $process.Id -Force
+            throw "The debug smoke test wrote result.json but did not exit within 15 seconds."
+          }
           if ($process.ExitCode -ne 0) {
             throw "The debug save/reopen smoke test failed with exit code $($process.ExitCode)."
           }
