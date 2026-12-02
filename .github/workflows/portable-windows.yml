@@ -76,7 +76,7 @@ jobs:
           $smoke = Join-Path $env:RUNNER_TEMP "gridscalr-smoke"
           $process = Start-Process `
             -FilePath "src-tauri/target/debug/gridscalr.exe" `
-            -ArgumentList @("--smoke-test", "`"$smoke`"") `
+            -ArgumentList "--smoke-test `"$smoke`"" `
             -Wait `
             -PassThru
           $result = Join-Path $smoke "result.json"
