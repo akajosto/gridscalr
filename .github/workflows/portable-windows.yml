@@ -70,10 +70,22 @@ jobs:
       - name: Test Rust commands and per-user demo preservation
         run: cargo test --manifest-path src-tauri/Cargo.toml --lib
 
-      - name: Build and run the debug save/reopen smoke test
+      - name: Build debug executable
+        id: build-debug
+        run: npm run tauri build -- --debug --no-bundle
+
+      - name: Upload Windows debug executable
+        if: success() && steps.build-debug.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: GridScalr-0.36.0-Windows-x64-Debug
+          path: src-tauri/target/debug/gridscalr.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Run the debug save/reopen smoke test
         shell: pwsh
         run: |
-          npm run tauri build -- --debug --no-bundle
           $smoke = Join-Path $env:RUNNER_TEMP "gridscalr-smoke"
           $process = Start-Process `
             -FilePath "src-tauri/target/debug/gridscalr.exe" `
