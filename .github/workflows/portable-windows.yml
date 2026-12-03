@@ -207,3 +207,5 @@ jobs:
             ${{ runner.temp }}/GridScalr-0.36.0-Windows-x64-Portable.zip.sha256
           if-no-files-found: error
           retention-days: 14
+
+# Retry Windows portable packaging
