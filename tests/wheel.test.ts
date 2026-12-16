@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { wheelDeltaPixels, wheelZoomFactor } from "../src/canvas/pointer/wheel";
+import { wheelDeltaPixels, wheelNavigationAction, wheelZoomFactor } from "../src/canvas/pointer/wheel";
 
 describe("wheel zoom", () => {
   it("normalizes line and page deltas to pixels", () => {
@@ -27,5 +27,24 @@ describe("wheel zoom", () => {
 
   it("ignores empty wheel events", () => {
     expect(wheelZoomFactor({ deltaY: 0, deltaMode: 0 })).toBe(1);
+  });
+});
+
+describe("wheel navigation gestures", () => {
+  it("uses an unmodified vertical wheel for zoom", () => {
+    expect(wheelNavigationAction({ deltaX: 0, deltaY: -120, ctrlKey: false, metaKey: false, shiftKey: false })).toBe("zoom");
+  });
+
+  it("uses Ctrl/Cmd plus vertical wheel for vertical scrolling without zooming", () => {
+    expect(wheelNavigationAction({ deltaX: 0, deltaY: 120, ctrlKey: true, metaKey: false, shiftKey: false })).toBe("pan-vertical");
+    expect(wheelNavigationAction({ deltaX: 0, deltaY: -120, ctrlKey: false, metaKey: true, shiftKey: false })).toBe("pan-vertical");
+  });
+
+  it("keeps Shift plus wheel for horizontal scrolling", () => {
+    expect(wheelNavigationAction({ deltaX: 0, deltaY: 120, ctrlKey: false, metaKey: false, shiftKey: true })).toBe("pan-horizontal");
+  });
+
+  it("does nothing for an empty wheel event", () => {
+    expect(wheelNavigationAction({ deltaX: 0, deltaY: 0, ctrlKey: false, metaKey: false, shiftKey: false })).toBe("none");
   });
 });
