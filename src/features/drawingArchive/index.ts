@@ -161,6 +161,14 @@ function formatForPath(path: string): DrawingArchiveFormat | null {
  * could later be materialized on disk. This prevents traversal and ambiguous
  * aliases from entering the project manifest.
  */
+function hasControlCharacter(path: string): boolean {
+  for (const character of path) {
+    const code = character.charCodeAt(0);
+    if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) return true;
+  }
+  return false;
+}
+
 function assertSafeArchivePath(path: string): void {
   const parts = path.split("/");
   if (
