@@ -121,8 +121,9 @@ describe("mixed drawing archive inspection", () => {
   });
 
   it("checks archive size before attempting to unzip", () => {
-    expect(() => inspectDrawingArchive(new Uint8Array(20), { ...smallLimits, maxArchiveBytes: 10 }))
-      .toThrowError(expect.objectContaining({ code: "archiveTooLarge" }));
+    expect(() =>
+      inspectDrawingArchive(new Uint8Array(20), { ...smallLimits, maxArchiveBytes: 10 }),
+    ).toThrowError(expect.objectContaining({ code: "archiveTooLarge" }));
   });
 
   it("checks per-entry and aggregate expansion limits before inflating drawing data", () => {
