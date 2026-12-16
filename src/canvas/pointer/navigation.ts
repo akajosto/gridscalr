@@ -8,7 +8,7 @@ import { store } from "../../state/store";
 import type { GestureKind } from "../../features/gestureRender";
 import type { Viewport } from "../viewport";
 import type { MarqueeState, PanState } from "./pointerState";
-import { wheelDeltaPixels, wheelZoomFactor } from "./wheel";
+import { wheelDeltaPixels, wheelNavigationAction, wheelZoomFactor } from "./wheel";
 
 export interface NavigationContext {
   viewport(): Viewport;
@@ -45,14 +45,11 @@ export class NavigationGesture {
     zoomAt: (point: Point, factor: number) => void,
   ): void {
     if (!store.project) return;
-    const deltaY = wheelDeltaPixels(event.deltaY, event.deltaMode);
-    const deltaX = wheelDeltaPixels(event.deltaX, event.deltaMode);
-    const zoom = deltaY !== 0 && !event.shiftKey;
-    const pan = event.shiftKey ? deltaY !== 0 || deltaX !== 0 : deltaY === 0 && deltaX !== 0;
-    if (!zoom && !pan) return;
+    const action = wheelNavigationAction(event);
+    if (action === "none") return;
     event.preventDefault();
 
-    if (zoom) {
+    if (action === "zoom") {
       const factor = wheelZoomFactor(event);
       if (factor === 1) return;
       this.context.beginViewGesture("wheel");
@@ -61,10 +58,16 @@ export class NavigationGesture {
       return;
     }
 
-    const dx = event.shiftKey ? deltaY || deltaX : deltaX;
+    const deltaY = wheelDeltaPixels(event.deltaY, event.deltaMode);
+    const deltaX = wheelDeltaPixels(event.deltaX, event.deltaMode);
     const view = this.context.viewport();
     this.context.beginViewGesture("wheel");
-    store.setView(view.zoom, view.panX - dx, view.panY);
+    if (action === "pan-vertical") {
+      store.setView(view.zoom, view.panX, view.panY - deltaY);
+    } else {
+      const dx = event.shiftKey ? deltaY || deltaX : deltaX;
+      store.setView(view.zoom, view.panX - dx, view.panY);
+    }
     this.context.endViewGesture("wheel");
   }
 
