@@ -128,9 +128,9 @@ describe("mixed drawing archive inspection", () => {
 
   it("checks per-entry and aggregate expansion limits before inflating drawing data", () => {
     const source = archive({ "large.pdf": new Uint8Array(100) });
-    expect(() =>
-      inspectDrawingArchive(source, { ...smallLimits, maxEntryBytes: 50 }),
-    ).toThrowError(expect.objectContaining({ code: "entryTooLarge" }));
+    expect(() => inspectDrawingArchive(source, { ...smallLimits, maxEntryBytes: 50 })).toThrowError(
+      expect.objectContaining({ code: "entryTooLarge" }),
+    );
     expect(() =>
       inspectDrawingArchive(source, { ...smallLimits, maxTotalUncompressedBytes: 50 }),
     ).toThrowError(expect.objectContaining({ code: "archiveExpansionTooLarge" }));
@@ -142,9 +142,9 @@ describe("mixed drawing archive inspection", () => {
       "two.pdf": "2",
       "three.pdf": "3",
     });
-    expect(() =>
-      inspectDrawingArchive(many, { ...smallLimits, maxEntries: 2 }),
-    ).toThrowError(expect.objectContaining({ code: "tooManyEntries" }));
+    expect(() => inspectDrawingArchive(many, { ...smallLimits, maxEntries: 2 })).toThrowError(
+      expect.objectContaining({ code: "tooManyEntries" }),
+    );
     expect(() => inspectDrawingArchive(archive({ "readme.txt": "notes" }))).toThrowError(
       expect.objectContaining({ code: "noDrawings" }),
     );
