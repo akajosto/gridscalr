@@ -176,7 +176,7 @@ function assertSafeArchivePath(path: string): void {
     path.startsWith("/") ||
     path.includes("\\") ||
     path.includes(":") ||
-    /[\u0000-\u001f\u007f-\u009f]/.test(path) ||
+    hasControlCharacter(path) ||
     parts.some(
       (part) =>
         !part ||
