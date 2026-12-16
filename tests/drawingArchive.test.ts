@@ -17,7 +17,23 @@ function archive(entries: Record<string, Uint8Array | string>): Uint8Array {
   );
 }
 
-const smallLimits: DrawingArchiveLimits = {
+
+function patchZipHeader(
+  source: Uint8Array,
+  signature: number,
+  fieldOffset: number,
+  update: (value: number) => number,
+): Uint8Array {
+  const bytes = new Uint8Array(source);
+  const view = new DataView(bytes.buffer);
+  for (let offset = 0; offset <= bytes.length - 4; offset += 1) {
+    if (view.getUint32(offset, true) !== signature) continue;
+    const field = offset + fieldOffset;
+    view.setUint16(field, update(view.getUint16(field, true)), true);
+  }
+  return bytes;
+}
+\nconst smallLimits: DrawingArchiveLimits = {
   maxArchiveBytes: 1024 * 1024,
   maxEntryBytes: 1024,
   maxTotalUncompressedBytes: 2048,
@@ -128,7 +144,28 @@ describe("mixed drawing archive inspection", () => {
     );
   });
 
-  it("rejects corrupt ZIP input with a stable error code", () => {
+
+  it("rejects encrypted ZIP entries before decompression", () => {
+    const plain = archive({ "encrypted.pdf": "data" });
+    const encrypted = patchZipHeader(
+      patchZipHeader(plain, 0x04034b50, 6, (flags) => flags | 1),
+      0x02014b50,
+      8,
+      (flags) => flags | 1,
+    );
+    expect(() => inspectDrawingArchive(encrypted)).toThrowError(
+      expect.objectContaining({ code: "encryptedEntry" }),
+    );
+  });
+
+  it("rejects ZIP64 size sentinels rather than passing them to the inflater", () => {
+    const plain = archive({ "large.pdf": "data" });
+    const zip64 = patchZipHeader(plain, 0x02014b50, 24, () => 0xffffffff);
+    expect(() => inspectDrawingArchive(zip64)).toThrowError(
+      expect.objectContaining({ code: "unsupportedZip64" }),
+    );
+  });
+\n  it("rejects corrupt ZIP input with a stable error code", () => {
     expect(() => inspectDrawingArchive(new Uint8Array([1, 2, 3, 4]))).toThrowError(
       expect.objectContaining({ code: "invalidArchive" }),
     );
