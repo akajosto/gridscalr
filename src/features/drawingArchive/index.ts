@@ -211,7 +211,9 @@ export function inspectDrawingArchive(
     throw new DrawingArchiveError("archiveTooLarge");
   }
 
-  assertSupportedZipContainer(archiveBytes);\n\n  const seenPaths = new Set<string>();
+  assertSupportedZipContainer(archiveBytes);
+
+  const seenPaths = new Set<string>();
   const skipped: DrawingArchiveSkippedEntry[] = [];
   let entryCount = 0;
   let totalUncompressedBytes = 0;
@@ -234,10 +236,6 @@ export function inspectDrawingArchive(
           throw new DrawingArchiveError("duplicatePath", path);
         }
         seenPaths.add(normalized);
-
-        if ((entry.flag & 1) !== 0) {
-          throw new DrawingArchiveError("encryptedEntry", path);
-        }
 
         if (!Number.isSafeInteger(entry.originalSize) || entry.originalSize < 0) {
           throw new DrawingArchiveError("invalidArchive", path);
