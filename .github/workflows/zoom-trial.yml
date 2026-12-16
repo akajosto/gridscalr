@@ -12,6 +12,7 @@ on:
       - "tests/rasterController.test.ts"
       - "tests/viewport.test.ts"
       - "tests/wheel.test.ts"
+      - "scripts/canvas-regression.mjs"
       - "package.json"
       - "package-lock.json"
       - "src-tauri/**"
