@@ -99,6 +99,44 @@ try {
     await dialog.waitFor({ state: "detached" });
   };
 
+  // Plain wheel zoom stays anchored to an off-centre cursor and never edits
+  // project geometry, even when an in/out cycle is repeated on a real canvas.
+  const wheelPoint = { x: 173, y: 319 };
+  const viewAtWheelPoint = async () =>
+    page.evaluate((point) => {
+      const { zoom, panX, panY } = window.__gridscalr.store.ui;
+      return {
+        zoom,
+        panX,
+        panY,
+        pageX: (point.x - panX) / zoom,
+        pageY: (point.y - panY) / zoom,
+      };
+    }, wheelPoint);
+  const projectBeforeWheel = await page.evaluate(() =>
+    JSON.stringify(window.__gridscalr.store.project),
+  );
+  const viewBeforeWheel = await viewAtWheelPoint();
+  await page.mouse.move(canvasBox.x + wheelPoint.x, canvasBox.y + wheelPoint.y);
+  await page.mouse.wheel(0, -120);
+  await page.waitForTimeout(100);
+  const zoomedIn = await viewAtWheelPoint();
+  assert.ok(zoomedIn.zoom > viewBeforeWheel.zoom, "plain wheel up should zoom in");
+  assert.ok(Math.abs(zoomedIn.pageX - viewBeforeWheel.pageX) < 1e-8);
+  assert.ok(Math.abs(zoomedIn.pageY - viewBeforeWheel.pageY) < 1e-8);
+
+  await page.mouse.wheel(0, 120);
+  await page.waitForTimeout(100);
+  const zoomedOut = await viewAtWheelPoint();
+  assert.ok(Math.abs(zoomedOut.zoom - viewBeforeWheel.zoom) < 1e-8);
+  assert.ok(Math.abs(zoomedOut.panX - viewBeforeWheel.panX) < 1e-8);
+  assert.ok(Math.abs(zoomedOut.panY - viewBeforeWheel.panY) < 1e-8);
+  assert.equal(
+    await page.evaluate(() => JSON.stringify(window.__gridscalr.store.project)),
+    projectBeforeWheel,
+    "wheel zoom must not change project geometry or calibration",
+  );
+
   // 1. Length: real pointer clicks, finish with Enter, then undo.
   const beforeLength = await itemIds();
   await page.keyboard.press("l");
