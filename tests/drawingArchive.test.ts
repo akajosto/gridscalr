@@ -95,7 +95,13 @@ describe("mixed drawing archive inspection", () => {
     ]);
   });
 
-  it.each(["../outside.pdf", "/absolute.pdf", "C:/drive.pdf", "folder\\escape.pdf", "folder/\u0000plan.pdf"])(
+  it.each([
+    "../outside.pdf",
+    "/absolute.pdf",
+    "C:/drive.pdf",
+    "folder\\escape.pdf",
+    "folder/\u0000plan.pdf",
+  ])(
     "rejects unsafe archive path %s",
     (path) => {
       expect(() => inspectDrawingArchive(archive({ [path]: "data" }))).toThrowError(
