@@ -90,11 +90,7 @@ function assertSupportedZipContainer(bytes: Uint8Array): void {
   const centralDirectorySize = view.getUint32(endRecord + 12, true);
   const centralDirectoryOffset = view.getUint32(endRecord + 16, true);
 
-  if (
-    disk !== 0 ||
-    centralDirectoryDisk !== 0 ||
-    entriesOnDisk !== entryCount
-  ) {
+  if (disk !== 0 || centralDirectoryDisk !== 0 || entriesOnDisk !== entryCount) {
     throw new DrawingArchiveError("invalidArchive");
   }
   if (
