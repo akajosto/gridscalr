@@ -69,6 +69,7 @@ export class DrawingArchiveError extends Error {
  * archives are rejected before the decompressor sees their payloads.
  */
 function assertSupportedZipContainer(bytes: Uint8Array): void {
+  if (bytes.byteLength < 22) throw new DrawingArchiveError("invalidArchive");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const minimum = Math.max(0, bytes.byteLength - 65_557);
   let endRecord = -1;
