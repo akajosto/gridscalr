@@ -214,10 +214,10 @@ needs a room register, a live area and quantity takeoff, and a table that can go
 to Excel and back without leaving the local project.
 
 All of the takeoff setup lives in **View → Takeoff settings…**, one hub with the
-tabs **Objects**, **Fields**, **Tables** and **Cards**. The Objects tab lists
+tabs **Objects**, **Fields**, **Tables** and **Key figures**. The Objects tab lists
 measured objects (categories) and counted objects (count types) together; Fields
 holds the typed properties and field sets; Tables manages the saved takeoff
-tables; and Cards sets the four KPI cards and what feeds them.
+tables; and Key figures sets the four key figures and what feeds them.
 
 ### 1. Define the property fields
 
@@ -248,18 +248,19 @@ the area is reported as missing instead of showing a partial sum.
 ### 3. Link the area measurements
 
 Select one or more area measurements on the drawing, open **View → Spaces…**,
-and use the link action on the room row. The hint under the buttons names how
-many area measurements are selected. Use the search action on a room to select
-and zoom to its first visible linked measurement. Linking the same measurement
+and use **Link selected measurement** on the room row (**Unlink** removes the
+selected linked measurements again). The hint under the buttons names how
+many area measurements are selected. **Show on drawing** in a room's **•••**
+menu selects and zooms to its first visible linked measurement. Linking the same measurement
 to another room moves it. Deleting a room asks first, unlinks its measurements
 but never deletes them, and a room with child spaces is kept until the children
 are moved or deleted.
 
 ### 4. Set the card sources
 
-Open **View → Takeoff settings… → Cards**. Tick the categories that feed
+Open **View → Takeoff settings… → Key figures**. Tick the categories that feed
 **Walls** and the count types that feed **Doors** under **Fed by**. **Rooms** and
-**Area** read the space register. The four cards read those ticks, never names; a
+**Area** read the space register. The four key figures read those ticks, never names; a
 card without a source shows 0 with a **Configure** action so a missing source is
 visible rather than a plausible wrong number.
 
@@ -271,7 +272,7 @@ table with **Object**, **Count**, **Unit** and **Value** columns and one row per
 item, and **Create takeoff table and place…** adds it and opens the placement
 dialog in one undo step. Opening the tab never creates a table by itself.
 
-To build your own table, choose **New takeoff table…**, name it, choose the
+To build your own table, choose **+ Ny**, name it, choose the
 **Source** (measurements or spaces) and the row mode, then choose columns
 from the built-in fields and the custom fields. Add grouping, sorting, totals and
 filters; the preview uses the real engine over the filtered rows. **Save** writes

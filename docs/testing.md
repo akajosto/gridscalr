@@ -10,7 +10,7 @@ before a release.
 | `npm run check:local` | The pre-push fast lane: every guard, docs, site build and check, formatting, lint, translations, themes, the type check, the full Vitest unit and robustness suites and the production build. No browser, Rust or network audit. |
 | `npm run check:full` | `check:local` plus the dependency audit, coverage, every browser and accessibility suite, the performance budget and `cargo fmt --check`, `cargo check` and `cargo test --lib`. |
 | `npm test -- --run` | Model, I/O, project-file, source-storage, report, PDF, geometry and package logic in Node, including `tests/robustness/`. |
-| `npm run test:robustness` | The robustness gate only: seeded page and save sequences, concurrent and crash-safe writes, the schema 1–28 migration corpus, source storage and empty projects. |
+| `npm run test:robustness` | The robustness gate only: seeded page and save sequences, concurrent and crash-safe writes, the schema 1–29 migration corpus, source storage and empty projects. |
 | `npm run test:coverage` | The same suite with V8 coverage and the CI thresholds. |
 | `npm run test:ui` | Playwright smoke flow through the browser fallback: open, measure, help, save, package menu state, and themed Layers inset surfaces (Light Green, System-light, Medium Grey and each dark palette). It also asserts the hidden open-pages row on the welcome screen and a zero-page project at 1440 × 900 and 1024 × 700 (status bar 28 px, workspace keeps the free space), and the two-tab close geometry with a left-edge tab click. It drags a page, a layer and a takeoff builder column and asserts, during the gesture, that the insertion line is visible at the landing slot, follows the pointer, paints above the panels, and that the moving rows are held. |
 | `npm run test:tabs` | Playwright open-pages flow: one seeded preview, preview replacement, the quick second-click pin, tab menus from pointer and keyboard, close and close others, roving focus and activation keys, rename and reorder label/order rules, page-delete pruning and the hidden zero-page row. |
@@ -30,7 +30,7 @@ before a release.
 | `npm run check:dependencies` | `npm audit` and `cargo audit` against the reviewed allowlist in `security/dependency-allowlist.json`; fails on a new moderate-or-higher advisory, an expired entry or a stale entry. |
 | `npm run check:actions` | Every remote `uses:` reference in `.github/workflows` is a 40-character commit SHA with a `# <version>` comment, and one action release never carries two SHAs. |
 | `npx vitest run tests/releaseArtifactCheck.test.ts` | The release-artifact rules: universal versus thin `lipo` output, bundle identity, `Info.plist` version, checksum listings, and the release workflow wiring that runs them. |
-| `npm run check:themes` | Theme token completeness (including the Layers inset surfaces) and WCAG AA contrast checks for the eight palettes. |
+| `npm run check:themes` | Theme token completeness (including the Layers inset surfaces and the dialog steps — Steel, Medium Grey and the light palettes define their own, the other dark palettes share the fixed ramp in `tokens.css`, #556) and WCAG AA contrast checks for the seven selectable palettes. |
 | `npm run theme:preview` | Captures a candidate palette from `docs/theme-preview/` over the demo project (`--themes=light,navy` by default). |
 | `cargo test --manifest-path src-tauri/Cargo.toml --lib` | Atomic saves, verified managed source copies, package create/inspect/extract, manifest limits, checksums, cancellation, ZIP traversal and symlinks. Runs on the Ubuntu `rust` job and on all three `desktop` matrix entries, Windows and macOS included. |
 | `npm run bench:history` / `npm run bench:large` | Synthetic undo/history timing and the large-project reference benchmark documented in `docs/limitations.md`. |
@@ -144,22 +144,37 @@ reviewed decision, not an assumption.
 
 Observed results (the same numbers are in
 [`performance/history.md`](performance/history.md) under the renderer follow-up
-entry). The Linux rows are the forced tiled path produced locally on this head.
-The macOS and Windows rows are the packaged CI smoke results from the desktop
-matrix; the probe forces the tiled path, so the numbers do not depend on which
-run's first-tile rule fired:
+entry). The Linux rows are the forced tiled path produced locally on this head
+after the F-150 crop-origin fix. The pre-fix macOS and Windows rows are the
+packaged CI smoke results from before that fix, kept as the reproduction
+record. The probe forces the tiled path, so the numbers do not depend on
+which run's first-tile rule fired. The rerun rows are CI run
+[48626721925](https://github.com/MajorJohnDoe/gridscalr/actions/runs/48626721925)
+(`main` code plus the manual-dispatch trigger, at below-cap geometries):
 
 | Platform and run | Capture | Zoom | Tiles used | Differing pixels | Max delta | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
-| Packaged local Linux WebKitGTK (820 × 820, DPR 1) | forced tiled path | 1 | yes | 1 130 / 672 256 (0.168 %) | 6 | match |
-| | | 3 | yes | 6 760 / 672 256 (1.006 %) | 156 | mismatch |
+| Packaged local Linux WebKitGTK (832 × 773, DPR 1, after fix) | forced tiled path | 1 | yes | 1 689 / 643 136 (0.263 %) | 3 | match |
+| | | 3 | yes | 24 / 643 136 (0.0037 %) | 1 | match |
 | | | 6 | yes | 0 | 0 | match |
-| CI macOS WKWebView | forced tiled path | 1 | yes | 9 380 / 234 016 (4.008 %) | 161 | mismatch |
+| Packaged local Linux WebKitGTK, forced device scale 1.25 (after fix) | forced tiled path | 1 | yes | 1 836 / 1 761 276 (0.104 %) | 6 | match |
+| | | 3 | yes | 177 / 1 761 276 (0.010 %) | 21 | match |
+| | | 6 | yes | 16 / 1 761 276 (0.0009 %) | 1 | match |
+| CI macOS WKWebView (before fix) | forced tiled path | 1 | yes | 9 380 / 234 016 (4.008 %) | 161 | mismatch |
 | | | 3 | yes | 2 760 / 234 016 (1.179 %) | 119 | mismatch |
 | | | 6 | yes | 257 / 234 016 (0.110 %) | 1 | match |
-| CI Windows WebView2 | forced tiled path | 1 | yes | 12 474 / 266 800 (4.675 %) | 132 | mismatch |
+| CI Windows WebView2 (before fix) | forced tiled path | 1 | yes | 12 474 / 266 800 (4.675 %) | 132 | mismatch |
 | | | 3 | yes | 6 658 / 266 800 (2.496 %) | 145 | mismatch |
 | | | 6 | yes | 6 216 / 266 800 (2.330 %) | 156 | mismatch |
+| CI Windows WebView2 (run 48626721925, after fix) | forced tiled path | 1 | yes | 700 / 252 800 (0.277 %) | 5 | match |
+| | | 3 | yes | 0 | 0 | match |
+| | | 6 | yes | 0 | 0 | match |
+| CI macOS WKWebView (run 48626721925, after fix) | forced tiled path | 1 | yes | 6 / 219 596 (0.0027 %) | 1 | match |
+| | | 3 | yes | 2 / 219 596 (0.0009 %) | 1 | match |
+| | | 6 | yes | 259 / 219 596 (0.118 %) | 1 | match |
+| CI Ubuntu WebKitGTK (run 48626721925, after fix) | forced tiled path | 1 | yes | 1 689 / 643 136 (0.263 %) | 3 | match |
+| | | 3 | yes | 24 / 643 136 (0.0037 %) | 1 | match |
+| | | 6 | yes | 0 | 0 | match |
 
 Every Linux level above recorded `forced: true` and `tilesUsed: true`, so
 `tilePathExercised` is true and each level is tile verification rather than a
@@ -167,14 +182,43 @@ fallback. The macOS and Windows rows were captured with the forced tiled path as
 all three platforms' CI reports record `forced: true`. Before forcing, one
 `ubuntu-22.04` CI run left zoom 1 and zoom 3 `not-used` while zoom 6 used tiles;
 that variability is why the probe forces the path instead of pinning one run. A `not-used` level now means the
-runtime lacks `createImageBitmap`/`OffscreenCanvas` or the forced capture
-failed; a capture that never becomes ready is `unready`. Neither is a pass. The WebKit zoom-3 differences are page-wide and
-have no blank block or material 1-pixel shift, but their maximum channel delta
-(156 on Linux, 119 on macOS) exceeds the 64 allowance, so the tightened verdict
-records them as `mismatch`. The Windows WebView2 differences and the macOS
-WKWebView zoom-1 difference (4.008 %) are the open finding F-150
-([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)), not verified
-matches.
+runtime lacks `createImageBitmap`/`OffscreenCanvas`, the forced capture
+failed, **or the view is cap-bound**: when a cap lowers the render scale below
+`zoom × dpr` the tile path is inactive by design, so `tilePathActive()` is
+false and the level is `not-used`/`passed: false` even though the behaviour is
+correct. A Windows or high-DPR rerun must therefore use a below-cap geometry
+for its "match or antialias" expectation (the 1920 × 1080 DPR 2 geometry at
+zoom 6 is cap-bound and cannot meet it); a `not-used` at a cap-bound level is
+the expected outcome for that level, not a raster mismatch. A capture that
+never becomes ready is `unready`. Neither is a pass.
+
+Before the fix, the same Linux WebKitGTK window at 832 × 773 differed at zoom 3
+on 15 971 / 643 136 pixels (2.483 %, max delta 171) and at zoom 6 on
+5 763 / 643 136 pixels (0.896 %, max delta 156); zoom 1 differed on 1 689
+(0.263 %, max delta 3) and was already a `match`. Those verdicts tracked the
+crop's fractional device origin: the tile lattice started on whole device
+pixels while the whole-page crop origin did not, so the two PDF.js transforms
+differed by half a device pixel and the anti-aliased edges moved with it. The
+primary raster now expands its shared crop outward to whole device pixels
+(`resolveRasterCrop()` in `src/features/tileCache/crop.ts`) and hands the
+renderer the one resolved scale. Both measured Linux runs, DPR 1 and the forced
+1.25, sit below the 4096 px side and 8 M pixel caps, where the tile path is used
+and the alignment scale equals the lattice scale. When a cap binds, the two
+scales cannot share a device phase, so the primary canvas uses the single
+full-page path for that view; it never renders the same view through both paths
+with different scales ([#450](https://github.com/MajorJohnDoe/gridscalr/issues/450)).
+The caps, tile lattice, 512 px tile size, budget and queue are unchanged.
+
+The rerun above closes F-150: every level on all three runners is a strict
+`match` (`forced: true`, `tilesUsed: true`, `blankBlocks: 0`, `offset: false`,
+`bestShift: null`; the residual is at most 0.277 % of pixels at a maximum
+channel delta of 5, i.e. antialiased-edge noise invisible at rest, against
+pre-fix deltas of 119–161). A cap-bound level still reports `not-used` by
+design (see above) and is not a mismatch. The macOS row is CI-runner evidence:
+the project has no Mac, so macOS is not a release requirement. The probe
+remains report-only, so a platform result is evidence rather than a pipeline
+gate; the CI workflow now also accepts a manual dispatch, which reruns the
+desktop matrix on demand.
 
 ## Module boundaries and the Rust command cap
 
@@ -357,7 +401,7 @@ full Vitest log.
 | --- | --- |
 | `pageIdentity.test.ts` | A seeded sequence of insert, reorder, duplicate, delete, import, source replacement, bulk edit, undo/redo, save and load. After every step it checks unique IDs, live item, layer-home and layer-page-state references, display page numbers, stable `PageId` bindings, operation-accounted counts and `validateProject()` errors. One import, one reorder, one insert, one bulk duplicate and one bulk edit are each one undo step; single-page delete and duplicate clear history and write checkpoints, and bulk delete clears history once after one checkpoint. |
 | `saveConflict.test.ts` | Two writers against one project path. A stale stamp conflicts, the default conflicted copy preserves both versions, overwrite requires an explicit choice, a failed write keeps the previous file and the in-memory project valid, a deleted target is not recreated, and a no-op save does not rewrite. |
-| `migrations.test.ts` | One committed fixture per schema 1–28. Each fixture uses that version's structure, migrates to schema 28, preserves its documents, pages, measurements, categories, assets and version-specific fields, produces deterministic page IDs, reports invalid references instead of dropping them, proves schema 24 → 25 does not move source paths, schema 25 → 26 adds no hierarchy, schema 26 → 27 keeps every TIF's embedded PDF byte for byte without adding a cache marker, and schema 27 → 28 adds only empty field/space/schedule arrays and default summary cards. `tests/schema28.test.ts` covers the new entities, custom values, placements, determinism, invalid-reference reporting and doctor repairs; `tests/derivedPdf.test.ts` covers the schema 27 cache marker, its key rule and its validation codes. |
+| `migrations.test.ts` | One committed fixture per schema 1–29. Each fixture uses that version's structure, migrates to schema 29, preserves its documents, pages, measurements, categories, assets and version-specific fields, produces deterministic page IDs, reports invalid references instead of dropping them, proves schema 24 → 25 does not move source paths, schema 25 → 26 adds no hierarchy, schema 26 → 27 keeps every TIF's embedded PDF byte for byte without adding a cache marker, schema 27 → 28 adds only empty field/space/schedule arrays and default summary cards, and schema 28 → 29 adds only an empty template list with every item counted. `tests/schema28.test.ts` covers the new entities, custom values, placements, determinism, invalid-reference reporting and doctor repairs; `tests/derivedPdf.test.ts` covers the schema 27 cache marker, its key rule and its validation codes. |
 | `sourceStorage.test.ts` | Reference versus managed mode, managed-copy identity, consolidation leaving the original bytes untouched, a changed reference being reported and never auto-accepted, a managed drawing included once in a package, empty project save/load/import, and page identity through reorder, delete and source replacement. |
 | `adversarialInputs.test.ts` | The seeded path, archive, project and source-storage corpus described under [Adversarial path, archive and project corpus](#adversarial-path-archive-and-project-corpus): spelling variants, UNC, drive-relative and traversal names, case-variant duplicates, oversized and truncated input, managed-copy destinations, structured errors and the Rust guard inventory. |
 
@@ -399,9 +443,12 @@ Rust, workflow or toolchain file changed, including a merge to `main`; a
 frontend-only or docs-only change skips them and the required check stays
 green. The `desktop` job repeats `cargo test --lib` on Ubuntu, Windows and macOS
 before it builds the shell, and is skipped altogether in the same cases. Its
-Windows and macOS entries then run the packaged `--smoke-test`. The path guard
-encodes Windows and macOS file-system rules, so it has to be exercised on those
-platforms rather than inferred from a POSIX run.
+Windows and macOS entries then run the packaged `--smoke-test`. The macOS entry
+is best-effort (`continue-on-error`): a macOS runner loss, cancellation or
+build failure is recorded on that job but cannot fail the workflow run, while
+the Ubuntu and Windows entries stay strict. The path guard encodes Windows and
+macOS file-system rules, so it has to be exercised on those platforms rather
+than inferred from a POSIX run.
 
 `src-tauri/src/path_guard_windows_tests.rs` is compiled on Windows only (the
 module is skipped elsewhere, so it may not depend on a POSIX path) and adds the
@@ -538,7 +585,7 @@ they are part of the release checklist in [`releasing.md`](releasing.md).
 ### Automated accessibility check
 
 `npm run test:a11y` opens the demo project in the browser fallback, injects
-`axe-core` through `@axe-core/playwright` and analyses twenty-one surfaces:
+`axe-core` through `@axe-core/playwright` and analyses twenty-three surfaces:
 
 | Surface | What is opened |
 | --- | --- |
@@ -563,6 +610,9 @@ they are part of the release checklist in [`releasing.md`](releasing.md).
 | Takeoff settings Fields tab | The Takeoff tab gear, then **Fields** |
 | Takeoff settings Tables tab | The Takeoff tab gear, then **Tables** |
 | Takeoff settings Cards tab | The Takeoff tab gear, then **Cards** |
+| New takeoff job wizard step 1 | **New takeoff job…** in the Takeoff tab head |
+| New takeoff job wizard step 2 | The wizard after choosing the Doors & floor factory template |
+| Takeoff workspace dialog | **Open takeoff workspace…** in the Takeoff tab head, Overview lens |
 
 A **serious** or **critical** axe violation fails the run. Moderate, minor and
 best-practice findings are printed with their target and are not hidden: there is
@@ -570,8 +620,8 @@ no allowlist, so a new serious rule fails immediately. The script also asserts
 that each dialog receives focus when it opens, that every palette/surface pair
 ran, and that the run raises no page errors.
 
-Each of the 8 palettes — **Medium Gray**, **Light Green**, **Light Gray**, **Dark Gray**,
-**Jade**, **Navy**, **Slate** and **Graphite** — runs the same twenty-one surfaces, so
+Each of the 7 palettes — **Steel**, **Medium Gray**, **Light Green**, **Light Gray**,
+**Dark Gray**, **Navy** and **Slate** — runs the same twenty-four surfaces, so
 the gate records 168 palette/surface checks. The measurement flyout and the four Takeoff settings tabs run a second
 time in Swedish, so a localized label that clips or breaks an accessible name
 fails too. The palette is
@@ -672,17 +722,61 @@ release binary cannot run the debug-only smoke harness (F-037, F-074):
   the extracted `.app.zip`, and detaches the image even when a check fails.
 - `scripts/verify-release-checksums.mjs` runs in the `checksums` job. It
   recomputes every downloaded artifact's SHA-256 and requires the merged
-  `SHA256SUMS.txt` to list each file once with the matching hash, including the
-  DMG and `.app.zip`.
+  `SHA256SUMS.txt` to list each file once with the matching hash. Windows is
+  mandatory: the portable `.exe`, the NSIS installer and the MSI must be
+  present. The macOS names are required whenever macOS produced artifacts. A
+  missing best-effort platform is named as a warning and in the job summary
+  instead of failing the release, and the release notes must name it too.
 
 Both CLIs are thin wrappers over `scripts/release-artifact-rules.mjs`, so the
 decisions are testable without macOS: `tests/releaseArtifactCheck.test.ts`
 proves that a thin binary, a missing bundle, a wrong bundle identity, a stale
 version, a missing macOS artifact, a wrong hash and an unlisted file are all
-rejected, and that the release workflow keeps the two checks and never runs
-`--smoke-test` against a release binary. The tool calls themselves only run in
-the release workflow. A physical macOS install stays unverified; see
-[`limitations.md`](limitations.md).
+rejected, and that the release workflow keeps the two checks, makes macOS and
+Linux best-effort, and never runs `--smoke-test` against a release binary. The
+tool calls themselves only run in the release workflow. A physical macOS install
+stays unverified; see [`limitations.md`](limitations.md).
+
+### Manual WebView2 Runtime check (Windows)
+
+The pre-start WebView2 check needs a Windows machine without the runtime, or a
+debug build with `GRIDSCALR_WEBVIEW2_MIN` set, to prove the dialog and the exit
+code. CI normally uploads no binary, so the Windows `desktop` job publishes an
+opt-in debug build for this check only.
+
+1. Make sure the `desktop-build` label is on the pull request **before** the run
+   that should produce the artifact. The label is the gate, and it is read from
+   the webhook payload captured when a run is created: the workflow does not
+   trigger on `labeled`, and a re-run reuses the original payload. Add the label
+   and then start a new run in one of these ways:
+
+   - push any commit to the branch, which is a `synchronize` event; or
+   - close and reopen the pull request, which is a `reopened` event and changes
+     no commit.
+
+2. Wait for `Desktop shell (windows-latest)` in that new run and download the
+   `gridscalr-windows-debug` artifact from the run summary. It is kept for
+   7 days and contains only `gridscalr.exe`: the WebView2 check runs before any
+   resource is loaded, so the bundled demo files are not needed.
+3. Run the extracted exe with the override, in either shell:
+
+   ```powershell
+   $env:GRIDSCALR_WEBVIEW2_MIN="9999.0.0.0"; .\gridscalr.exe
+   ```
+
+   ```bat
+   set GRIDSCALR_WEBVIEW2_MIN=9999.0.0.0 && gridscalr.exe
+   ```
+
+4. Expected: one dialog titled
+   `GridScalr — WebView2 Runtime required / WebView2 Runtime krävs`, then exit
+   code 1. The dialog names `9999.0.0.0`, the effective minimum, and a debug
+   build also prints one stderr line naming the override.
+
+The artifact is a debug build for manual verification only. It is never a
+release build, is not signed, and must not be used as one. The override and the
+check's release behaviour are described in
+[`releasing.md`](releasing.md#simulate-a-missing-webview2-runtime).
 
 ### Manual send-by-email checklist
 
@@ -743,9 +837,10 @@ Check each row in both English and Swedish, and at 100 % and 200 % UI scale.
 
 ## Visual regression
 
-`npm run test:visual` captures four stable screens from the demo project:
+`npm run test:visual` captures five stable screens from the demo project:
 
 - the main shell with a selected markup (`hero.png`);
+- the Properties panel for the selected measurement (`measurement-inspector.png`), pinning the label-size spacing;
 - the Markups and Layers panels (`markups.png`);
 - the Order dialog (`quantities.png`);
 - the Takeoff settings Objects tab with a custom counted object (`takeoff-settings-objects.png`).

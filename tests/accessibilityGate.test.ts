@@ -19,6 +19,7 @@ import {
   summarizeViolation,
   touchTargetFailures,
   uiScaleViewports,
+  unexpectedIncomplete,
 } from "../scripts/accessibility-rules.mjs";
 
 const root = resolve(__dirname, "..");
@@ -77,6 +78,13 @@ describe("accessibility gate rules", () => {
     ]);
   });
 
+  it("reviews gradient contrast but fails any other incomplete rule", () => {
+    expect(unexpectedIncomplete(["color-contrast"])).toEqual([]);
+    expect(unexpectedIncomplete(["color-contrast", "link-name"])).toEqual(["link-name"]);
+    expect(unexpectedIncomplete(["color-contrast", "color-contrast"])).toEqual([]);
+    expect(unexpectedIncomplete([])).toEqual([]);
+  });
+
   it("keeps the covered surfaces and the fail impacts explicit", () => {
     expect(A11Y_FAIL_IMPACTS).toEqual(["serious", "critical"]);
     expect(A11Y_SURFACES.map((surface) => surface.id)).toEqual([
@@ -101,19 +109,21 @@ describe("accessibility gate rules", () => {
       "takeoff-fields",
       "takeoff-tables",
       "takeoff-cards",
+      "takeoff-wizard",
+      "takeoff-wizard-custom",
+      "takeoff-dialog",
     ]);
   });
 
-  it("runs the shell and dialogs in every shipped palette", () => {
+  it("runs the shell and dialogs in every selectable palette", () => {
     expect(A11Y_THEMES.map((theme) => theme.id)).toEqual([
+      "steel",
       "medium-grey",
       "light-green",
       "light-grey",
       "dark-grey",
-      "jade",
       "navy",
       "slate",
-      "graphite",
     ]);
     expect(A11Y_THEMES.find((theme) => theme.id === "light-green")?.label).toBe("Light Green");
   });
@@ -123,13 +133,13 @@ describe("accessibility gate rules", () => {
     expect(checks).toHaveLength(A11Y_THEMES.length * A11Y_SURFACES.length);
     expect(new Set(checks.map((check) => check.key)).size).toBe(checks.length);
     expect(checks[0]).toEqual({
-      key: "medium-grey:shell",
-      theme: "medium-grey",
-      themeLabel: "Medium Gray",
+      key: "steel:shell",
+      theme: "steel",
+      themeLabel: "Steel",
       surface: "shell",
       surfaceLabel: "Main shell",
     });
-    expect(checks.at(-1)?.key).toBe("graphite:takeoff-cards");
+    expect(checks.at(-1)?.key).toBe("slate:takeoff-dialog");
   });
 
   it("lets a test narrow the theme list without changing the surfaces", () => {

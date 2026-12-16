@@ -1,11 +1,15 @@
 /* Shared chrome rules. Fallbacks keep the default jade theme pixel-identical. */
 
 ::-webkit-scrollbar-thumb {
-  background: var(--scrollbar, #384148);
+  background: var(--scrollbar, #686f74);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-hover, #4c585f);
+  background: var(--scrollbar-hover, #757e84);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: var(--scrollbar-active, #868b8f);
 }
 
 .topbar {
@@ -103,8 +107,13 @@
   box-shadow: var(--shadow-soft, 0 2px 10px rgba(0, 0, 0, 0.3));
 }
 
+/*
+ * The dialog body is the flat panel surface (#523); --modal-grad now colours
+ * only the title row (see .modal-header in dialogs.css), so the row reads as
+ * its own band above the body in every palette while the token stays defined.
+ */
 .modal {
-  background: var(--modal-grad, linear-gradient(180deg, #252d32, #1b2125));
+  background: var(--dialog-shell);
   border-color: var(--modal-border, #3a444a);
 }
 
@@ -198,4 +207,318 @@
 
 .markups-resizer::after {
   background: var(--border);
+}
+
+/*
+ * Unified neutral dark dialog scheme (v8, #562): every non-light palette
+ * shares the v8 ramp in tokens.css; this block adds the matching
+ * dialog-local text, accent, button, tab and focus colours so dialogs read
+ * as one neutral dark surface set in every dark palette, whatever the
+ * palette's own accent hue is outside dialogs. The light palettes
+ * (light-green, light-grey) match neither :not() and keep their own dialog
+ * styling byte-untouched.
+ */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal {
+  --text: #dadee3;
+  --text-strong: #f0f2f5;
+  /* v8 muted text: #AFB4BF measures 6.47:1 on the shell, 5.77:1 on the
+     panel step and 5.18:1 on the head step, so it stays AA on every dialog
+     surface while keeping a clear step below the primary text. */
+  --muted: #afb4bf;
+  /* One dialog accent/danger in every dark palette (v8): pale steel blue
+     with dark ink on the solid primary, pale pink for destructive text. */
+  --jade: #b8d4f1;
+  --jade-bright: #d7e8f8;
+  --jade-dim: rgba(184, 212, 241, 0.12);
+  --accent: #b8d4f1;
+  --accent-strong: #d7e8f8;
+  --accent-soft: rgba(184, 212, 241, 0.12);
+  --on-accent: #122536;
+  --danger: #f8cdcd;
+  --status-danger: #f8cdcd;
+  --modal-border: #5a6371;
+  --focus-ring: #b8d4f1;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .btn,
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .btn-ghost {
+  background: var(--dialog-panel);
+  border-color: var(--dialog-border);
+  color: var(--text);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .btn:hover:not(:disabled),
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .btn-ghost:hover:not(:disabled) {
+  background: var(--dialog-head);
+  border-color: var(--dialog-border-strong);
+  color: var(--text-strong);
+}
+
+/*
+ * Primary actions in dark dialogs wear the v8 solid accent with dark ink
+ * (hover one step paler). These selectors carry the same dark prefix plus
+ * :not(.btn-danger), so they outrank the grouped .btn rule above; without
+ * them the group would flatten primary, ghost and normal into one look.
+ * Danger primaries keep the grouped/danger pattern untouched.
+ */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .btn-primary:not(.btn-danger) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .btn-primary:not(.btn-danger):hover:not(:disabled) {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--on-accent);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .btn-primary:not(.btn-danger):disabled {
+  background: color-mix(in srgb, var(--accent) 30%, var(--dialog-shell));
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--text);
+  opacity: 1;
+}
+
+/*
+ * Trace buttons wear the .btn class but are transparent-by-design text
+ * buttons over their card/KPI/table cell (takeoffDialog.css); the button
+ * surface above must not turn them into pills resting on the card.
+ */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .schedules-card-trace,
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .quantity-kpi-trace,
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .quantity-order-trace {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+/*
+ * Configure links in the Mängd dialog (v8, #565): plain accent text buttons,
+ * not boxed pills — the trace exemption above keeps them off the raised
+ * button surface, this rule gives them the prototype's link treatment.
+ */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .takeoff-dialog-link,
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .schedules-card-configure {
+  background: transparent;
+  border-color: transparent;
+  color: var(--accent);
+  font-weight: 400;
+}
+
+/* Order-total trace values in the overview rows (v8 kv-list): plain text,
+   not a pill resting on the row. */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .takeoff-trace-value {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text);
+  font-weight: 400;
+}
+
+/* Card surfaces inside dialogs sit on the raised dialog step, not the
+   palette's --surface-raised, so the ramp holds inside every dialog. */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .schedules-card,
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .takeoff-card,
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .schedules-preview {
+  background: var(--dialog-panel);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal-close:hover {
+  background: var(--dialog-panel);
+  border-color: var(--dialog-border);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .segmented {
+  background: var(--dialog-inset);
+  border-color: var(--dialog-border);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .segmented-btn[aria-pressed="true"] {
+  background: var(--dialog-head);
+  color: var(--text-strong);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .dialog-tab:hover {
+  background: var(--dialog-panel);
+  color: var(--text);
+}
+
+/* Settings left navigation (v8 side-link): the active entry wears the accent
+   wash with a 3 px accent bar, not a boxed head band. The takeoff lens tabs
+   keep their own underline rule below (more specific selector). */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .dialog-nav {
+  border-right-color: var(--dialog-border);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .dialog-tab.is-active {
+  background: var(--accent-soft);
+  border-color: transparent;
+  box-shadow: inset 3px 0 0 var(--accent);
+  color: var(--text-strong);
+}
+
+/* Switches rest on the inset step inside a dialog, like the segmented
+   control; the checked state (more specific) keeps the v8 accent wash and
+   border, with the pale knob from settings.css. */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .switch {
+  background: var(--dialog-inset);
+  border-color: var(--dialog-border);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .switch[aria-checked="true"] {
+  background: var(--jade-dim);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--dialog-border));
+}
+
+/* Active Mängd lens tab (v8, #565): transparent ground, white semibold
+   text and the accent underline from the tab's bottom border. */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-dialog-tab.is-active {
+  background: transparent;
+  border-color: transparent;
+  border-bottom-color: var(--accent);
+  box-shadow: none;
+  color: var(--text-strong);
+}
+
+/*
+ * Objects table, calmed (dark palettes): one uniform row ground with
+ * hairline rules only — no zebra, no band tints — one muted header row,
+ * numeric spill columns right-aligned tabular, one subtle hover wash and
+ * one calm blue wash on the row being edited. Column layout and content
+ * are unchanged; colours, borders and alignment only.
+ */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"]) .modal .takeoff-object-sticky {
+  background: var(--dialog-panel);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-defaults {
+  background: transparent;
+  border-color: transparent;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  tbody
+  tr:nth-child(even) {
+  background: transparent;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  thead
+  th {
+  /* The header is not sticky and carries no band (v8): it scrolls away
+     with the rows under the sticky toolbar block. */
+  background: transparent;
+  color: var(--muted);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  th:nth-child(2),
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  td:nth-child(2) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  td {
+  font-variant-numeric: tabular-nums;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-objects
+  .category-overrides {
+  justify-content: flex-end;
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  tbody
+  tr:hover {
+  background: var(--dialog-head);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  tbody
+  tr:focus-within {
+  background: color-mix(in srgb, var(--accent) 12%, var(--dialog-shell));
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  td.takeoff-object-group-cell,
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-table
+  tbody
+  tr:nth-child(even)
+  td.takeoff-object-group-cell {
+  background: var(--dialog-panel);
+  color: var(--text-strong);
+  border-bottom-color: var(--dialog-border-strong);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-meta.is-default {
+  color: var(--muted);
+}
+
+/*
+ * Editable object names keep the shared dialog-input surface
+ * (--dialog-inset, as for every other .modal .input) on hover and focus;
+ * only the border deepens. The lighter --dialog-head band here made the
+ * name field read greyer than the search/add inputs above it. Read-only
+ * built-in names keep the calm transparent look from takeoffSettings.css.
+ */
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-name
+  .category-name:not(:read-only):not(:disabled):hover {
+  background: var(--dialog-inset);
+  border-color: var(--dialog-border-strong);
+}
+
+:root:not([data-theme="light-green"]):not([data-theme="light-grey"])
+  .modal
+  .takeoff-object-name
+  .category-name:not(:read-only):focus {
+  background: var(--dialog-inset);
+  border-color: var(--accent);
 }

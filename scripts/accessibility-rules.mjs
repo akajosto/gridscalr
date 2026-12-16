@@ -31,6 +31,9 @@ export const A11Y_SURFACES = [
   { id: "takeoff-fields", label: "Takeoff settings Fields tab" },
   { id: "takeoff-tables", label: "Takeoff settings Tables tab" },
   { id: "takeoff-cards", label: "Takeoff settings Cards tab" },
+  { id: "takeoff-wizard", label: "New takeoff job wizard step 1" },
+  { id: "takeoff-wizard-custom", label: "New takeoff job wizard step 2" },
+  { id: "takeoff-dialog", label: "Takeoff workspace dialog" },
 ];
 
 /**
@@ -39,14 +42,13 @@ export const A11Y_SURFACES = [
  * regression in one palette fails the gate instead of becoming a note (F-116).
  */
 export const A11Y_THEMES = [
+  { id: "steel", label: "Steel" },
   { id: "medium-grey", label: "Medium Gray" },
   { id: "light-green", label: "Light Green" },
   { id: "light-grey", label: "Light Gray" },
   { id: "dark-grey", label: "Dark Gray" },
-  { id: "jade", label: "Jade" },
   { id: "navy", label: "Navy" },
   { id: "slate", label: "Slate" },
-  { id: "graphite", label: "Graphite" },
 ];
 
 /**
@@ -103,6 +105,28 @@ export const UI_SCALE_MIN_CANVAS_PX = 240;
 
 export function isFailingImpact(impact, failImpacts = A11Y_FAIL_IMPACTS) {
   return failImpacts.includes(impact);
+}
+
+/**
+ * Axe cannot compute text contrast over a gradient or a pseudo-element
+ * background. Every dialog title row uses `--modal-grad` (#523), the shell
+ * and the welcome card have their own gradients, so nearly every surface
+ * reports `color-contrast` as incomplete rather than as a violation. That
+ * one rule is reviewed: the real contrast guard is
+ * `scripts/theme-token-rules.mjs` and `tests/theme.test.ts`. Any other
+ * incomplete rule fails the gate.
+ */
+export const A11Y_REVIEWED_INCOMPLETE_RULES = ["color-contrast"];
+
+/**
+ * Returns the rule IDs that make an incomplete result a failure. The reviewed
+ * gradient contrast rule is reported with its node targets, not hidden.
+ */
+export function unexpectedIncomplete(
+  incompleteRules,
+  reviewedRules = A11Y_REVIEWED_INCOMPLETE_RULES,
+) {
+  return [...new Set(incompleteRules)].filter((rule) => !reviewedRules.includes(rule));
 }
 
 /**

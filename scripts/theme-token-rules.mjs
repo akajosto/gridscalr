@@ -7,19 +7,56 @@
  * component-level token usage without importing the checking script itself.
  */
 
-/** Every shipped palette, including the default that `:root` carries. */
+/**
+ * Every selectable palette, including the Steel default. The Jade and
+ * Graphite palette files stay in `src/styles/themes/` dormant (no longer
+ * selectable or offered); they are not registered here, so the token gate
+ * and the picker cover exactly the palettes a user can choose.
+ */
 export const THEMES = [
+  "steel",
   "medium-grey",
   "light-green",
   "light-grey",
   "dark-grey",
-  "jade",
   "navy",
   "slate",
-  "graphite",
 ];
 
-/** Tokens every palette must define. */
+/**
+ * The dialog surface steps (#554), shared by the dark ramp below (#556), plus
+ * the dialog border roles (#557): ordinary card/table edges and the stronger
+ * head/total edges. The border tokens ride the same shared block.
+ */
+export const DIALOG_TOKENS = [
+  "--dialog-shell",
+  "--dialog-panel",
+  "--dialog-inset",
+  "--dialog-head",
+  "--dialog-border",
+  "--dialog-border-strong",
+];
+
+/**
+ * Dark palettes that share the ONE fixed dialog ramp in `tokens.css` (#556)
+ * instead of defining `--dialog-*` steps of their own. Every non-light
+ * palette shares the neutral charcoal ramp: Steel, Medium Grey, Navy, Slate
+ * and Dark Grey are selectable; Graphite and Jade are dormant palette files
+ * (migrated to Steel by `normalizeThemePreference`, not in `THEMES`) listed
+ * so a re-enabled palette inherits the ramp. The light palettes are
+ * deliberately absent: they define their own steps.
+ */
+export const SHARED_DARK_DIALOG_THEMES = [
+  "steel",
+  "medium-grey",
+  "navy",
+  "slate",
+  "dark-grey",
+  "graphite",
+  "jade",
+];
+
+/** Tokens every palette must effectively define (see `checkThemeTokens`). */
 export const REQUIRED = [
   "--bg",
   "--bg-deep",
@@ -34,6 +71,11 @@ export const REQUIRED = [
   "--danger",
   "--warning",
   "--border",
+  /* Scrollbar thumb roles: every palette defines all three states so the
+     thumb stays a visible, grabbable control on its panels (#496). */
+  "--scrollbar",
+  "--scrollbar-hover",
+  "--scrollbar-active",
   "--markups-bg",
   "--markups-head",
   "--markups-toolbar",
@@ -42,6 +84,15 @@ export const REQUIRED = [
   "--surface-sunken",
   "--surface-inset",
   "--surface-inset-foot",
+  /* Dialog surface hierarchy (#554/#556): Steel, Medium Grey and the light
+     palettes define their own steps; the shared dark palettes get theirs
+     from the fixed ramp block in tokens.css (merged by checkThemeTokens). */
+  "--dialog-shell",
+  "--dialog-panel",
+  "--dialog-inset",
+  "--dialog-head",
+  "--dialog-border",
+  "--dialog-border-strong",
   "--chrome-topbar",
   "--chrome-rail",
   /* The canvas and welcome glows read this token without a literal fallback. */
@@ -77,6 +128,14 @@ const PAIRS = [
   ["--text", "--bg", 4.5],
   ["--text-strong", "--bg", 4.5],
   ["--text", "--panel", 4.5],
+  /* #526: the inspector's text actions are plain `btn btn-small`, so they
+     rest on --panel-raised with --text like every standard button, and the
+     panel's boxed icon buttons use the same resting pair. The hover pairs
+     stay AA contracts for the standard button hover, the dialog ghost
+     hover and the panel icon hover below. */
+  ["--text", "--panel-raised", 4.5],
+  ["--text", "--panel-hover", 4.5],
+  ["--text-strong", "--panel-hover", 4.5],
   ["--muted", "--bg", 4.5],
   ["--muted", "--bg-deep", 4.5],
   ["--muted-2", "--panel", 4.5],
@@ -91,6 +150,46 @@ const PAIRS = [
   ["--jade-bright", "--panel", 3],
   ["--on-accent", "--jade", 4.5],
   ["--on-accent", "--jade-bright", 4.5],
+  /* Dialog hierarchy (#554/#556): primary and muted text on every dialog
+     step, strong text on the panel step and the header band (the modal title
+     row and table heads). Muted-2 is deliberately not pinned on these steps:
+     inside .modal it steps up to --muted, and table heads use --text. For a
+     shared dark palette the background here is the fixed ramp merged in by
+     checkThemeTokens, checked against that palette's own text tokens. */
+  ["--text", "--dialog-shell", 4.5],
+  ["--text", "--dialog-panel", 4.5],
+  ["--text", "--dialog-inset", 4.5],
+  ["--text", "--dialog-head", 4.5],
+  ["--muted", "--dialog-shell", 4.5],
+  ["--muted", "--dialog-panel", 4.5],
+  ["--muted", "--dialog-inset", 4.5],
+  ["--text-strong", "--dialog-panel", 4.5],
+  ["--text-strong", "--dialog-head", 4.5],
+  /* Dialog borders (#557, v8 ramp #562): a border is drawn between two
+     neighbouring surfaces, so each role must stay visible against shell,
+     panel and inset alike — never only against the surface it happens to
+     sit on in one screenshot. The thresholds are the shipped v8 minima
+     across all seven palettes (border #444B56 clears the panel step at
+     1.36:1, strong #5A6371 at 1.97:1); the strong role clears a higher
+     bar everywhere. */
+  ["--dialog-border", "--dialog-shell", 1.3],
+  ["--dialog-border", "--dialog-panel", 1.3],
+  ["--dialog-border", "--dialog-inset", 1.3],
+  ["--dialog-border-strong", "--dialog-shell", 1.9],
+  ["--dialog-border-strong", "--dialog-panel", 1.9],
+  ["--dialog-border-strong", "--dialog-inset", 1.9],
+  /* Scrollbar thumbs are UI-component affordances drawn over the panel and
+     Markups surfaces (the track is transparent), so each state must clear
+     the WCAG non-text 3:1 bar there; hover and active only get stronger. */
+  ["--scrollbar", "--panel", 3],
+  ["--scrollbar", "--markups-bg", 3],
+  ["--scrollbar", "--bg-deep", 3],
+  ["--scrollbar-hover", "--panel", 3],
+  ["--scrollbar-hover", "--markups-bg", 3],
+  ["--scrollbar-hover", "--bg-deep", 3],
+  ["--scrollbar-active", "--panel", 3],
+  ["--scrollbar-active", "--markups-bg", 3],
+  ["--scrollbar-active", "--bg-deep", 3],
   ["--cyan", "--statusbar-bg", 4.5],
   ["--amber", "--panel", 4.5],
   ["--warning", "--bg", 3],
@@ -120,6 +219,30 @@ export function parseTokens(css) {
     tokens.set(match[1], match[2].trim());
   }
   return tokens;
+}
+
+/**
+ * Extracts the shared fixed dark dialog ramp (#556) from `tokens.css`: the
+ * `--dialog-*` declarations of the one selector group that lists exactly
+ * `SHARED_DARK_DIALOG_THEMES`. A group listing any other set (a theme added
+ * to the ramp, or dropped from it, without updating the contract here) is
+ * not the ramp and yields an empty map, so the dark palettes then correctly
+ * report their dialog tokens as missing.
+ */
+export function parseSharedDarkDialogTokens(css) {
+  for (const match of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    const listed = [...match[1].matchAll(/data-theme="([^"]+)"/g)].map((entry) => entry[1]);
+    if (!listed.length) continue;
+    const isRamp =
+      listed.length === SHARED_DARK_DIALOG_THEMES.length &&
+      SHARED_DARK_DIALOG_THEMES.every((theme) => listed.includes(theme));
+    if (!isRamp) continue;
+    const block = parseTokens(match[2]);
+    return new Map(
+      DIALOG_TOKENS.filter((token) => block.has(token)).map((token) => [token, block.get(token)]),
+    );
+  }
+  return new Map();
 }
 
 function rgbOf(value) {
@@ -229,10 +352,34 @@ const WELCOME_TEXT_TOKENS = ["--text", "--text-strong", "--muted", "--muted-2"];
  * token, a solid pair that is not a hex pair or is below its minimum ratio, a
  * gradient welcome surface whose text stops below AA, or a danger-button state
  * below AA. An empty list means the palette passes.
+ *
+ * `sharedDialogTokens` (from `parseSharedDarkDialogTokens`) supplies the
+ * `--dialog-*` steps for a shared dark palette (#556): those themes must not
+ * define dialog steps of their own, and the pinned dialog pairs are checked
+ * against the shared ramp with the theme's own text tokens. Steel, Medium
+ * Grey and the light palettes ignore it (they must define their own steps);
+ * a shared dark palette checked without it reports the dialog tokens missing.
  */
-export function checkThemeTokens(theme, css) {
-  const tokens = parseTokens(css);
+export function checkThemeTokens(theme, css, sharedDialogTokens) {
+  const own = parseTokens(css);
+  const tokens = new Map(own);
   const issues = [];
+  if (SHARED_DARK_DIALOG_THEMES.includes(theme)) {
+    for (const token of DIALOG_TOKENS) {
+      if (own.has(token)) {
+        issues.push(
+          `${theme}: defines ${token}; dark themes use the shared ramp in tokens.css (#556)`,
+        );
+      }
+    }
+    if (sharedDialogTokens) {
+      for (const token of DIALOG_TOKENS) {
+        if (!tokens.has(token) && sharedDialogTokens.has(token)) {
+          tokens.set(token, sharedDialogTokens.get(token));
+        }
+      }
+    }
+  }
   const missing = REQUIRED.filter((token) => !tokens.has(token));
   if (missing.length) issues.push(`${theme}: missing ${missing.join(", ")}`);
 
@@ -250,6 +397,32 @@ export function checkThemeTokens(theme, css) {
     if (ratio + 0.005 < minimum) {
       issues.push(
         `${theme}: ${foreground} on ${background} is ${ratio.toFixed(2)}:1 (needs ${minimum}:1)`,
+      );
+    }
+  }
+
+  // Hover and active scrollbar states must get strictly stronger on every
+  // surface they are drawn over, not merely clear the same 3:1 bar (#498):
+  // a hover thumb no stronger than the resting thumb reads as unresponsive,
+  // and an active thumb no stronger than hover loses the grabbed feedback.
+  // A missing or non-hex token is already reported by REQUIRED/PAIRS above.
+  const scrollbarStates = ["--scrollbar", "--scrollbar-hover", "--scrollbar-active"];
+  for (const surface of ["--panel", "--markups-bg", "--bg-deep"]) {
+    const bgRgb = rgbOf(tokens.get(surface) ?? "");
+    const ratios = scrollbarStates.map((token) => {
+      const rgb = rgbOf(tokens.get(token) ?? "");
+      return rgb && bgRgb ? contrast(rgb, bgRgb) : null;
+    });
+    if (ratios.some((ratio) => ratio === null)) continue;
+    const [baseRatio, hoverRatio, activeRatio] = ratios;
+    if (!(hoverRatio > baseRatio)) {
+      issues.push(
+        `${theme}: --scrollbar-hover on ${surface} is ${hoverRatio.toFixed(2)}:1, not stronger than --scrollbar at ${baseRatio.toFixed(2)}:1`,
+      );
+    }
+    if (!(activeRatio > hoverRatio)) {
+      issues.push(
+        `${theme}: --scrollbar-active on ${surface} is ${activeRatio.toFixed(2)}:1, not stronger than --scrollbar-hover at ${hoverRatio.toFixed(2)}:1`,
       );
     }
   }
@@ -302,6 +475,87 @@ export function checkThemeTokens(theme, css) {
             `${theme}: danger text on the ${state} button over ${surface.label} is ${ratio.toFixed(2)}:1 (needs 4.5:1)`,
           );
         }
+      }
+    }
+  }
+
+  // Inspector mixes: the active section tab lays a 12 % --jade tint over
+  // --panel under --text-strong, and a hovered panel icon button mixes
+  // --text into --panel-hover under --text-strong (#522 hover, kept by
+  // #526). Neither surface is a solid PAIRS entry, so composite/mix them
+  // here like the danger button above.
+  const jade = parseColor(tokens.get("--jade"));
+  const panel = parseColor(tokens.get("--panel"));
+  const panelHover = parseColor(tokens.get("--panel-hover"));
+  const text = parseColor(tokens.get("--text"));
+  if (jade && panel && dangerTextStrong) {
+    const tint = composite({ ...jade, a: 0.12 }, panel);
+    const ratio = contrastOf(dangerTextStrong, tint);
+    if (ratio + 0.005 < 4.5) {
+      issues.push(
+        `${theme}: --text-strong on the active inspector section tab tint is ${ratio.toFixed(2)}:1 (needs 4.5:1)`,
+      );
+    }
+  }
+  if (panelHover && text && dangerTextStrong) {
+    const hoverSurface = mixOpaque(panelHover, text, 0.92);
+    const ratio = contrastOf(dangerTextStrong, hoverSurface);
+    if (ratio + 0.005 < 4.5) {
+      issues.push(
+        `${theme}: --text-strong on the hovered inspector icon button is ${ratio.toFixed(2)}:1 (needs 4.5:1)`,
+      );
+    }
+  }
+
+  // #523 dialog chrome: the title row lays --text-strong on every
+  // --modal-grad stop, and a dialog primary lays a 15 % --jade mix of
+  // --text-strong on a translucent --jade tint over the flat --panel body
+  // (22 % resting, 30 % hovered, 10 % disabled; see .modal .btn-primary in
+  // dialogs.css). The ghost pairs are already pinned above (--text on
+  // --panel-raised resting and on --panel-hover hovered, plus --text-strong
+  // on --panel-hover hovered, and --text on --panel).
+  if (dangerTextStrong) {
+    for (const [index, stop] of colorsIn(tokens.get("--modal-grad") ?? "").entries()) {
+      const ratio = contrastOf(dangerTextStrong, stop);
+      if (ratio + 0.005 < 4.5) {
+        issues.push(
+          `${theme}: --text-strong on the dialog title row (--modal-grad stop ${index + 1}) is ${ratio.toFixed(2)}:1 (needs 4.5:1)`,
+        );
+      }
+    }
+  }
+  // Inside a dialog the subtle role steps up to --muted (see .modal in
+  // dialogs.css), and dialog sections lay a 2 % white wash over --panel
+  // (the settings-section card). Pin --muted on that composite and on the
+  // plain panel at AA, since axe now measures the flat dialog body.
+  const muted = parseColor(tokens.get("--muted"));
+  if (muted && panel) {
+    const wash = composite({ r: 1, g: 1, b: 1, a: 0.02 }, panel);
+    for (const [label, surface] of [
+      ["--panel", panel],
+      ["the dialog section wash", wash],
+    ]) {
+      const ratio = contrastOf(muted, surface);
+      if (ratio + 0.005 < 4.5) {
+        issues.push(
+          `${theme}: dialog subtle text (--muted) on ${label} is ${ratio.toFixed(2)}:1 (needs 4.5:1)`,
+        );
+      }
+    }
+  }
+  if (jade && panel && dangerTextStrong) {
+    const primaryText = mixOpaque(jade, dangerTextStrong, 0.15);
+    for (const [state, alpha] of [
+      ["default", 0.22],
+      ["hover", 0.3],
+      ["disabled", 0.1],
+    ]) {
+      const surface = composite({ ...jade, a: alpha }, panel);
+      const ratio = contrastOf(primaryText, surface);
+      if (ratio + 0.005 < 4.5) {
+        issues.push(
+          `${theme}: dialog primary text on the ${state} tint is ${ratio.toFixed(2)}:1 (needs 4.5:1)`,
+        );
       }
     }
   }

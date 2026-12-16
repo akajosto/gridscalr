@@ -1,6 +1,13 @@
+import {
+  CUSTOM_SUMMARY_CARD_NAME_MAX_LENGTH,
+  customSummaryCardUsesSourceId,
+  isCustomSummaryCardKind,
+} from "../../model/summary";
 import type {
   Category,
   CountTypeDef,
+  CustomSummaryCard,
+  CustomSummaryCardKind,
   FieldDefinition,
   Project,
   QuantitySettings,
@@ -109,6 +116,99 @@ export function setSummaryCardVisible(
   if (!target || target.visible === visible) return false;
   target.visible = visible;
   return true;
+}
+
+/** Draft for one new user-defined key figure, before an id is assigned. */
+export interface CustomSummaryCardDraft {
+  name: string;
+  kind: CustomSummaryCardKind;
+  sourceId?: string;
+  visible: boolean;
+}
+
+/**
+ * Adds one custom key figure. The name is required (trimmed and clamped);
+ * category and count-type cards need a source that exists in the project,
+ * while the spaces kinds ignore any source. Returns the stored card, or
+ * `undefined` when the draft is not valid — the caller reports the reason.
+ */
+export function addCustomSummaryCard(
+  project: Pick<Project, "categories" | "countTypes" | "customSummaryCards">,
+  draft: CustomSummaryCardDraft,
+  id: string,
+): CustomSummaryCard | undefined {
+  const name = draft.name.trim().slice(0, CUSTOM_SUMMARY_CARD_NAME_MAX_LENGTH);
+  if (!name || !id.trim() || !isCustomSummaryCardKind(draft.kind)) return undefined;
+  let sourceId: string | undefined;
+  if (customSummaryCardUsesSourceId(draft.kind)) {
+    sourceId = draft.sourceId?.trim() ?? "";
+    const exists =
+      draft.kind === "category"
+        ? project.categories.some((entry) => entry.id === sourceId)
+        : project.countTypes.some((entry) => entry.id === sourceId);
+    if (!sourceId || !exists) return undefined;
+  }
+  project.customSummaryCards ??= [];
+  if (project.customSummaryCards.some((entry) => entry.id === id)) return undefined;
+  const card: CustomSummaryCard = {
+    id,
+    name,
+    kind: draft.kind,
+    visible: draft.visible !== false,
+  };
+  if (sourceId) card.sourceId = sourceId;
+  project.customSummaryCards.push(card);
+  return card;
+}
+
+/** Removes one custom key figure by id. The measurements it read stay. */
+export function removeCustomSummaryCard(
+  project: Pick<Project, "customSummaryCards">,
+  id: string,
+): boolean {
+  const cards = project.customSummaryCards ?? [];
+  const index = cards.findIndex((entry) => entry.id === id);
+  if (index < 0) return false;
+  cards.splice(index, 1);
+  return true;
+}
+
+/** Shows or hides one custom key figure by its stable id. */
+export function setCustomSummaryCardVisible(
+  project: Pick<Project, "customSummaryCards">,
+  id: string,
+  visible: boolean,
+): boolean {
+  const card = (project.customSummaryCards ?? []).find((entry) => entry.id === id);
+  if (!card || card.visible === visible) return false;
+  card.visible = visible;
+  return true;
+}
+
+/** The Objects-tab type filter: every object, measured only, or counted only. */
+export type ObjectKindFilter = "all" | "measured" | "counted";
+
+export interface ObjectKindCounts {
+  all: number;
+  measured: number;
+  counted: number;
+}
+
+/** Segment counts for the Objects-tab filter, derived from the stored lists. */
+export function objectKindCounts(
+  project: Pick<Project, "categories" | "countTypes">,
+): ObjectKindCounts {
+  return {
+    all: project.categories.length + project.countTypes.length,
+    measured: project.categories.length,
+    counted: project.countTypes.length,
+  };
+}
+
+/** True when an object name contains the search text, ignoring case and padding. */
+export function objectNameMatches(name: string, query: string): boolean {
+  const needle = query.trim().toLowerCase();
+  return needle === "" || name.toLowerCase().includes(needle);
 }
 
 /** A category override falls back to the project default when it is unset. */

@@ -51,7 +51,15 @@ export interface PanelActions {
   openPackage: () => void;
   sendByEmail: () => void;
   exportAs: (
-    kind: "csv" | "json" | "png" | "drawing" | "quantity-csv" | "quantity-pdf" | "quantity-xlsx",
+    kind:
+      | "csv"
+      | "json"
+      | "png"
+      | "drawing"
+      | "print"
+      | "quantity-csv"
+      | "quantity-pdf"
+      | "quantity-xlsx",
   ) => void;
   undo: () => void;
   redo: () => void;
@@ -88,6 +96,10 @@ export interface PanelActions {
   moveSelectionToLayer: (layerId: string) => void;
   setSelectionVisible: (visible: boolean) => void;
   setSelectionLocked: (locked: boolean) => void;
+  /** Sets takeoff exclusion for the whole selection as one undo step. */
+  setSelectionTakeoffExcluded: (excluded: boolean) => void;
+  /** Opens the Markups list on the built-in outside-takeoff preset. */
+  showTakeoffExcludedMarkups: () => void;
   setSelectionColor: (color: string) => void;
   setSelectionStrokeWidth: (width: number) => void;
   setSelectionCategory: (categoryId: string) => void;
@@ -113,6 +125,8 @@ export interface PanelActions {
   deletePages: (pageIds: readonly PageId[]) => void;
   duplicatePages: (pageIds: readonly PageId[]) => void;
   pinPage: (pageId: PageId) => void;
+  /** Card pin icon: toggles the pin without selecting the page. */
+  togglePinPage: (pageId: PageId) => void;
   /** Session-only tab actions for the page card menu. */
   openPageTabInfo?: (pageId: PageId) => OpenPageTabInfo;
   reorderPage: (pageId: PageId, targetIndex: number) => void;

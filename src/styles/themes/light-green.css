@@ -37,6 +37,12 @@
   --surface-sunken: #fbfcfe;
   --surface-inset: #f1f5fa;
   --surface-inset-foot: #e6edf5;
+  --dialog-shell: #f4f6f8;
+  --dialog-panel: #ffffff;
+  --dialog-inset: #d5dde7;
+  --dialog-head: #e9eff7;
+  --dialog-border: #8ea6bd;
+  --dialog-border-strong: #7f97ae;
   --statusbar-bg: #e9eef4;
   --glass-panel: rgba(255, 255, 255, 0.97);
   --glass-cropbar: rgba(255, 255, 255, 0.96);
@@ -59,8 +65,9 @@
   --hover-strong: rgba(23, 39, 58, 0.13);
   --canvas-grid: rgba(31, 51, 74, 0.055);
   --canvas-glow: rgba(13, 154, 124, 0.05);
-  --scrollbar: #c6d0dc;
-  --scrollbar-hover: #aebbcb;
+  --scrollbar: #7f858d;
+  --scrollbar-hover: #6c747e;
+  --scrollbar-active: #63686e;
   --border-hover: #b9c6d5;
   --shadow-pop: 0 16px 40px rgba(20, 34, 52, 0.2);
   --shadow-pop-sm: 0 10px 30px rgba(20, 34, 52, 0.16);

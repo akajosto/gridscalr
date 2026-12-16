@@ -11,6 +11,7 @@ import { icon } from "../icons";
 import { markupIcon } from "../itemIcon";
 import type { PanelActions } from "../panels";
 import { showSelectionMenuAt } from "../selectionMenu";
+import { itemIconColor } from "../symbolColor";
 import { layerView } from "./state";
 
 /**
@@ -101,7 +102,7 @@ export function buildLayerItems(
 
     const iconWrap = el("span", "layer-item-icon");
     iconWrap.innerHTML = icon(markupIcon(item.kind), 12);
-    iconWrap.style.color = item.color;
+    iconWrap.style.color = itemIconColor(item);
     const name = el("span", "layer-item-label", label);
     const value = el("span", "layer-item-value", metrics?.primary ?? "");
     const page = el("span", "layer-item-page", `p.${itemPage}`);

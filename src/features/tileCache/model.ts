@@ -9,6 +9,10 @@
  * outside it are clipped by the canvas itself.
  */
 
+import { clampDpr, requestedRasterScale, type TileRect } from "./crop";
+
+export type { TileRect };
+
 /** One tile is 512 CSS px on each side before the device scale is applied. */
 export const TILE_CSS_SIZE = 512;
 
@@ -26,13 +30,6 @@ export const TILE_BYTES_PER_PIXEL = 4;
 
 /** Zoom buckets group tiles for eviction; the render scale stays exact. */
 export const ZOOM_BUCKET_STEPS = 12;
-
-export interface TileRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
 
 export interface TilePlanInput {
   pageId: string;
@@ -117,11 +114,6 @@ export function tileByteSize(width: number, height: number): number {
   return w * h * TILE_BYTES_PER_PIXEL;
 }
 
-function clampDpr(dpr: number): number {
-  if (!Number.isFinite(dpr)) return 1;
-  return Math.max(0.5, Math.min(4, dpr));
-}
-
 /** Distance from a tile to the visible viewport; centred tiles come first. */
 export function distanceFromViewport(rect: TileRect, viewport: TileRect): number {
   const gapX = Math.max(
@@ -145,7 +137,7 @@ export function distanceFromViewport(rect: TileRect, viewport: TileRect): number
 
 export function buildTilePlan(input: TilePlanInput): TilePlan {
   const dpr = clampDpr(input.dpr);
-  const scale = Math.max(0.05, input.zoom * dpr);
+  const scale = requestedRasterScale(input.zoom, input.dpr);
   const deviceSize = Math.max(1, Math.round(TILE_CSS_SIZE * dpr));
   // Page-anchored lattice: the tile step depends only on the zoom, so two crops
   // at the same zoom describe the same tiles and share their cache entries.

@@ -66,6 +66,301 @@ function readDropFeedback(page, rowSelector) {
 }
 
 /**
+ * The Markups scrollbar thumb must be grabbable and visible (#496). The
+ * inspector resizer's negative margin used to overlap the right edge of the
+ * main area, so the rightmost part of the thumb track hit the resizer's
+ * drag instead of the native scrollbar. The painted thumb was also only
+ * ~4 px of a colour close to the panel, so it barely read as a control.
+ * The pointer drag runs only where Chromium reserves a classic scrollbar
+ * lane (headed); the hit-test and contrast asserts run in every launch.
+ *
+ * #498 extends the proof past the press: the scroll position is read after
+ * `mouse.up()`, the release happens outside the panel, and a stray move
+ * afterwards must not keep scrolling (no stuck drag). The panel is a native
+ * `overflow: auto` container, so a CDP touch drag on its content must scroll
+ * it too; that touch swipe is the evidence that also runs headless, where
+ * Chromium uses overlay scrollbars and there is no thumb lane to grab. A pen
+ * thumb drag runs alongside the mouse drag wherever a classic lane exists.
+ */
+async function assertMarkupsScrollbarDrag(page) {
+  const wrap = page.locator(".markups-table-wrap");
+  await wrap.waitFor();
+  const geo = await page.evaluate(() => {
+    const node = document.querySelector(".markups-table-wrap");
+    const rect = node.getBoundingClientRect();
+    return {
+      top: rect.top,
+      right: rect.right,
+      left: rect.left,
+      bottom: rect.bottom,
+      sbw: node.offsetWidth - node.clientWidth,
+      clientHeight: node.clientHeight,
+      scrollHeight: node.scrollHeight,
+    };
+  });
+  assert.ok(
+    geo.scrollHeight > geo.clientHeight + 100,
+    `the Markups table should be scrollable (${geo.scrollHeight}px of content in ${geo.clientHeight}px)`,
+  );
+  const topmost = await page.evaluate(
+    ({ top, right }) => document.elementsFromPoint(right - 1, top + 20)[0]?.className ?? "",
+    geo,
+  );
+  assert.ok(
+    !String(topmost).includes("resizer"),
+    `the inspector resizer covers the Markups scrollbar track (topmost: ${topmost})`,
+  );
+  const thumbContrast = await page.evaluate(() => {
+    const wrapNode = document.querySelector(".markups-table-wrap");
+    const panelNode = document.querySelector(".markups-panel");
+    return {
+      thumb: getComputedStyle(wrapNode, "::-webkit-scrollbar-thumb").backgroundColor,
+      surface: getComputedStyle(panelNode).backgroundColor,
+    };
+  });
+  const ratio = contrastRatio(thumbContrast.thumb, thumbContrast.surface);
+  assert.ok(
+    ratio >= 2.5,
+    `the Markups scrollbar thumb should stand out from the panel (contrast ${ratio.toFixed(2)}:1)`,
+  );
+  const readScrollTop = () =>
+    page.evaluate(() => document.querySelector(".markups-table-wrap")?.scrollTop ?? 0);
+  const resetScroll = async () => {
+    await page.evaluate(() => {
+      const node = document.querySelector(".markups-table-wrap");
+      if (node) node.scrollTop = 0;
+    });
+    await page.waitForTimeout(150);
+  };
+  const firstVisibleRow = () =>
+    page.evaluate(
+      () => document.querySelector(".markups-table-wrap tr.markups-row")?.dataset.itemId ?? "",
+    );
+  if (geo.sbw > 0) {
+    const thumbH = Math.max(28, (geo.clientHeight * geo.clientHeight) / geo.scrollHeight);
+    const x = geo.right - geo.sbw / 2;
+    const y = geo.top + thumbH / 2;
+    const firstBefore = await firstVisibleRow();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let step = 1; step <= 5; step += 1) {
+      await page.mouse.move(x, y + step * 24);
+      await page.waitForTimeout(80);
+    }
+    // Release outside the panel, past its left edge (#498): the capture-less
+    // native scrollbar must still apply the drag and let go cleanly.
+    await page.mouse.move(Math.max(1, geo.left - 80), y + 160);
+    await page.waitForTimeout(120);
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+    const scrolled = await readScrollTop();
+    assert.ok(
+      scrolled > 100,
+      `dragging the Markups scrollbar thumb should scroll the table, read after release outside the panel (scrollTop ${scrolled})`,
+    );
+    const firstAfter = await firstVisibleRow();
+    assert.notEqual(
+      firstAfter,
+      firstBefore,
+      "dragging the Markups scrollbar thumb should move the first visible row",
+    );
+    // No stuck drag: a further move with no button held must not scroll on.
+    await page.mouse.move(x, y + 220);
+    await page.waitForTimeout(150);
+    assert.equal(
+      await readScrollTop(),
+      scrolled,
+      "releasing the Markups scrollbar thumb outside the panel should end the drag",
+    );
+    await resetScroll();
+
+    // Pen evidence on the same lane, via CDP pointerType pen (#498).
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      await cdp.send("Input.dispatchMouseEvent", {
+        type: "mouseMoved",
+        x,
+        y,
+        pointerType: "pen",
+        button: "none",
+      });
+      await cdp.send("Input.dispatchMouseEvent", {
+        type: "mousePressed",
+        x,
+        y,
+        pointerType: "pen",
+        button: "left",
+        clickCount: 1,
+      });
+      for (let step = 1; step <= 5; step += 1) {
+        await cdp.send("Input.dispatchMouseEvent", {
+          type: "mouseMoved",
+          x,
+          y: y + step * 24,
+          pointerType: "pen",
+          button: "left",
+        });
+        await page.waitForTimeout(60);
+      }
+      await cdp.send("Input.dispatchMouseEvent", {
+        type: "mouseReleased",
+        x,
+        y: y + 120,
+        pointerType: "pen",
+        button: "left",
+        clickCount: 1,
+      });
+    } finally {
+      await cdp.detach();
+    }
+    await page.waitForTimeout(200);
+    const penScrolled = await readScrollTop();
+    assert.ok(
+      penScrolled > 100,
+      `dragging the Markups scrollbar thumb with a pen should scroll the table, read after release (scrollTop ${penScrolled})`,
+    );
+    await resetScroll();
+  }
+
+  // Touch evidence (#498): a CDP touch swipe on the content must scroll the
+  // native overflow container. This runs in every launch, including headless
+  // Chromium where the classic thumb lane above does not exist.
+  const touchFirstBefore = await firstVisibleRow();
+  const touchX = geo.left + 120;
+  const touchY = (geo.top + geo.bottom) / 2;
+  const touchSession = await page.context().newCDPSession(page);
+  try {
+    await touchSession.send("Emulation.setTouchEmulationEnabled", {
+      enabled: true,
+      maxTouchPoints: 1,
+    });
+    await touchSession.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: touchX, y: touchY, id: 1 }],
+    });
+    // Long enough to pass the Markups virtualisation overscan (8 rows), so
+    // the first rendered row must change, not only scrollTop.
+    for (let step = 1; step <= 12; step += 1) {
+      await touchSession.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: touchX, y: touchY - step * 30, id: 1 }],
+      });
+      await page.waitForTimeout(60);
+    }
+    await touchSession.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  } finally {
+    await touchSession
+      .send("Emulation.setTouchEmulationEnabled", { enabled: false })
+      .catch(() => undefined);
+    await touchSession.detach();
+  }
+  await page.waitForTimeout(300);
+  const touchScrolled = await readScrollTop();
+  assert.ok(
+    touchScrolled > 50,
+    `a touch swipe on the Markups table content should scroll it, read after touch end (scrollTop ${touchScrolled})`,
+  );
+  assert.notEqual(
+    await firstVisibleRow(),
+    touchFirstBefore,
+    "a touch swipe on the Markups table should move the first visible row",
+  );
+  await resetScroll();
+}
+
+/**
+ * Both dock resizers must really drag (#498). The lane change in #496 kept
+ * the 4 px `.resizer` handle and its pointer handler, but only the
+ * scrollbar hit-test was asserted; a margin regression on either resizer
+ * would ship unnoticed. Each drag widens its panel, ends cleanly on release
+ * (no `.is-dragging` left behind), and is dragged back so later layout
+ * asserts keep the canvas size they were tuned against.
+ */
+async function assertDockResizerDrag(page) {
+  const cases = [
+    { panel: ".left-dock", label: "left dock", dragX: 64 },
+    { panel: ".inspector", label: "inspector", dragX: -64 },
+  ];
+  for (const { panel, label, dragX } of cases) {
+    const handle = await page.evaluate((panelSelector) => {
+      const panelNode = document.querySelector(panelSelector);
+      if (!panelNode) return null;
+      const panelRect = panelNode.getBoundingClientRect();
+      // The dock handle sits at the panel's right edge, the inspector
+      // handle at its left edge; match whichever side the handle is on.
+      for (const candidate of document.querySelectorAll(".resizer")) {
+        if (candidate.hidden) continue;
+        const rect = candidate.getBoundingClientRect();
+        if (Math.abs(rect.right - panelRect.left) <= 2 || Math.abs(rect.x - panelRect.right) <= 2) {
+          return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+        }
+      }
+      return null;
+    }, panel);
+    assert.ok(handle, `the ${label} should have a visible resizer handle`);
+    const readWidth = () =>
+      page.evaluate(
+        (selector) => document.querySelector(selector)?.getBoundingClientRect().width ?? 0,
+        panel,
+      );
+    const draggingCount = () =>
+      page.evaluate(() => document.querySelectorAll(".resizer.is-dragging").length);
+    const widthBefore = await readWidth();
+    const startX = handle.x + handle.width / 2;
+    const startY = handle.y + 200;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    for (let step = 1; step <= 4; step += 1) {
+      await page.mouse.move(startX + (dragX * step) / 4, startY);
+      await page.waitForTimeout(60);
+    }
+    assert.equal(await draggingCount(), 1, `dragging the ${label} resizer should mark it dragging`);
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+    const widthAfter = await readWidth();
+    assert.ok(
+      Math.abs(widthAfter - widthBefore) >= 48,
+      `dragging the ${label} resizer should resize the panel (${widthBefore}px -> ${widthAfter}px)`,
+    );
+    assert.equal(
+      await draggingCount(),
+      0,
+      `releasing the ${label} resizer should clear its dragging state`,
+    );
+    // Restore the width the following asserts were tuned against.
+    const restored = await page.evaluate((panelSelector) => {
+      const panelNode = document.querySelector(panelSelector);
+      if (!panelNode) return null;
+      const panelRect = panelNode.getBoundingClientRect();
+      for (const candidate of document.querySelectorAll(".resizer")) {
+        if (candidate.hidden) continue;
+        const rect = candidate.getBoundingClientRect();
+        if (Math.abs(rect.right - panelRect.left) <= 2 || Math.abs(rect.x - panelRect.right) <= 2) {
+          return { x: rect.x, width: rect.width };
+        }
+      }
+      return null;
+    }, panel);
+    assert.ok(restored, `the ${label} resizer should still exist after its drag`);
+    const backX = restored.x + restored.width / 2;
+    await page.mouse.move(backX, startY);
+    await page.mouse.down();
+    for (let step = 1; step <= 4; step += 1) {
+      await page.mouse.move(backX - (dragX * step) / 4, startY);
+      await page.waitForTimeout(60);
+    }
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+    const widthRestored = await readWidth();
+    assert.ok(
+      Math.abs(widthRestored - widthBefore) <= 4,
+      `dragging the ${label} resizer back should restore its width (${widthBefore}px -> ${widthRestored}px)`,
+    );
+    assert.equal(await draggingCount(), 0, `the restored ${label} drag should end cleanly`);
+  }
+}
+
+/**
  * The open-pages row is hidden with no project and with a zero-page project.
  * The shell grid must still give the status bar its normal height and leave the
  * workspace the free space; otherwise the status bar is squeezed to 1 px.
@@ -542,6 +837,8 @@ try {
   await page.keyboard.press("Control+l");
   const markupsPanel = page.locator(".markups-panel");
   await markupsPanel.waitFor({ state: "visible" });
+  await assertMarkupsScrollbarDrag(page);
+  await assertDockResizerDrag(page);
   await markupsPanel.getByLabel("Filter markups by page").selectOption("current");
   await markupsPanel.getByLabel("Filter markups by type").selectOption("measure");
   const rows = await markupsPanel.locator("tbody tr[data-item-id]").count();
@@ -787,6 +1084,141 @@ try {
     "expanding every group should bring the rows back",
   );
 
+  // Takeoff inclusion: excluding a selected row drops it from the Order
+  // quantities as one undo step, the Order notice deep-links to the excluded
+  // rows, and Undo puts the row back. The active saved view stays attached
+  // (resetting it would prompt about unsaved changes); the filters below
+  // simply mark it dirty for this scenario.
+  await markupsPanel.getByLabel("Filter markups by page").selectOption("all");
+  await markupsPanel.getByLabel("Filter markups by type").selectOption("all");
+  await markupsPanel.getByLabel("Group markups").selectOption("none");
+  await markupsPanel.getByRole("searchbox", { name: "Filter markups" }).fill("Warehouse floor");
+  await page.waitForTimeout(200);
+  const takeoffRow = markupsPanel.locator('[data-item-id="item_floor_living"]');
+  await takeoffRow.locator(".markups-item-label").click();
+  await page.waitForTimeout(200);
+  const takeoffFlag = () =>
+    page.evaluate(
+      () =>
+        window.__gridscalr.store.project.layers
+          .flatMap((layer) => layer.items)
+          .find((item) => item.id === "item_floor_living")?.excludedFromTakeoff,
+    );
+  // The same action from the row context menu: right-click keeps the
+  // selection, the Takeoff submenu removes the row, Show outside takeoff
+  // filters the list, and one Undo puts the row back.
+  await takeoffRow.click({ button: "right" });
+  await page.waitForTimeout(200);
+  const takeoffContextMenu = page.locator(".popover");
+  await takeoffContextMenu.getByRole("button", { name: "Takeoff" }).click();
+  await page.waitForTimeout(150);
+  await takeoffContextMenu.getByRole("button", { name: "Remove from takeoff" }).click();
+  await page.waitForTimeout(250);
+  assert.equal(await takeoffFlag(), true, "the Takeoff context-menu submenu should flag the item");
+  assert.ok(
+    (await takeoffRow.innerText()).includes("Outside takeoff"),
+    "the excluded row should say it is outside takeoff after the menu action",
+  );
+  await takeoffRow.click({ button: "right" });
+  await page.waitForTimeout(200);
+  await takeoffContextMenu.getByRole("button", { name: "Takeoff" }).click();
+  await page.waitForTimeout(150);
+  await takeoffContextMenu.getByRole("button", { name: "Show outside takeoff" }).click();
+  await page.waitForTimeout(250);
+  assert.equal(
+    await markupsPanel.getByLabel("Filter markups by takeoff state").inputValue(),
+    "excluded",
+    "Show outside takeoff in the context menu should open the excluded filter",
+  );
+  assert.equal(
+    await markupsPanel.locator("tbody tr.markups-row").count(),
+    1,
+    "the context-menu preset should list only the excluded row",
+  );
+  await markupsPanel.getByLabel("Filter markups by takeoff state").selectOption("all");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.waitForTimeout(250);
+  assert.equal(
+    await takeoffFlag(),
+    undefined,
+    "one Undo should restore takeoff inclusion after the menu action",
+  );
+  const excludeFromTakeoff = markupsPanel.getByRole("button", { name: "Remove from takeoff" });
+  assert.equal(
+    await excludeFromTakeoff.isEnabled(),
+    true,
+    "the takeoff bulk actions should enable with a selection",
+  );
+  await page.keyboard.press("Control+Alt+q");
+  const orderBefore = page.getByRole("dialog");
+  await orderBefore.waitFor();
+  const orderTextBefore = await orderBefore.locator(".quantity-table").innerText();
+  await page.keyboard.press("Escape");
+  await orderBefore.waitFor({ state: "detached" });
+  await excludeFromTakeoff.click();
+  await page.waitForTimeout(250);
+  assert.equal(await takeoffFlag(), true, "removing the row from takeoff should flag the item");
+  assert.ok(
+    (await takeoffRow.innerText()).includes("Outside takeoff"),
+    "the excluded row should say it is outside takeoff",
+  );
+  await page.keyboard.press("Control+Alt+q");
+  const orderAfter = page.getByRole("dialog");
+  await orderAfter.waitFor();
+  assert.notEqual(
+    await orderAfter.locator(".quantity-table").innerText(),
+    orderTextBefore,
+    "excluding a row should change the Order quantities",
+  );
+  const showExcluded = orderAfter.getByRole("button", { name: /outside takeoff/i });
+  await showExcluded.waitFor();
+  await showExcluded.click();
+  await orderAfter.waitFor({ state: "detached" });
+  await page.waitForTimeout(250);
+  assert.equal(
+    await markupsPanel.getByLabel("Filter markups by takeoff state").inputValue(),
+    "excluded",
+    "the Order notice should open Markups filtered to outside takeoff",
+  );
+  assert.equal(
+    await markupsPanel.locator("tbody tr.markups-row").count(),
+    1,
+    "the preset should list only the excluded row",
+  );
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.waitForTimeout(250);
+  assert.equal(await takeoffFlag(), undefined, "one Undo should restore takeoff inclusion");
+  await markupsPanel.getByLabel("Filter markups by takeoff state").selectOption("all");
+  await markupsPanel.getByRole("searchbox", { name: "Filter markups" }).fill("");
+  await page.waitForTimeout(200);
+
+  // Trace: a card total in the takeoff workspace selects its counted
+  // sources on the canvas and explains the number in the live region.
+  {
+    const schedulesPanel = page.locator(".schedules-panel");
+    if (!(await schedulesPanel.isVisible())) {
+      await page.getByRole("button", { name: "Takeoff", exact: true }).click();
+      await schedulesPanel.waitFor({ state: "visible" });
+    }
+    await schedulesPanel.getByRole("button", { name: /Open takeoff workspace/ }).click();
+    const workspace = page.locator(".takeoff-dialog-modal");
+    await workspace.waitFor();
+    const doorsTrace = workspace.getByRole("button", { name: /Order area .*trace sources/ });
+    await doorsTrace.waitFor();
+    await doorsTrace.click();
+    const traceRegion = workspace.locator(".takeoff-trace-region");
+    await traceRegion.waitFor({ state: "visible" });
+    assert.match(
+      await traceRegion.innerText(),
+      /measurements? counted|mätningar? räknades/i,
+      "the trace region should name the counted sources",
+    );
+    const selected = await page.evaluate(() => window.__gridscalr.store.ui.selection.length);
+    assert.ok(selected > 0, "tracing the order area should select its counted sources");
+    await page.keyboard.press("Escape");
+    await workspace.waitFor({ state: "detached" });
+  }
+
   // Layers: search, expand-all and a keyboard move inside the kind group.
   await page.locator('.dock-tab[data-tab="layers"]').click();
   const layerRows = page.locator(".layer-row");
@@ -944,10 +1376,11 @@ try {
 
   // The takeoff builder column list shares the same feedback. It draws the line
   // at the position the column will take, and holds the grabbed column.
-  await page.getByRole("button", { name: "Takeoff" }).click();
+  await page.getByRole("button", { name: "Takeoff", exact: true }).click();
   await page.waitForTimeout(200);
   await page.locator(".schedules-schedule-select").selectOption({ index: 1 });
   await page.waitForTimeout(200);
+  await page.locator(".schedules-panel .schedules-more").click();
   await page.getByRole("button", { name: "Edit takeoff table…" }).click();
   const builderDialog = page.getByRole("dialog", { name: "Edit takeoff table" });
   await builderDialog.waitFor();
@@ -1127,6 +1560,7 @@ try {
   assert.equal(placedSymbol?.symbolId, "fire.extinguisher");
   assert.equal(placedSymbol?.status, "approved", "the sticky symbol status should be applied");
 
+  await page.getByRole("tab", { name: /Appearance/ }).click();
   await page.getByLabel("Rotation in degrees").fill("90");
   await page.getByLabel("Rotation in degrees").press("Tab");
   await page.waitForTimeout(100);
@@ -1235,15 +1669,22 @@ try {
     "item_floor_living",
     "clicking a layer item should select it",
   );
-  const inspectorOrder = await page.evaluate(() =>
-    [...document.querySelectorAll(".inspector-section")].map((section) =>
-      section.classList.contains("selection-section") ? "selection" : "layer",
-    ),
-  );
+  const inspectorLayout = await page.evaluate(() => {
+    const header = document.querySelector("[data-selection-header]");
+    const strip = document.querySelector("[data-layer-strip]");
+    return {
+      header: Boolean(header),
+      strip: Boolean(strip),
+      activeLayerSection: Boolean(document.querySelector(".active-layer-section")),
+      headerBeforeStrip: Boolean(
+        header && strip && header.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    };
+  });
   assert.deepEqual(
-    inspectorOrder,
-    ["selection", "layer"],
-    "a selected markup should sit above the active-layer settings",
+    inspectorLayout,
+    { header: true, strip: true, activeLayerSection: false, headerBeforeStrip: true },
+    "a selected markup should show its sticky header above the compact layer strip",
   );
   assert.equal(
     await page.locator(".inspector-section").filter({ hasText: "Measurement units" }).count(),
@@ -1334,24 +1775,34 @@ try {
   );
 
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.waitForFunction(() => document.documentElement.dataset.theme === "medium-grey");
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "steel");
   const darkSurfaces = await readLayerSurfaces(page);
-  assert.equal(
-    darkSurfaces.rows,
-    "rgba(46, 48, 49, 0.68)",
-    "Medium Grey layer rows must keep the 0.26.0 surface",
-  );
+  assert.equal(darkSurfaces.rows, "rgb(64, 64, 64)", "Steel layer rows must use the steel inset");
   assert.equal(
     darkSurfaces.foot,
     "rgba(255, 255, 255, 0.1)",
-    "Medium Grey footer must keep the 0.26.0 surface",
+    "Steel footer must keep its own strip",
   );
   assert.notEqual(darkSurfaces.rows, darkSurfaces.panel, "the rows should read as an inset");
   assert.notEqual(darkSurfaces.foot, darkSurfaces.panel, "the footer should leave the panel");
 
+  // Medium Grey keeps the 0.26.0 surfaces it has always had.
+  await themeSelect.selectOption("medium-grey");
+  const mediumSurfaces = await readLayerSurfaces(page);
+  assert.equal(
+    mediumSurfaces.rows,
+    "rgba(46, 48, 49, 0.68)",
+    "Medium Grey layer rows must keep the 0.26.0 surface",
+  );
+  assert.equal(
+    mediumSurfaces.foot,
+    "rgba(255, 255, 255, 0.1)",
+    "Medium Grey footer must keep the 0.26.0 surface",
+  );
+
   // Every other palette keeps a readable row surface and a footer strip that
   // stays distinct from both the rows and the panel behind them.
-  for (const theme of ["dark-grey", "jade", "navy", "slate", "graphite"]) {
+  for (const theme of ["dark-grey", "navy", "slate"]) {
     await themeSelect.selectOption(theme);
     const surfaces = await readLayerSurfaces(page);
     assert.ok(surfaces, `${theme}: the Layers sections should render their inset surfaces`);
@@ -1503,10 +1954,17 @@ try {
   await page.keyboard.press("Control+Alt+q");
   const quantities = page.getByRole("dialog");
   await quantities.waitFor();
-  assert.ok(
-    (await quantities.locator(".quantity-category").count()) >= 1,
-    "expected at least one quantity category",
+  assert.equal(
+    await quantities.locator(".quantity-kpi").count(),
+    4,
+    "expected the four order KPIs",
   );
+  assert.ok(
+    (await quantities.locator(".quantity-table tbody tr").count()) >= 1,
+    "expected at least one quantity table row",
+  );
+  await quantities.getByRole("switch", { name: "Include hidden items and layers" }).waitFor();
+  await quantities.getByRole("button", { name: "Order PDF" }).waitFor();
   await page.keyboard.press("Escape");
   await quantities.waitFor({ state: "detached" });
 
@@ -2069,6 +2527,7 @@ try {
     position: { x: canvasBox.width * 0.45, y: canvasBox.height * 0.45 },
   });
   await page.waitForTimeout(150);
+  await page.getByRole("tab", { name: "Symbol", exact: true }).click();
   await page.getByLabel("Tag", { exact: true }).fill("FF-01");
   await page.getByLabel("Tag", { exact: true }).press("Tab");
   await page.waitForTimeout(120);

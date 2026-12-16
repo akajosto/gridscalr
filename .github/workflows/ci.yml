@@ -6,6 +6,10 @@ on:
   pull_request:
     # `ready_for_review` is what turns a draft pull request into the full lane.
     types: [opened, synchronize, reopened, ready_for_review]
+  # Manual reruns, e.g. the packaged tile-path probe on the Windows WebView2
+  # and macOS WKWebView runners (#389). A dispatch has no diff range, so the
+  # changes job classifies every file and the desktop matrix runs.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -34,7 +38,7 @@ jobs:
           # The diff needs the pull-request base or the push `before` commit.
           fetch-depth: 0
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
@@ -49,11 +53,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
-      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-audit
 
@@ -82,7 +86,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -191,7 +195,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master 2026-10-16
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master 2026-10-16
         if: env.RUN_RUST == 'true'
         with:
           # The pinned SHA has no ref-derived toolchain, so name it explicitly.
@@ -250,16 +254,21 @@ jobs:
       matrix:
         os: [ubuntu-22.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    # macOS is a best-effort platform: the project has no Mac hardware and its
+    # artifacts are unverified downloads. A macOS runner loss or build failure
+    # is still recorded on that job, but must not redden an otherwise green
+    # run. Windows and Ubuntu stay strict.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
 
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master 2026-10-16
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master 2026-10-16
         with:
           toolchain: stable
 
@@ -328,3 +337,12 @@ jobs:
           if ($process.ExitCode -ne 0) {
             throw "Packaged smoke test failed with exit code $($process.ExitCode)"
           }
+
+      - name: Upload the Windows debug build for manual testing
+        if: matrix.os == 'windows-latest' && contains(github.event.pull_request.labels.*.name, 'desktop-build')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gridscalr-windows-debug
+          path: src-tauri/target/debug/gridscalr.exe
+          if-no-files-found: error
+          retention-days: 7

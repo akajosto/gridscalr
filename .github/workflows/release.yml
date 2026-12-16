@@ -13,14 +13,15 @@ jobs:
   dependencies:
     name: Dependency advisory gate
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
-      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-audit
 
@@ -58,24 +59,37 @@ jobs:
             target: ""
             bundles: appimage,deb
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
+    # Windows is the supported 1.0 platform and its artifacts are mandatory.
+    # macOS and Linux are best-effort: a lost runner or a build failure is
+    # recorded by the checksums job and named in the release notes, but it must
+    # not deny the Windows artifacts the Store release depends on. A Windows
+    # failure still fails the run.
+    #
+    # `continue-on-error` is documented for a job that *fails*. GitHub does not
+    # state that it converts a *cancelled* job (whole-run cancel, runner loss
+    # or this job's timeout): such a leg makes `needs.build.result` 'cancelled',
+    # the checksums job below still runs and names the missing platform, but
+    # the run conclusion is not guaranteed green. See docs/releasing.md §4.
+    continue-on-error: ${{ matrix.platform != 'Windows' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
 
       - name: Install Rust with both macOS targets
         if: matrix.platform == 'macOS'
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master 2026-10-16
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master 2026-10-16
         with:
           toolchain: stable
           targets: aarch64-apple-darwin,x86_64-apple-darwin
 
       - name: Install Rust
         if: matrix.platform != 'macOS'
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master 2026-10-16
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master 2026-10-16
         with:
           toolchain: stable
 
@@ -297,15 +311,20 @@ jobs:
   checksums:
     name: Combine checksums
     needs: build
+    # A best-effort platform may fail without failing the build job (see
+    # `continue-on-error` above). Run after the matrix whatever its conclusion,
+    # then let the verifier fail when the mandatory Windows artifacts are absent.
+    if: always() && needs.build.result != 'skipped'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
-      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: gridscalr-*
           path: artifacts
@@ -317,11 +336,13 @@ jobs:
           test -s SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      # The merge above is a `cat` of three files. This step proves the result
-      # against the artifacts themselves: every line matches a downloaded file's
-      # SHA-256, every downloaded file has a line, and both macOS names are
-      # present. A dropped, duplicated or stale line fails the run before the
-      # checksums artifact is uploaded.
+      # The merge above is a `cat` of however many platform files were produced.
+      # This step proves the result against the artifacts themselves: every line
+      # matches a downloaded file's SHA-256, every downloaded file has a line,
+      # the mandatory Windows names are present, and the macOS names are present
+      # whenever macOS produced artifacts. A missing best-effort platform is
+      # named as a warning and in the job summary; a Windows artifact missing
+      # fails the release.
       - name: Verify the merged checksums against the downloaded artifacts
         run: node scripts/verify-release-checksums.mjs --sums SHA256SUMS.txt --artifacts artifacts
 

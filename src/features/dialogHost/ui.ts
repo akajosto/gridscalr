@@ -157,10 +157,15 @@ export function openDialog(options: DialogOptions): Promise<string | null> {
     for (const action of options.actions) {
       const btn = el(
         "button",
-        `btn${action.primary ? " btn-primary" : ""}${action.danger ? " btn-danger" : ""}`,
+        `btn${action.primary ? " btn-primary" : ""}${action.danger ? " btn-danger" : ""}${
+          action.ghost ? " btn-ghost" : ""
+        }`,
         action.label,
       );
       btn.type = "button";
+      // Stable, locale-proof hook for callers that need a footer button by
+      // action (data-action is the codebase convention for action buttons).
+      btn.dataset.action = action.value;
       btn.addEventListener("click", () => void runAction(action));
       footer.append(btn);
     }
@@ -192,7 +197,7 @@ export function unsavedChangesDialog(message: string): Promise<UnsavedChangesCho
     title: t("dialogs.unsavedTitle"),
     body,
     actions: [
-      { label: t("common.cancel"), value: "cancel" },
+      { label: t("common.cancel"), value: "cancel", ghost: true },
       { label: t("dialogs.discardChanges"), value: "discard", danger: true },
       { label: t("common.save"), value: "save", primary: true },
     ],
@@ -246,7 +251,7 @@ export function confirmDialog(
     title,
     body,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: confirmLabel, value: "confirm", primary: true, danger: options.danger },
     ],
     onValidate: target ? () => revalidateTarget(target) : undefined,
@@ -297,7 +302,7 @@ export function textDialog(
     subtitle,
     body,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("common.apply"), value: "apply", primary: true },
     ],
     onValidate: () => (input.value.trim() ? null : t("dialogs.textRequired")),
@@ -323,7 +328,7 @@ export function depthDialog(unit: LengthUnit, initial = 1): Promise<number | nul
     title: t("dialogs.depth.title"),
     body,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("common.apply"), value: "apply", primary: true },
     ],
     onValidate: () => {
@@ -347,7 +352,7 @@ export function passwordDialog(filename: string): Promise<string | null> {
     title: t("dialogs.password.title"),
     body,
     actions: [
-      { label: t("common.cancel"), value: "__cancel__" },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
       { label: t("common.unlock"), value: "unlock", primary: true },
     ],
     onValidate: () => (input.value ? null : t("dialogs.password.invalid")),

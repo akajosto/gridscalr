@@ -1,0 +1,138 @@
+name: MSIX package
+
+# Tauri builds NSIS and MSI, not MSIX. This workflow proves the Store package
+# still builds and its identity matches package.json.
+#
+# A 1.x tag build (`v[1-9]*`; a pre-1.0 tag intentionally does not trigger
+# this workflow, because the release guard rejects a zero major) is the Store
+# candidate: it reads the Partner Center identity from the repository variables
+# MSIX_IDENTITY_NAME, MSIX_PUBLISHER and MSIX_PUBLISHER_DISPLAY_NAME, passes
+# --release (which refuses a placeholder, a zero major or a non-zero revision)
+# and uploads gridscalr-msix-<tag>. A missing, empty or malformed variable —
+# or a tag that does not match package.json — fails before the build; it never
+# falls back to the placeholder. The variables are repository variables, not
+# secrets.
+#
+# Manual dispatch on a branch and packaging pull requests are rehearsals: they
+# use the placeholder identity without --release and upload
+# gridscalr-msix-unsigned, because the rehearsal must not pretend a Store
+# identity exists. A manual dispatch on a *tag* ref is not a rehearsal: it
+# takes the release path above (`github.ref_type == 'tag'`).
+#
+# The uploaded package is unsigned and Windows cannot deploy it
+# (TRUST_E_NOSIGNATURE); it exists for payload inspection with `makeappx
+# unpack`, and for a tag build it is the file the maintainer uploads to Partner
+# Center. The Store signs the submitted package; this workflow does not sign,
+# submit or publish anything. Use `node scripts/build-msix.mjs --dev-unsigned`
+# on Windows 11 for a test-only install.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v[1-9]*"]
+  pull_request:
+    paths:
+      - ".github/workflows/msix.yml"
+      - "src-tauri/msix/**"
+      - "src-tauri/tauri.conf.json"
+      - "scripts/build-msix.mjs"
+      - "scripts/msix-rules.mjs"
+      - "scripts/msix-rules.d.mts"
+      - "tests/msixRules.test.ts"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: msix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Build unsigned MSIX
+    runs-on: windows-latest
+    # A cold Windows Tauri build is the long pole (frontend build plus Rust
+    # release compile), measured at ~20 minutes on windows-latest. The two
+    # makeappx passes add under a minute; 60 minutes leaves headroom for a
+    # cold cargo cache without letting a hung job hold a runner for hours.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Require the Partner Center identity on a release tag
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          foreach ($name in "MSIX_IDENTITY_NAME", "MSIX_PUBLISHER", "MSIX_PUBLISHER_DISPLAY_NAME") {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+              throw "The repository variable $name is empty. A 1.x tag build must supply the Partner Center identity and never falls back to the placeholder."
+            }
+          }
+          # Shape checks run here, before the long Tauri build, so a malformed
+          # variable fails in seconds instead of after the full compile.
+          $identity = $env:MSIX_IDENTITY_NAME
+          if ($identity -notmatch '^[A-Za-z0-9][A-Za-z0-9.-]{1,48}[A-Za-z0-9]$' -or $identity -match '(?i)placeholder') {
+            throw "MSIX_IDENTITY_NAME '$identity' is not a valid Store identity name (3-50 letters, digits, periods or dashes; no 'placeholder')."
+          }
+          if ($env:MSIX_PUBLISHER -notmatch '^CN=.+' -or $env:MSIX_PUBLISHER -match '(?i)placeholder') {
+            throw "MSIX_PUBLISHER must be a distinguished name beginning with 'CN=' and must not contain 'placeholder'."
+          }
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          if ($env:GITHUB_REF_NAME -ne "v$($package.version)") {
+            throw "Tag '$env:GITHUB_REF_NAME' does not match package.json version '$($package.version)'. Tag the release version or fix package.json before building the Store package."
+          }
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master 2026-10-16
+        with:
+          toolchain: stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the release executable
+        run: npm run tauri build -- --no-bundle
+
+      - name: Package and verify the MSIX
+        shell: pwsh
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          $arguments = @()
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $arguments += "--release"
+          } else {
+            # A rehearsal must never pick up the Partner Center identity.
+            Remove-Item Env:MSIX_IDENTITY_NAME -ErrorAction SilentlyContinue
+            Remove-Item Env:MSIX_PUBLISHER -ErrorAction SilentlyContinue
+            Remove-Item Env:MSIX_PUBLISHER_DISPLAY_NAME -ErrorAction SilentlyContinue
+          }
+          node scripts/build-msix.mjs @arguments
+          $msix = Get-ChildItem -Path src-tauri/target/msix -Filter *.msix |
+            Select-Object -First 1
+          if (-not $msix) { throw "No MSIX package was produced." }
+          "MSIX artifact: {0} ({1:N0} bytes)" -f $msix.Name, $msix.Length
+
+      - name: Upload the unsigned package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.ref_type == 'tag' && format('gridscalr-msix-{0}', github.ref_name) || 'gridscalr-msix-unsigned' }}
+          path: src-tauri/target/msix/*.msix
+          if-no-files-found: error
+          retention-days: ${{ github.ref_type == 'tag' && 90 || 14 }}

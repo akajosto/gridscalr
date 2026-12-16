@@ -32,6 +32,7 @@ export class PinTabDrop {
   constructor(private readonly options: PinTabDropOptions) {
     this.drag = new PointerRowDrag({
       rowSelector: ".page-card",
+      ignoreSelector: ".page-card-pin, input, select, textarea, a, [contenteditable='true']",
       canStart: () => Boolean(this.options.row()),
       onStart: (row) => {
         this.pageId = (row.dataset.pageId as PageId | undefined) ?? null;
@@ -43,12 +44,13 @@ export class PinTabDrop {
         // No insertion line: the whole row is the drop target.
         return null;
       },
-      onDrop: (x, y) => {
+      onDrop: (x, y, _row, pointerType) => {
+        // A drop only runs after the drag threshold, so `moved` is true here.
         const pageId = pinDropPage({
           pageId: this.pageId,
           moved: true,
           overRow: this.isOverRow(x, y),
-          pointerType: "mouse",
+          pointerType,
         });
         this.reset();
         if (pageId) this.options.onDrop(pageId);

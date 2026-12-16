@@ -1,6 +1,7 @@
 ---
 description: Independent GridScalr reviewer. Read-only; runs the code-review skill for one phase.
 mode: subagent
+model: opencode-go/deepseek-v4.1-flash
 permissions:
   - action: edit
     resource: "*"

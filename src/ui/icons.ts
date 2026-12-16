@@ -38,6 +38,8 @@ const paths: Record<string, string> = {
   up: '<path d="m6 14 6-6 6 6"/>',
   down: '<path d="m6 10 6 6 6-6"/>',
   chevronRight: '<path d="m9 5 7 7-7 7"/>',
+  moreHorizontal:
+    '<circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/>',
   chevronDown: '<path d="m6 9 6 6 6-6"/>',
   chevronLeft: '<path d="m15 5-7 7 7 7"/>',
   chevronsUp: '<path d="m6 12 6-6 6 6M6 18l6-6 6 6"/>',
@@ -47,6 +49,8 @@ const paths: Record<string, string> = {
   starFilled:
     '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z" fill="currentColor" stroke="none"/>',
   pin: '<path d="M8.5 3h7l-.7 5.2 3.7 3.8H5.5l3.7-3.8L8.5 3Z"/><path d="M12 12v9"/>',
+  pinFilled:
+    '<path d="M8.5 3h7l-.7 5.2 3.7 3.8H5.5l3.7-3.8L8.5 3Z" fill="currentColor" stroke="none"/><path d="M12 12v9"/>',
   chevronsRight: '<path d="m6 6 6 6-6 6M13 6l6 6-6 6"/>',
   chevronsLeft: '<path d="m18 6-6 6 6 6M11 6 5 12l6 6"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
@@ -102,6 +106,10 @@ const paths: Record<string, string> = {
   windowMaximize: '<rect x="5" y="5" width="14" height="14" rx="1"/>',
   windowRestore:
     '<rect x="4.5" y="8.5" width="10.5" height="10.5" rx="1"/><path d="M8 8.5V6.2A1.2 1.2 0 0 1 9.2 5h8.6A1.2 1.2 0 0 1 19 6.2v8.6a1.2 1.2 0 0 1-1.2 1.2h-2.3"/>',
+  calculator:
+    '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/>',
+  calculatorOff:
+    '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/><path d="M3.5 3.5l17 17"/>',
 };
 
 export function icon(name: string, size = 18): string {

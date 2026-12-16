@@ -1,0 +1,76 @@
+name: Zoom-preserving integration trial
+
+on:
+  push:
+    branches:
+      - integration/zoom-preserving-rebase-2026-12-16
+    paths:
+      - ".github/workflows/zoom-trial.yml"
+      - "src/canvas/**"
+      - "src/ui/splitView.ts"
+      - "tests/canvasPointerNavigation.test.ts"
+      - "tests/rasterController.test.ts"
+      - "tests/viewport.test.ts"
+      - "tests/wheel.test.ts"
+      - "scripts/canvas-regression.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - "src-tauri/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zoom-trial-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend and zoom regression checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Local verification gate
+        run: npm run check:local
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser and canvas navigation regressions
+        run: |
+          npm run test:ui
+          npm run test:canvas
+          npm run test:touch
+      - name: Targeted zoom and raster unit tests
+        run: npm test -- tests/canvasPointerNavigation.test.ts tests/rasterController.test.ts tests/viewport.test.ts tests/wheel.test.ts
+
+  windows-debug:
+    name: Build Windows debug executable
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master 2026-10-16
+        with:
+          toolchain: stable
+      - run: npm ci
+      - name: Rust unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --lib
+      - name: Build debug executable
+        run: npm run tauri build -- --debug --no-bundle
+      - name: Upload Windows debug executable
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: GridScalr-zoom-trial-Windows-x64-Debug
+          path: src-tauri/target/debug/gridscalr.exe
+          if-no-files-found: error
+          retention-days: 14

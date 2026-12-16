@@ -1,8 +1,13 @@
 import { countQuantityOf, countTypeLabel } from "../../model/countTypes";
-import { INSPECTION_STATUSES, inspectionStatusLabel } from "../../features/schematics";
+import {
+  INSPECTION_STATUSES,
+  inspectionStatusLabel,
+  isSchematicSymbol,
+} from "../../features/schematics";
 import { t } from "../../i18n";
 import { allRooms, categoryForItem } from "../../model/categories";
 import { setItemsStatus } from "../../model/commands";
+import { setItemsSchematicSymbolColor } from "../../model/commands/itemSymbol";
 import { LABEL_MAX_SIZE, LABEL_MIN_SIZE, clampLabelSize } from "../../model/label";
 import {
   DEFAULT_DRAW_COLOR,
@@ -22,6 +27,7 @@ import { colorWithEyedropper } from "../colorPicker";
 import { el, option } from "../dom";
 import { icon } from "../icons";
 import type { PanelActions } from "../panels";
+import { commonSchematicSymbolColor, schematicSymbolColorField } from "../symbolColor";
 import { toast } from "../toast";
 
 export function multiSelectionSection(
@@ -329,7 +335,27 @@ export function multiSelectionSection(
     });
     statusField.append(statusSelect);
     section.append(statusField);
-    section.append(el("div", "empty-note small", t("inspector.symbolColourBulk")));
+    const schematics = resolved.filter(
+      (entry) => entry.item.kind === "symbol" && isSchematicSymbol(entry.item.symbolId),
+    );
+    if (schematics.length > 0) {
+      const schematicsLocked = schematics.every((entry) => entry.locked);
+      section.append(
+        schematicSymbolColorField({
+          color: commonSchematicSymbolColor(schematics.map((entry) => entry.item)),
+          disabled: schematicsLocked,
+          ariaLabel: t("toolFlyout.colour"),
+          title: schematicsLocked ? t("inspector.unlockSelectedSymbols") : "",
+          onColorChange: (next) => {
+            store.mutate((project) => {
+              setItemsSchematicSymbolColor(project, refs, next);
+            }, "change");
+          },
+        }),
+      );
+    } else {
+      section.append(el("div", "empty-note small", t("inspector.symbolColourBulk")));
+    }
   }
 
   if (!containsSymbols) {
@@ -379,7 +405,7 @@ export function multiSelectionSection(
   const toggles = el("div", "field-row");
   const anyVisible = resolved.some((entry) => itemIsVisible(entry.item, entry.layer));
   const canShow = resolved.some((entry) => layerVisibleOnPage(entry.layer, entry.item.pageId));
-  const visible = el("button", `toggle${anyVisible ? " is-on" : ""}`);
+  const visible = el("button", `toggle inspector-text-toggle${anyVisible ? " is-on" : ""}`);
   visible.type = "button";
   visible.disabled = !anyVisible && !canShow;
   visible.title = visible.disabled ? t("inspector.layersHidden") : "";
@@ -387,7 +413,7 @@ export function multiSelectionSection(
   visible.addEventListener("click", () => actions.setSelectionVisible(!anyVisible));
   const anyUnlocked = resolved.some((entry) => !entry.locked);
   const canUnlock = resolved.some((entry) => !layerLockedOnPage(entry.layer, entry.item.pageId));
-  const lock = el("button", `toggle${!anyUnlocked ? " is-on" : ""}`);
+  const lock = el("button", `toggle inspector-text-toggle${!anyUnlocked ? " is-on" : ""}`);
   lock.type = "button";
   lock.disabled = !anyUnlocked && !canUnlock;
   lock.title = lock.disabled ? t("inspector.layersLocked") : "";

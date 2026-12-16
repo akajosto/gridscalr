@@ -13,6 +13,21 @@ export {
   type TileRenderTask,
 } from "./controller";
 export {
+  CROP_RASTER_LIMITS,
+  clampDpr,
+  clampedRasterRect,
+  cropRectForView,
+  deviceAlignedRect,
+  effectiveRasterScale,
+  rasterScaleIsCapped,
+  requestedRasterScale,
+  resolveRasterCrop,
+  type AlignedCropInput,
+  type RasterLimits,
+  type ResolvedRasterCrop,
+  type TileRect,
+} from "./crop";
+export {
   TILE_BYTES_PER_PIXEL,
   TILE_CACHE_BUDGET_BYTES,
   TILE_CSS_SIZE,
@@ -31,6 +46,10 @@ export {
   type TileCapabilityEnv,
   type TilePlan,
   type TilePlanInput,
-  type TileRect,
 } from "./model";
-export { renderPageRaster, type PageRaster, type RasterLimits, type RasterTask } from "./render";
+export {
+  renderPageRaster,
+  type PageRaster,
+  type PageRasterOptions,
+  type RasterTask,
+} from "./render";

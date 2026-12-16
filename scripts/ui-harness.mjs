@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { captureLabels } from "./docs-capture-labels.mjs";
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -152,7 +153,7 @@ export async function seedRecentEntries(page) {
 export const DEMO_MEASURE_SCHEDULE_ID = "sched_demo_quantities";
 export const HARNESS_SPACE_SCHEDULE_ID = "sched_harness_spaces";
 
-export async function openDemoProject(page, { base } = {}) {
+export async function openDemoProject(page, { base, labels = captureLabels("en") } = {}) {
   if (!base) throw new Error("openDemoProject requires a base URL.");
   const projectPath = resolve(repoRoot, "fixtures", "demo-project.gridscalr");
   const pdfPath = resolve(repoRoot, "fixtures", "industrial-plan.pdf");
@@ -168,12 +169,14 @@ export async function openDemoProject(page, { base } = {}) {
   );
 
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Recovery center" }).waitFor();
-  await page.getByRole("button", { name: "Recovery center" }).click();
-  const recoveryDialog = page.getByRole("dialog", { name: "Recovery center" });
+  await page.getByRole("button", { name: labels.recoveryCenterButton }).waitFor();
+  await page.getByRole("button", { name: labels.recoveryCenterButton }).click();
+  const recoveryDialog = page.getByRole("dialog", { name: labels.recoveryCenterDialog });
   await recoveryDialog.waitFor();
+  // Restore acts on the selected record only, so pick the autosave first.
+  await recoveryDialog.locator('.recovery-row input[type="radio"]').first().check();
   const chooserPromise = page.waitForEvent("filechooser");
-  await recoveryDialog.getByRole("button", { name: "Restore selected" }).click();
+  await recoveryDialog.getByRole("button", { name: labels.restoreSelected }).click();
   const chooser = await chooserPromise;
   await chooser.setFiles(pdfPath);
 
@@ -222,7 +225,7 @@ export async function createTwoOpenPages(page) {
   await page.waitForFunction(() => document.querySelectorAll(".open-page-tab-cell").length === 2);
 }
 
-export async function openMarkupsItem(page, itemId, kind = "all") {
+export async function openMarkupsItem(page, itemId, kind = "all", labels = captureLabels("en")) {
   const panel = page.locator(".markups-panel");
   if (!(await panel.isVisible())) {
     await page.locator(".tool-markups").click();
@@ -233,13 +236,13 @@ export async function openMarkupsItem(page, itemId, kind = "all") {
   const wrap = panel.locator(".markups-table-wrap");
   if (await wrap.count()) await wrap.evaluate((node) => (node.scrollTop = 0));
   if (kind !== "all") {
-    await panel.getByLabel("Filter markups by type").selectOption(kind);
+    await panel.getByLabel(labels.filterMarkupsByType).selectOption(kind);
   }
 
   await panel.locator(`[data-item-id="${itemId}"]`).click();
   await page.waitForTimeout(120);
   if (await panel.isVisible()) {
-    await panel.getByRole("button", { name: "Close Markups list" }).click();
+    await panel.getByRole("button", { name: labels.closeMarkupsList }).click();
     await panel.waitFor({ state: "hidden" });
   }
   await waitForApp(page);
@@ -305,10 +308,10 @@ export async function seedCustomField(page) {
 /**
  * Opens the space register from the View menu and returns the dialog.
  */
-export async function openSpacesRegister(page) {
-  await page.getByRole("menuitem", { name: "View" }).click();
-  await page.getByRole("menuitem", { name: "Spaces…" }).click();
-  const dialog = page.getByRole("dialog", { name: "Spaces" });
+export async function openSpacesRegister(page, labels = captureLabels("en")) {
+  await page.getByRole("menuitem", { name: labels.viewMenu }).click();
+  await page.getByRole("menuitem", { name: labels.spacesMenuItem }).click();
+  const dialog = page.getByRole("dialog", { name: labels.spacesDialog });
   await dialog.waitFor();
   return dialog;
 }
@@ -481,7 +484,7 @@ export async function openSchedulePlacementDialog(page) {
  * apply action, so the accessibility, touch-target and UI-scale gates inspect
  * the full dialog rather than a blocked empty state.
  */
-export async function openScheduleCsvImport(page) {
+export async function openScheduleCsvImport(page, labels = captureLabels("en")) {
   const summary = await openSummaryTab(page);
   await summary.locator(".schedules-schedule-select").selectOption(DEMO_MEASURE_SCHEDULE_ID);
   const itemId = await page.evaluate(() => {
@@ -496,14 +499,15 @@ export async function openScheduleCsvImport(page) {
   if (!itemId) throw new Error("the demo project has no measurement for the CSV import");
   const csv = `ID;Typ;Label [label]\r\n${itemId};item;Imported label\r\n`;
   const chooserPromise = page.waitForEvent("filechooser");
-  await summary.getByRole("button", { name: "Import CSV…" }).click();
+  await summary.locator(".schedules-more").click();
+  await page.getByRole("button", { name: labels.importCsvButton }).click();
   const chooser = await chooserPromise;
   await chooser.setFiles({
     name: "schedule.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(csv, "utf8"),
   });
-  const dialog = page.getByRole("dialog", { name: "Import takeoff table CSV" });
+  const dialog = page.getByRole("dialog", { name: labels.importCsvDialog });
   await dialog.waitFor();
   return dialog;
 }
@@ -541,8 +545,36 @@ export async function openScheduleBuilder(page) {
     await page.keyboard.press("Control+Alt+s");
     await summary.waitFor({ state: "visible" });
   }
-  await summary.getByRole("button", { name: "New takeoff table…" }).click();
+  // The head button's visible label is the short "+ Ny"; its accessible name
+  // is the full "New takeoff table".
+  await summary.getByRole("button", { name: "New takeoff table" }).click();
   const dialog = page.getByRole("dialog", { name: "New takeoff table" });
+  await dialog.waitFor();
+  return dialog;
+}
+
+/** Opens the "New takeoff job" template wizard from the Takeoff tab head. */
+export async function openTakeoffTemplateWizard(page) {
+  const summary = page.locator(".schedules-panel");
+  if (!(await summary.isVisible())) {
+    await page.keyboard.press("Control+Alt+s");
+    await summary.waitFor({ state: "visible" });
+  }
+  await summary.getByRole("button", { name: "New takeoff job" }).click();
+  const dialog = page.locator(".takeoff-template-wizard-modal");
+  await dialog.waitFor();
+  return dialog;
+}
+
+/** Opens the unified takeoff workspace dialog from the Takeoff tab head. */
+export async function openTakeoffDialog(page) {
+  const summary = page.locator(".schedules-panel");
+  if (!(await summary.isVisible())) {
+    await page.keyboard.press("Control+Alt+s");
+    await summary.waitFor({ state: "visible" });
+  }
+  await summary.getByRole("button", { name: /Open takeoff workspace/ }).click();
+  const dialog = page.locator(".takeoff-dialog-modal");
   await dialog.waitFor();
   return dialog;
 }
@@ -585,7 +617,8 @@ export const closeReopenedSettings = closeReopenedTakeoffSettings;
  */
 export async function openTakeoffSettings(page, tabIndex = 0) {
   const summary = await openSummaryTab(page);
-  await summary.locator(".schedules-settings").click();
+  await summary.locator(".schedules-more").click();
+  await page.locator(".schedules-settings").click();
   const dialog = page.locator(".takeoff-settings-modal");
   await dialog.waitFor();
   if (tabIndex > 0) {
@@ -601,14 +634,14 @@ export async function setLanguage(page, language) {
 }
 
 /** Opens the hub's Fields tab → Manage fields… and returns the dialog. */
-export async function openCustomFieldsDialog(page) {
-  await page.getByRole("menuitem", { name: "View" }).click();
-  await page.getByRole("menuitem", { name: "Takeoff settings…" }).click();
+export async function openCustomFieldsDialog(page, labels = captureLabels("en")) {
+  await page.getByRole("menuitem", { name: labels.viewMenu }).click();
+  await page.getByRole("menuitem", { name: labels.takeoffSettingsMenuItem }).click();
   const hub = page.locator(".takeoff-settings-modal");
   await hub.waitFor();
   await hub.locator(".dialog-nav button").nth(1).click();
-  await hub.getByRole("button", { name: /Manage fields/ }).click();
-  const dialog = page.getByRole("dialog", { name: "Custom fields" });
+  await hub.getByRole("button", { name: labels.manageFieldsPattern }).click();
+  const dialog = page.getByRole("dialog", { name: labels.customFieldsDialog });
   await dialog.waitFor();
   return dialog;
 }
@@ -653,16 +686,16 @@ export async function makeReferenceProject() {
 }
 
 /** Opens the File menu and one of its grouped submenus by its visible label. */
-export async function openFileSubmenu(page, label) {
-  await page.getByRole("menuitem", { name: "File" }).click();
+export async function openFileSubmenu(page, label, labels = captureLabels("en")) {
+  await page.getByRole("menuitem", { name: labels.fileMenu }).click();
   await page.getByRole("menuitem", { name: label }).click();
 }
 
 /** Opens the revision comparison through File → Compare → Compare with revision…. */
-export async function openCompareProject(page, path) {
+export async function openCompareProject(page, path, labels = captureLabels("en")) {
   const chooserPromise = page.waitForEvent("filechooser");
-  await openFileSubmenu(page, "Compare");
-  await page.getByRole("menuitem", { name: "Compare with revision…" }).click();
+  await openFileSubmenu(page, labels.compareGroup, labels);
+  await page.getByRole("menuitem", { name: labels.compareRevisionMenuItem }).click();
   const chooser = await chooserPromise;
   await chooser.setFiles(path);
   await page.locator(".compare-panel").waitFor();

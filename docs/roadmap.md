@@ -1,16 +1,16 @@
 # Roadmap
 
-GridScalr is pre-1.0. This page records the current status, the foundation
+GridScalr `1.0.0` is published and `1.1.0` is prepared. This page records the current status, the foundation
 workstreams, the release quality gate and the backlog. It is not a schedule.
 Detailed planning documents live in `docs/plan/`; the historical
 implementation plans are in [`docs/plan/archive/`](plan/archive/README.md).
 
-Current version: **0.36.0** · Project-file schema: **28, in development**
+Current version: **1.1.0 (prepared; pending the release run)** · Latest published: **1.0.0** · Project-file schema: **29 (additive on the frozen schema 28 format)**
 
-1.0 is **deferred** and remains a quality gate, not a target date. Work is
-organised by foundation slices so the product can release pre-1.0 minors while
-the base becomes stable. Feature details belong in GitHub issues, not in a
-version-numbered roadmap.
+`1.1.0` is prepared and pending the release run: the tag, the GitHub Release, the Store submission and the landing-site update follow after this preparation merges, and `1.0.0` remains the latest published release until then. The maintainer's manual Windows pass items remain pending and are not claimed. It remains a
+quality gate, not a target date. Work is organised by foundation slices so the
+product can release pre-1.0 minors while the base becomes stable. Feature
+details belong in GitHub issues, not in a version-numbered roadmap.
 
 **0.29.0 is the first Drift Slice**, released on schema 28:
 [`release-notes/0.29.0.md`](release-notes/0.29.0.md). 1.0 remains a quality gate,
@@ -105,11 +105,19 @@ continues the foundation in the 0.29.0 development line. See
 [`plan/0.28.md`](plan/0.28.md), [`plan/0.28-handover.md`](plan/0.28-handover.md)
 and epic [#261](https://github.com/MajorJohnDoe/gridscalr/issues/261).
 
-**Schema status:** 1.0 is deferred. Schema 27 is no longer frozen for 1.0;
-schema 28 is the current development schema and carries Drift Slice 1. The
-migration ladder, the compatibility promise and the committed corpus now end at
-28. Every later format change needs its own migration, fixture, round-trip and
-determinism tests, not a routine bump.
+<!-- schema-freeze: 29 -->
+
+**Schema status:** Schema 29 is the current project-file format. Schema 28
+was the frozen 1.0 format and carries Drift Slice 1; schema 29 adds stored
+takeoff templates and a per-item takeoff-exclusion flag on top of it. The
+migration ladder, the compatibility promise and the committed `schema 1–29`
+corpus ends at 29: a 1.0 project always loads in every later 1.x, and every
+later bump needs a deterministic migration from the previous schema, its own
+committed fixture, round-trip and determinism tests, and the updated status
+lines, not a routine bump. `1.0.0` shipped on schema 28; a schema 28 project
+opens in this build with no behaviour change (empty templates, every item
+counted), and an older build refuses a schema 29 file instead of dropping
+the new data.
 
 **Drift Slice 1 — data foundation** is complete on schema 28. It adds typed
 custom fields and field sets ([#275](https://github.com/MajorJohnDoe/gridscalr/issues/275)),
@@ -134,7 +142,7 @@ takeoff table created only by an explicit action and offered at first placement
 ([#302](https://github.com/MajorJohnDoe/gridscalr/issues/302)), and the
 documentation, screenshot and release-note pass
 ([#303](https://github.com/MajorJohnDoe/gridscalr/issues/303)). No schema field
-changed; schema 28 stays the current development schema. The Takeoff interaction
+changed; schema 28 stays the frozen 1.0 format. The Takeoff interaction
 effort shipped as **0.30.0** on 2026-11-20
 ([`release-notes/0.30.0.md`](release-notes/0.30.0.md)) with no schema change, and
 the phase records are in
@@ -144,8 +152,8 @@ the phase records are in
 ([`release-notes/0.32.0.md`](release-notes/0.32.0.md)): an opt-in recorder and
 movable panel under **Help → Diagnostics** that measures frame time, main-thread
 long tasks, named spans, PDF rasterisation and heap, plus the same block in
-**Copy diagnostics**. No schema field changed and schema 28 stays the current
-development schema. Issue
+**Copy diagnostics**. No schema field changed and schema 28 stays the frozen
+1.0 project-file format. Issue
 [#345](https://github.com/MajorJohnDoe/gridscalr/issues/345); the file-budget
 gap it exposed (F-144) was fixed by
 [#384](https://github.com/MajorJohnDoe/gridscalr/issues/384), so one
@@ -164,7 +172,7 @@ adds **File → Send & share → Send by e-mail…**
 ([#370](https://github.com/MajorJohnDoe/gridscalr/issues/370)) and updates the
 website feature tour and guide pair
 ([#371](https://github.com/MajorJohnDoe/gridscalr/issues/371)). No schema field
-changed; schema 28 stays the current development schema. The measured rows are in
+changed; schema 28 stays the frozen 1.0 format. The measured rows are in
 [`performance/history.md`](performance/history.md).
 
 **Operation-card fixes** shipped as **0.34.0** on 2026-11-25
@@ -174,7 +182,7 @@ now survives an I/O rail row ([#377](https://github.com/MajorJohnDoe/gridscalr/i
 ([#378](https://github.com/MajorJohnDoe/gridscalr/issues/378)) and **Continue
 line here** appends new segments to the same polyline
 ([#379](https://github.com/MajorJohnDoe/gridscalr/issues/379)). No schema field
-changed; schema 28 stays the current development schema.
+changed; schema 28 stays the frozen 1.0 format.
 
 **Foundation follow-ups and page workspace** are prepared as **0.35.0**
 ([`release-notes/0.35.0.md`](release-notes/0.35.0.md)): one `src/features: 400`
@@ -186,9 +194,13 @@ the windowed Pages list with bulk page actions and Layers tree roles
 ([#234](https://github.com/MajorJohnDoe/gridscalr/issues/234)), and `trash`
 5.4.0 removing the compiled chrono path
 ([#306](https://github.com/MajorJohnDoe/gridscalr/issues/306)). No schema field
-changed; schema 28 stays the current development schema. The tiled-raster
-difference on high-DPR WebView2/WKWebView and at WebKit zoom 3 remains open as
-F-150 ([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)).
+changed; schema 28 stays the frozen 1.0 format. The tiled-raster
+difference was traced to a fractional whole-page crop origin and fixed by
+device-aligning the shared crop; the local Linux probe now reports `match` at
+every zoom, at DPR 1 and a forced 1.25 density. The WebView2/WKWebView reruns
+(run 48626721925) also report strict `match` at zooms 1, 3 and 6 on all three
+runners, closing F-150
+([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389)).
 
 **Tab strip and light-theme fixes** shipped as **0.36.0** on 2026-11-28
 ([`release-notes/0.36.0.md`](release-notes/0.36.0.md)): a readable welcome card
@@ -202,13 +214,49 @@ command removed so a pinned tab stays pinned
 reordering, page-card drop-to-pin, **Move left** / **Move right**, touch
 long-press and a hover page thumbnail, and the tab-strip follow-ups
 ([#404](https://github.com/MajorJohnDoe/gridscalr/issues/404)). No schema field
-changed; schema 28 stays the current development schema.
+changed; schema 28 stays the frozen 1.0 format.
+
+**0.37.0 is the direct-download test build** before the Microsoft Store release
+([`release-notes/0.37.0.md`](release-notes/0.37.0.md)): **File → Export →
+Print…** hands the drawing PDF to the OS PDF reader
+([#446](https://github.com/MajorJohnDoe/gridscalr/issues/446)), the WebView2
+runtime is checked before the window opens
+([#444](https://github.com/MajorJohnDoe/gridscalr/issues/444),
+[#448](https://github.com/MajorJohnDoe/gridscalr/issues/448)), the tiled and
+whole-page rasters share one device grid and one cap-bound scale
+([#389](https://github.com/MajorJohnDoe/gridscalr/issues/389),
+[#450](https://github.com/MajorJohnDoe/gridscalr/issues/450)), the release allows
+a Windows-only result
+([#452](https://github.com/MajorJohnDoe/gridscalr/issues/452)), and Light Gray
+makes eight themes with a fresh screenshot pass
+([#54](https://github.com/MajorJohnDoe/gridscalr/issues/54),
+[#426](https://github.com/MajorJohnDoe/gridscalr/issues/426)). It is not a Store
+package: the first Store version is `1.0.0`. No schema field changed; schema 28
+stays the frozen 1.0 format.
+
+**1.0.0 was published** as the first Microsoft Store release and the same direct
+download ([`release-notes/1.0.0.md`](release-notes/1.0.0.md)): version `1.0.0`
+with schema 28, the `v*` MSIX workflow using the Partner Center identity
+([#469](https://github.com/MajorJohnDoe/gridscalr/pull/469)), the tightened MSIX
+guards ([#466](https://github.com/MajorJohnDoe/gridscalr/pull/466)) and the
+`serde_json` advisory patch ([#470](https://github.com/MajorJohnDoe/gridscalr/pull/470)).
+It was tagged and published in December 2026 (GitHub Release live; Store
+submission certified and publishing); the maintainer's manual Windows pass
+items that remain open are recorded in the release checklist
+([#432](https://github.com/MajorJohnDoe/gridscalr/issues/432),
+[#433](https://github.com/MajorJohnDoe/gridscalr/issues/433)).
+
+**1.1.0 is prepared** ([`release-notes/1.1.0.md`](release-notes/1.1.0.md)):
+version `1.1.0` with schema 28 unchanged and no migration. The tag, GitHub
+Release, Store submission and landing-site update follow after this
+preparation merges; until then `1.0.0` remains the latest published release.
 
 Schema 28 shipped in 0.29.0, not in the released 0.28.0 binary. The quality gate
 for 1.0 is unchanged: Windows, macOS and Linux artifacts, the two interface
 languages, portable packages, tested large-project performance, and
-production-ready save, recovery and source handling. 1.0 follows when that gate
-is met, not on a date.
+production-ready save, recovery and source handling. `1.1.0` is prepared
+against the same gate, not on a date; its manual Windows items remain
+maintainer-pending and are not claimed.
 
 Schema history and migration rules are documented in
 [`project-file.md`](project-file.md).
@@ -335,7 +383,7 @@ Issue [#158](https://github.com/MajorJohnDoe/gridscalr/issues/158).
 
 Implemented in Phase 7 ([#159](https://github.com/MajorJohnDoe/gridscalr/issues/159)):
 `tests/robustness/` runs as `npm run test:robustness` and in the normal suite,
-and CI names the focused step. The migration corpus covers schema 1–28.
+and CI names the focused step. The migration corpus covers schema 1–29.
 
 Related: [#52](https://github.com/MajorJohnDoe/gridscalr/issues/52),
 [#61](https://github.com/MajorJohnDoe/gridscalr/issues/61),
@@ -347,14 +395,19 @@ Related: [#52](https://github.com/MajorJohnDoe/gridscalr/issues/52),
 no date and no version-numbered path. The umbrella tracking issue is
 [#59](https://github.com/MajorJohnDoe/gridscalr/issues/59).
 
-1. Windows, macOS and Linux artifacts are built, checksummed and installable.
+1. The **Windows** artifacts are built, checksummed, installed and verified on real
+   hardware, including the Store package. macOS and Linux artifacts are built and
+   checksummed as best-effort downloads, are labelled unverified, and are not part
+   of the supported 1.0 claim — the project has no Mac and no Linux desktop to test
+   on, and an untestable platform must not be advertised as supported.
 2. English and Swedish UI, reports and export formats are complete.
 3. A project can be packaged, sent and opened by another person.
 4. Large projects meet the documented performance budgets, checked in CI by
    `npm run check:performance` and recorded in the release pull request.
 5. Saving, recovery, diagnostics and project metadata are production-ready.
 6. Concurrent editing and source-storage behaviour are documented and tested.
-7. Packaged desktop smoke tests pass on all platforms.
+7. Packaged desktop smoke tests pass on every platform CI builds, and the Windows
+   package is additionally installed and exercised by hand before the release.
 8. The schema and migration promise are frozen and documented.
 9. No P0/P1 bugs, no unaccepted dependency alerts, and the release checklist is
    complete.
@@ -368,6 +421,15 @@ Related: [#53](https://github.com/MajorJohnDoe/gridscalr/issues/53),
 [#54](https://github.com/MajorJohnDoe/gridscalr/issues/54),
 [#55](https://github.com/MajorJohnDoe/gridscalr/issues/55),
 [#62](https://github.com/MajorJohnDoe/gridscalr/issues/62).
+
+Microsoft Store distribution, the update model and the dual-install file
+association are recorded in
+[`plan/store-distribution.md`](plan/store-distribution.md); the ordered work is
+epic [#433](https://github.com/MajorJohnDoe/gridscalr/issues/433). An unsigned
+MSIX can now be built and is verified in CI, and the Partner Center identity is
+configured as GitHub Actions repository variables, but **nothing is published**:
+there is no Store submission, no clean-machine install result and no tagged
+1.0.0 yet.
 
 ## Backlog and candidates
 
@@ -415,8 +477,10 @@ full list.
   rating fields.
 - Rectangle and ellipse quick areas cannot be rotated.
 - Text notes do not wrap in a fixed box; `Shift+Enter` inserts a line break.
-- The full user guide and workflows are English-only. The Swedish UI includes a
-  Swedish quick start and an explicit English fallback.
+- The in-app help is complete in English and Swedish (quick start, user guide,
+  workflows and keyboard shortcuts, with matching screenshots); the Swedish
+  help shipped after `1.0.0`, so a `1.0.0` install falls back to the English
+  full guides.
 
 ## Open decisions
 
@@ -426,12 +490,12 @@ full list.
 | Page order | Complete in schema 24: ordered `PageRecord[]`, stable page IDs, insert/reorder/duplicate/delete, empty projects and **Replace source…**. See [ADR 0011](adr/0011-page-list-and-source-replacement.md). |
 | Source storage | Complete in schema 25: explicit reference and managed-copy modes, consolidation, detach, the source-changed banner, relink and package inclusion. The managed folder is fixed at `<project>.drawings/`; see [ADR 0012](adr/0012-source-storage-modes.md). |
 | Layer hierarchy | Complete in schema 26: optional `parentId`, tree order, visibility/lock inheritance, subtree deletion and page-removal keep rules, the Layers panel tree with inherited-state indicators and subtree duplication, and nested optional-content headings in the PDF export. Grouping never restacks a drawing. See [ADR 0014](adr/0014-layer-hierarchy.md). |
-| Custom fields, spaces and schedules | Complete on schema 28 in 0.29.0: typed custom fields and field sets, the space register with derived-area rules, schedules and placements, card visibility settings and `summaryRole` on categories and count types. The Takeoff settings hub and the standard takeoff table followed in the Takeoff UI effort (#299), with no schema change. 1.0 is deferred. See [`plan/drift-slice-1.md`](plan/drift-slice-1.md) and [`plan/takeoff-handover.md`](plan/takeoff-handover.md). |
+| Custom fields, spaces and schedules | Complete on schema 28 in 0.29.0: typed custom fields and field sets, the space register with derived-area rules, schedules and placements, card visibility settings and `summaryRole` on categories and count types. The Takeoff settings hub and the standard takeoff table followed in the Takeoff UI effort (#299), with no schema change; `1.0.0` is prepared from schema 28. See [`plan/drift-slice-1.md`](plan/drift-slice-1.md) and [`plan/takeoff-handover.md`](plan/takeoff-handover.md). |
 | Windows code signing | Deferred. Unsigned installers, checksums and SmartScreen instructions. Revisit in [#56](https://github.com/MajorJohnDoe/gridscalr/issues/56). |
 | macOS signing and notarization | Deferred. Document the Gatekeeper path. Revisit in [#56](https://github.com/MajorJohnDoe/gridscalr/issues/56). |
 | Windows and Linux ARM64 | Deferred until there is demand. |
-| Linux GTK advisory | Accepted, not fixed. `glib 0.18.5` (`RUSTSEC-2024-0429`) is Linux-only and pinned by `tauri 2.12.5`'s `gtk 0.18`; it is not on the Windows or macOS code path. The allowlist expiry is 2027-02-15 and the clearing path is the Tauri 3 / GTK4 migration in [#270](https://github.com/MajorJohnDoe/gridscalr/issues/270); [#21](https://github.com/MajorJohnDoe/gridscalr/issues/21) stays open until it lands. |
-| Full Swedish help | UI is complete; the full guide/workflows translation is not scheduled. |
+| Linux GTK advisory | Cleared by the December 2026 dependency updates: `tauri` 2.13 / `gtk` 0.19 resolves `glib` 0.22.11, past the 0.20 fix for `RUSTSEC-2024-0429`, so no allowlist entry remains for it. The Linux-only `zbus` unmaintained notices stay accepted until 2027-02-15 ([#21](https://github.com/MajorJohnDoe/gridscalr/issues/21)); the Tauri 3 / GTK4 migration ([#270](https://github.com/MajorJohnDoe/gridscalr/issues/270)) is no longer needed to clear `glib`. |
+| Full Swedish help | Complete: quick start, user guide, workflows and keyboard shortcuts in Swedish, with Swedish screenshots ([#490](https://github.com/MajorJohnDoe/gridscalr/pull/490), [#492](https://github.com/MajorJohnDoe/gridscalr/pull/492), [#493](https://github.com/MajorJohnDoe/gridscalr/pull/493)). |
 | External image assets | Deferred until embedded project files become too large in practice. |
 | TIF codecs beyond CCITT G3/G4 | Shipped in 0.25.0: no compression, PackBits, LZW and Deflate with predictor 2, JPEG-in-TIFF and stripped or tiled layouts. Palette colour, JPEG 2000, tiled JPEG, tiled CCITT, per-strip old-style JPEG without a complete stream and YCCK stay rejected with a reason. [#58](https://github.com/MajorJohnDoe/gridscalr/issues/58) is complete. |
 | Revision comparison scope | Shipped with visual overlay, side-by-side and a markup diff. Semantic PDF vector diff is a separate spike. |
@@ -439,7 +503,7 @@ full list.
 | PDF vector geometry snapping | A candidate spike, not scheduled. |
 | Count schedule attributes | Not scheduled; no width, height or fire rating. |
 | Statutory area classifications | Not implemented. BTA/BRA/NTA/LOA are not calculated; categories and rooms are user-defined. |
-| Theme | Medium Gray is the default; Light, Dark Gray, Dark Jade, Navy, Slate and Graphite are optional, with System following the OS preference. |
+| Theme | Steel is the default; Medium Gray, Light, Light Gray, Dark Gray, Navy and Slate are optional, with System following the OS preference. |
 | Project package format | Standard `.gridscalr.zip` with manifest and relative paths. See [ADR 0002](adr/0002-project-package.md). |
 | 1.0 | A quality gate, not a schedule. See the release gate above. |
 
@@ -463,7 +527,7 @@ The next planned splits are sequenced in
 - Lazy-load the PDF.js renderer so the welcome screen and project shell do not parse the PDF runtime before a drawing is opened.
 - Replace full-snapshot history for large projects.
 - Audit Tauri capabilities, CSP and dependency surface — [#62](https://github.com/MajorJohnDoe/gridscalr/issues/62).
-- Clear the Linux `glib 0.18.5` advisory (`RUSTSEC-2024-0429`) with the Tauri 3 / GTK4 migration — [#270](https://github.com/MajorJohnDoe/gridscalr/issues/270). The 0.28.0 position is recorded: no Tauri 2.x release moves off `gtk 0.18`, `cargo update -p glib` cannot reach 0.20, the advisory is Linux-only, and the dependency gate accepts it until 2027-02-15; [#21](https://github.com/MajorJohnDoe/gridscalr/issues/21) stays open until the upgrade lands.
+- Close out the Linux `glib` advisory tracking ([#21](https://github.com/MajorJohnDoe/gridscalr/issues/21)): the December 2026 dependency updates moved `tauri` to 2.13 / `gtk` 0.19 / `glib` 0.22.11, clearing `RUSTSEC-2024-0429` without the Tauri 3 migration ([#270](https://github.com/MajorJohnDoe/gridscalr/issues/270)); the accepted Linux-only `zbus` unmaintained notices remain until 2027-02-15.
 - Further splits of `CanvasView.ts`, `labelLayout.ts`, `sheetTemplate.ts` or the symbol libraries are opportunistic only if those files grow again.
 
 ## Project operations

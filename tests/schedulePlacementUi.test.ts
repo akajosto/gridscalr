@@ -143,6 +143,10 @@ describe("placed table inspector", () => {
     const item = placement(project, { rowLimit: 5 });
     store.setProject(project, null);
     const { section } = mountInspector(project, item);
+    // F-152/#529: the section title must be an h2, sequential after the
+    // level-one project heading, not an h3 that skips a level.
+    expect(section.querySelector(".section-head h2")?.textContent).toBe("Placed table");
+    expect(section.querySelector(".section-head h3")).toBeNull();
     expect(section.querySelector(".schedules-inspector-name")?.textContent).toBe("Walls");
     expect(button("Edit takeoff table…", section)).toBeTruthy();
     expect(button("Change row range…", section)).toBeTruthy();
@@ -263,7 +267,9 @@ describe("placement actions", () => {
     placement(project);
     store.setProject(project, null);
     const done = openScheduleBuilder("sched_ui");
-    button("Delete", document.querySelector(".modal")!)!.click();
+    // Delete now lives behind the header overflow menu.
+    button("More actions", document.querySelector(".modal")!)!.click();
+    button("Delete")!.click();
     const confirm = document.querySelector<HTMLElement>(".inline-confirm")!;
     expect(confirm.textContent).toContain("1 placed table");
     confirm.querySelector<HTMLButtonElement>(".btn-danger")!.click();

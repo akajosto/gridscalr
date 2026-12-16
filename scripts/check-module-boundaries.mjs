@@ -49,9 +49,12 @@ const FOUNDATION_FEATURES = [
   "src/features/projectImport",
   "src/features/projectPackage",
   "src/features/shareByEmail",
+  "src/features/printSheet",
   "src/features/viewOnly",
   "src/features/lineContinuation",
   "src/features/measurementFlyout",
+  "src/features/takeoffTemplates",
+  "src/features/takeoffDialog",
   "src/features/railConnections",
   "src/features/quantities",
 ];

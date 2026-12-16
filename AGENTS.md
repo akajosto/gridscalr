@@ -8,10 +8,11 @@ Persistent working instructions for agents and maintainers of GridScalr. Read th
 - Frontend: TypeScript, HTML5 Canvas, PDF.js, Vite. No UI framework.
 - Desktop shell: Rust/Tauri 2.
 - Repository: `https://github.com/MajorJohnDoe/gridscalr` (public).
-- Current app version: `0.36.0`.
-- Latest public release: `v0.36.0` (2026-11-28).
-- Current project-file schema: `28` (development; 1.0 is deferred).
-- 1.0 is deferred and remains a quality gate, not a schedule: Windows, macOS and Linux artifacts; English and Swedish UI; portable `.gridscalr.zip` packages; tested large-project performance; production-ready save, recovery and source handling. See `docs/roadmap.md` and `docs/adr/`.
+- Current app version: `1.1.0` (prepared; pending the release run).
+- Latest public release: `v1.0.0` (2026-12-11).
+<!-- schema-freeze: 29 -->
+- Current project-file schema: `29` (additive takeoff templates and per-item takeoff exclusion on the frozen schema 28 format shipped by `1.0.0`).
+- `1.0.0` is published and `1.1.0` is prepared on the same quality gate, not a schedule: **Windows is the supported platform** — built, verified on real hardware, and published to the Microsoft Store and as a direct download. macOS and Linux artifacts are built and checksummed as best-effort downloads, labelled unverified, and are not part of the supported 1.0 claim. Also: English and Swedish UI; portable `.gridscalr.zip` packages; tested large-project performance; production-ready save, recovery and source handling. See `docs/roadmap.md` and `docs/adr/`.
 - Milestones 1–5 are complete. Milestone 2A added categories, rooms, the count tool, deduction areas, the quantities panel, and measurement bulk edits. Milestone 2B added waste, rounding, order quantities, and quantity CSV/PDF reports. Milestone 3A added quick areas, manual scale, per-page scale locks, and markup snapping. Milestone 3B added the drawing export dialog with page ranges, crop areas, layer selection, labels, calibration, and a legend. Milestone 4 added embedded PNG/JPEG images, background and annotation modes, image handles, opacity, rotation, and image-aware PDF export. Milestone 5 added scanned TIF import as lossless CCITT G3/G4 pages, multiple source documents per project, append-only page numbering, and schema v6.
 - `App.ts` and `CanvasView.ts` are integration points, not implementation sites. New user-facing features live under `src/features/<feature>/`; see `docs/adr/0001-feature-modules.md`. A pull request that adds more than roughly 50–100 lines of new business logic to either integration file must justify it or extract a module.
 
@@ -350,6 +351,14 @@ The reusable prompts live in
   conversation; only one phase may be running. A running worker cannot be
   cancelled, so a scope change applies after the phase or by restarting it
   deliberately.
+- **Approval gate, and investigation only when large.** For a Foundation phase
+  or an unclear scope/product decision, the conductor posts the plan (issue,
+  scope, module map where required) and waits for explicit user approval
+  before spawning the worker. A clear Feature issue and Small work proceed
+  after the status line. Parallel read-only investigation subagents are only
+  for large or Foundation phases; their findings are consolidated into the
+  plan, never acted on separately. Small and routine Feature work spawns no
+  investigator fleet.
 - **One worktree per phase.** The conductor creates a worktree from `origin/main`
   and runs the phase there. It never checks out a phase branch in the primary
   checkout, and never switches that checkout's branch, because the user and
@@ -367,7 +376,11 @@ The reusable prompts live in
   targets `main` and is mergeable, the file list matches the scope, and the
   acceptance criteria are present. For schema, save, page, source or package
   changes it re-runs the focused local test. If the head SHA changes,
-  verification starts again.
+  verification starts again. When every condition holds and no stop
+  condition applies, the conductor may squash-merge without a separate human
+  commit step (auto-merge). It never commits directly to `main` or the
+  primary checkout, and never merges a changed head SHA, a `fail` verdict,
+  or a PR with unfixed P1/P2 findings.
 - **One review per Feature, one per Foundation phase.** A fresh `reviewer` loads
   the `code-review` skill against `git merge-base origin/main <head>` and the
   issue as the spec. P1 and P2 findings block the merge and are fixed on the
@@ -396,7 +409,7 @@ The reusable prompts live in
 
 ## Versioning and releases
 
-App versions follow [Semantic Versioning](https://semver.org/). The app is still pre-1.0, so minor versions may contain planned Milestone features and patch versions are fixes.
+App versions follow [Semantic Versioning](https://semver.org/). The app is at `1.1.0` (prepared; `1.0.0` is the latest published release): pre-1.0 minor versions carried planned Milestone features, and from 1.0 a minor version carries planned features while patch versions are fixes.
 
 The app version must match in all three files:
 
@@ -415,7 +428,7 @@ To create a Windows release build:
 1. Update the three app-version fields and create or update
    `docs/release-notes/<version>.md`.
 2. Run the documentation pass: update `docs/user-guide.md` and `docs/workflows.md`,
-   run `npm run docs:capture` (this also regenerates the seven `theme-*.png`
+   run `npm run docs:capture` (this also regenerates the eight `theme-*.png`
    images used by the README and the landing site), and verify with
    `GRIDSCALR_DOCS_STRICT=1 npm run check:docs`.
 3. Run the checks above.
@@ -442,7 +455,7 @@ do not change the released version must not change the version shown on the site
 - CI keeps one authoritative run per branch: the `concurrency` group with `cancel-in-progress` cancels a superseded run when a branch is rebased or re-pushed, so a phase cannot accumulate competing runs. Every job has a `timeout-minutes` cap.
 - The system-package and Playwright installation steps retry three times with a five-minute cap per attempt. A failure there is a **runner or mirror problem, not a code failure**: re-run the job, and if it repeats, record an environment finding instead of changing code to chase it. Changing application code to satisfy a broken package mirror has happened once and cost hours.
 - `.github/workflows/docs-capture.yml` runs the documentation screenshot dry run (`npm run test:docs-capture`) weekly, on demand and on a pull request labelled `docs-capture`. It writes the images to a temporary folder and never rewrites `docs/screenshots/`, so a renamed panel or accessible name breaks a labelled or scheduled run instead of the next documentation pass. It is not part of every pull request.
-- `.github/workflows/release.yml` builds the Windows `.exe`, NSIS installer and MSI; the universal macOS DMG and `.app.zip`; and the Linux AppImage, `.deb` and `.tar.gz`, then merges the per-platform checksums. It runs on manual dispatch or `v*` tags. Its build jobs depend on the same dependency advisory gate. The macOS job mounts the DMG, proves the bundle is universal, matches the version and verifies both hashes (`scripts/verify-macos-bundle.mjs`), and the `checksums` job verifies the merged `SHA256SUMS.txt` against every downloaded artifact (`scripts/verify-release-checksums.mjs`). The release job never launches a packaged binary: the smoke commands are debug-only (F-037, F-074).
+- `.github/workflows/release.yml` builds the Windows `.exe`, NSIS installer and MSI; the universal macOS DMG and `.app.zip`; and the Linux AppImage, `.deb` and `.tar.gz`, then merges the per-platform checksums. It runs on manual dispatch or `v*` tags. Its build jobs depend on the same dependency advisory gate. **Windows is mandatory; macOS and Linux are best-effort:** a failed or lost macOS/Linux job cannot deny the Windows artifacts or the merged checksums, and the checksums job names a missing best-effort platform in its log and summary. A Windows failure fails the release, and `docs/release-notes/TEMPLATE.md` has a **Published platforms** section so a partial release is never marked complete. The macOS job mounts the DMG, proves the bundle is universal, matches the version and verifies both hashes (`scripts/verify-macos-bundle.mjs`), and the `checksums` job verifies the merged `SHA256SUMS.txt` against every downloaded artifact (`scripts/verify-release-checksums.mjs`). The release job never launches a packaged binary: the smoke commands are debug-only (F-037, F-074).
 - The Linux build host produces a Linux binary, not a Windows `.exe`. Use the `Release build` workflow for Windows and macOS artifacts.
 - GitHub CLI is available in the development environment. Authentication is stored outside the repository; never copy tokens into committed files.
 - If GitHub rejects a push because the OAuth token lacks a scope, refresh it with `gh auth refresh -h github.com -s workflow` when adding or changing workflow files.
@@ -454,7 +467,7 @@ src/app/App.ts             app wiring, file flows, shortcuts
 src/app/clipboardPaste.ts  clipboard image and item paste entry point
 src/app/pageZoomGuard.ts   suppresses WebView2 page zoom for Ctrl + wheel and pinch
 src/app/referenceController.ts reference pane, comparison session and comparison PDF lifecycle
-src/app/exportFlows.ts     CSV, XLSX, PDF, PNG and JSON export orchestration
+src/app/exportFlows.ts     CSV, XLSX, PDF, PNG, JSON and Print orchestration
 src/app/pageActions.ts     store-backed page insert/reorder/cleanup actions and their host
 src/app/shareByEmailFlow.ts File -> Send by e-mail wiring: shared drawing dialog and PDF builder
 src/app/selectionActions.ts selection, bulk edits and item commands
@@ -474,6 +487,7 @@ src/app/projectImportSource.ts source project document loading, previews and mis
 src/app/projectDoctorFlows.ts project doctor and load-report wiring
 src/app/rendererDocuments.ts renderer/proxy cache that keeps import undo and redo instant
 src/app/rendererSync.ts    single store listener that derives renderer page order and document reconcile
+src/app/flowHosts.ts       flow host factories and the renderer-sync callbacks App hands to the flow modules
 src/app/diagnosticsFlows.ts diagnostics text, copy and report flow
 src/i18n/locales/*.json    message catalogs; en.json is the source and fallback
 src/i18n/registry.ts       SUPPORTED_LOCALES descriptors, locale matching and pseudo-locale
@@ -497,23 +511,33 @@ src/features/schedules/index.ts public surface for the schedule engine, cards an
 src/features/schedules/layout.ts shared canvas/PDF placed-table layout: fit, rows, cells, rules and bands
 src/features/schedules/layoutStyle.ts placed-table band roles, theme token resolution and the readable-ink fallback
 src/features/schedules/model.ts pure field catalogue, filters, stable sort, totals, grouping, definition rules, roles and revision cache
+src/features/schedules/model/trace.ts pure quantity trace: counted sources and excluded groups by reason, reusing the schedule/quantity predicates
 src/features/schedules/model/definition.ts standard-table factory (standardScheduleDraft) and draft create/update/duplicate/delete rules
 src/features/schedules/sources/measurements.ts measurement rows from visible items, reusing itemMetrics and quantity rules
 src/features/schedules/sources/spaces.ts space rows reusing spaceAreas(), never a second area formula
 src/features/schedules/summary.ts four KPI cards from summaryRole plus the built-in category table
+src/features/schedules/customSummary.ts user-defined key figures (egna nyckeltal): derived category nets from quantity rows, count pieces, register rooms and derived room areas; dangling sources report zero
 src/features/schedules/ui/ Takeoff tab, preview and standard-table actions, virtualised live table, builder and column picker, builder header actions
-src/features/takeoffSettings/index.ts public surface of the Takeoff settings hub
+src/features/takeoffTemplates/ index.ts public surface, pure snapshot/apply/execute model, factory catalogue, wizard and save-as-template UI (schema 29)
+src/io/takeoffTemplateLibrary.ts app-local template library storage (stampDefaults precedent) and template JSON serialize/parse
+src/features/takeoffSettings/index.ts public surface of the Takeoff settings hub; also exports the four shared section builders the takeoff workspace mounts as lenses
 src/features/takeoffSettings/model.ts pure card feeds, applies-to labels and effective waste and rounding
 src/features/takeoffSettings/ui/ Objects, Fields, Tables and Cards tabs, the shared dialog and object rows
+src/features/takeoffSettings/ui/customCards.ts own-key-figure editor (add by kind/source, show/hide, delete with inline confirm), mounted by the Cards tab and the Mängd Cards lens
+src/features/takeoffDialog/ index.ts public surface, pure lens/focus rules, movable Mängd shell with Overview/Objects/Fields/Tables/Key figures/Order lenses over the hub sections and quantities panel, deep links and read-only view-only lenses
+src/features/takeoffTemplates/ pure snapshot builder and apply plan for stored takeoff templates (schema 29)
 src/features/dialogHost/ movable, non-modal dialog window: pure stacking/clamping/target rules, controller and shell
 src/features/transientOverlay/ one monotonic registry and Escape route for tool flyouts, top menus and popovers
+src/features/helpTip/ contextual (?) help control: pure flip/clamp placement, body-portalled popup registered with the transient overlay, hover/focus/click opening (#568)
 src/app/summaryFlow.ts Ctrl+Alt+S and the View → Takeoff action
 src/app/altShortcuts.ts Ctrl+Alt+Q and Ctrl+Alt+R window shortcuts
 src/styles/schedules.css cards, live table and builder
 src/styles/takeoffSettings.css hub tabs, object table, table list and card feeds
+src/styles/takeoffDialog.css unified takeoff workspace lens shell
 src/styles/spaces.css  space register rows, area badges and warnings
 src/styles/fields.css     custom field list, typed value and field-set styles
 src/features/shareByEmail/ sending the drawing PDF to a local mail client: safe name, 20 MB guard, outcome copy, export dialog reuse and reveal
+src/features/printSheet/ print the drawing through the OS PDF reader: shared export options, outcome copy and failure message
 src/features/projectPackage/model.ts package manifest, safe names and portable project paths
 src/features/projectPackage/controller.ts package and open-package flows
 src/features/projectPackage/ui.ts package dialogs and progress UI
@@ -535,6 +559,7 @@ src/features/importProvenance/ read-only provenance summary, Properties block an
 src/features/measurementFlyout/ model, controller and UI for the one New measurement settings panel and its page-scoped layer list
 src/features/projectIntegrity/ public surface, referential-integrity validation, repairs, project doctor and load report
 src/features/projectIntegrity/repair.ts explicit duplicate-ID, dangling-reference and stale-OCR repairs
+src/features/projectIntegrity/repairTemplates.ts schema 29 template snapshot pruning and broken-template deletion repairs
 src/features/projectIntegrity/doctor.ts doctor loop, load-report decision, source section wiring and path-free diagnostics
 src/features/projectIntegrity/ui.ts localized doctor, issue list, repair controls and source section
 src/features/projectIntegrity/sourceModel.ts pure source-availability snapshot and referenced/orphan classification
@@ -556,6 +581,7 @@ src/features/gestureRender/signal.ts primary-to-follower view-gesture signal for
 src/features/tileCache/  primary-canvas tile raster: pure grid, zoom bucket, visible-first queue, 128 MiB cache
 src/features/tileCache/index.ts public surface: controller, budget, grid, render adapter and stats
 src/features/tileCache/model.ts pure device-pixel grid, visible-first order, budget and distance eviction
+src/features/tileCache/crop.ts pure page-space crop, device-grid alignment and expand-then-clamp scale resolution
 src/features/tileCache/controller.ts queue, cancellation, ImageBitmap/canvas fallback and composition paint
 src/features/tileCache/render.ts clipped-viewport render adapter shared with PdfRenderer.renderCrop
 src/features/tileProbe/  debug-only tiled-versus-whole-page raster probe run by the packaged smoke test
@@ -622,6 +648,8 @@ src/canvas/editors/        controller facade, text/textbox sessions, label edito
 src/model/                 types, geometry, labels, units, calibration, layers, images, metrics, selection, clipboard
 src/model/countTypes.ts    built-in count types, normalization, lookup, management and presets
 src/model/integrity.ts     shared referential-integrity rules and round-trip shape comparison
+src/model/schema29Integrity.ts schema 29 takeoff-template integrity rules called by model/integrity.ts
+src/model/takeoff.ts       shared takeoff inclusion predicate: excluded items count nowhere in quantities
 src/model/derivedPdf.ts    converter version, derived-PDF cache key rule and marker shape check
 src/features/derivedPdfCache/ cache lifecycle: build on import/save, reuse or rebuild on open, the missing-scan path, the budget warning and the package rule
 src/model/layerHierarchy.ts pure layer parent links, tree order, effective visibility/lock and page-removal keep rules
@@ -655,20 +683,23 @@ src/pdf/reportPdf.ts       print-friendly A4 quantity report
 src/pdf/comparePdf.ts      side-by-side comparison PDF with visuals and diff tables
 src/report/                pure report model, shared table rows, CSV and XLSX serialization
 src/ui/                    shell, top menu, sidebar, page/layer lists, inspector, dialogs, status bar
-src/styles/tokens.css      theme token contract and semantic aliases
-src/styles/themes/         medium-grey default, light-green, light-grey, dark-grey, jade, navy, slate and graphite palettes plus chrome overrides
+src/styles/tokens.css      theme token contract, semantic aliases and the shared fixed dark dialog ramp (#556)
+src/styles/themes/         steel default, medium-grey, light-green, light-grey, dark-grey, navy and slate palettes plus chrome overrides (jade and graphite files remain dormant)
 src/theme/theme.ts         theme preference resolution, application and System-mode watching
 public/boot-theme.js       CSP-safe pre-paint theme bootstrap
 src/styles/base.css        reset, typography and shared utilities
 src/styles/shell.css       top bar, docks, symbol library, canvas and welcome
 src/styles/rail.css        expandable tool rail and its two-column layout
 src/styles/panels.css      inspector, layers, pages, status bar and popover menu
+src/styles/inspector.css   Properties inspector: sticky selection header, layer strip, grouped sections and danger zone
 src/styles/listDrag.css    shared row-drag insertion line and held-row state
 src/styles/dialogs.css     dialogs, menus, forms, quantities and preferences
+src/styles/dialogSurfaces.css drawing export summary and Order quantity surfaces split out of dialogs.css
 src/styles/projectImport.css project page import picker and source-document groups
 src/styles/markups.css     Markups panel, revision compare and text search
 src/styles/help.css        help dialog, search, TOC and image lightbox
 src/styles/popovers.css    tool flyouts and measurement options
+src/styles/helpTip.css     contextual (?) help trigger and popup (#568)
 src/styles/reference.css   reference page navigation and follow-primary control
 src/styles/status.css      status, storage and welcome details
 src/styles/responsive.css  laptop widths and high OS scaling
@@ -679,14 +710,16 @@ src/ui/inspector.ts        Properties header, active-layer and selection section
 src/ui/selectionInspector.ts selection Properties dispatcher
 src/ui/inspector/         selection summary, measurement, image, symbol, drawing, style and item actions
 src/ui/selectionMenu.ts    shared item context menu for canvas, layers and Markups
+src/ui/selectionMenuTakeoff.ts takeoff submenu state and builder for the shared item context menu
 src/ui/markupsPanel.ts     Markups public surface
-src/ui/markups/            Markups state, view favourites, grouping, rows and virtualised panel
+src/ui/markups/            Markups state, view favourites, grouping, rows, takeoff bulk bar and virtualised panel
 src/ui/layerList.ts        Layers panel wiring: toolbar, expansion controls, bulk bar and row loop
 src/ui/layers/             layer filter and tree rows, layer row builder, bulk actions, menu, view state and tree-move wiring
 src/ui/layerAction.ts      shared row icon button for Layers and Markups
 src/ui/symbolLibrary.ts    searchable Signs/Schematic symbol library and recent symbols
 src/ui/duplicatePageDialog.ts page name, scale and markup duplication options
 src/ui/itemIcon.ts         icon lookup shared by Layers and Markups
+src/ui/symbolColor.ts      shared schematic symbol colour: row icon colour and the Properties colour field
 src/ui/shortcuts.json      single source for tool and application shortcuts
 src/ui/shortcuts.ts        typed shortcut maps and platform formatting
 src/ui/toolDefs.ts         tool metadata, shared rail families and last-used family member
@@ -755,6 +788,8 @@ src/io/platform.ts         Tauri/browser file I/O, dialogs, recents, hashing ent
 src/io/platformError.ts    structured Rust command error codes to localized messages
 src-tauri/src/mail_send.rs  app-cache mail-outbox attachment, ten-file prune, path guard and the compose/reveal commands
 src-tauri/src/mail_launch.rs per-OS mail/reveal launch plans, argument-array commands and the Windows Simple MAPI call
+src-tauri/src/print_sheet.rs app-cache print-outbox, per-OS PDF-reader handoff and the Windows association check
+src-tauri/src/pdf_outbox.rs shared safe PDF leaf name and retention prune for the mail and print outboxes
 src-tauri/src/commands.rs  atomic file replacement, canonical source-path checks, structured command errors and Tauri file commands
 src-tauri/src/package/     streaming ZIP package create/inspect/extract, manifest checks, limits and staged extraction
 docs/user-guide.md         in-app user guide
@@ -762,14 +797,14 @@ docs/workflows.md          role-based workflows for site work and procurement
 docs/shortcuts.md          in-app shortcut reference
 docs/screenshots/          versioned screenshots and capture manifest
 tests/                     model, project-file, hit-test, selection, TIFF, PDF, Markdown, help image, demo project, canvas geometry, canvas pointer and autosave tests
-tests/robustness/          seeded page/save sequences, competing saves, the schema 1–28 migration corpus and source-storage gates
+tests/robustness/          seeded page/save sequences, competing saves, the schema 1–29 migration corpus and source-storage gates
 fixtures/legacy/           committed project fixtures for every supported schema
 fixtures/tiff/             small G4/LZW/PackBits/Deflate and colour TIFF fixtures for the reader and codec tests
 scripts/plan-geometry.mjs  shared geometry for the industrial sample set
 scripts/make-industrial-fixture.mjs reproducible three-sheet industrial PDF generator
 scripts/make-fixture.mjs   legacy A4 sample generator
 scripts/make-demo-project.mjs deterministic documentation demo project
-scripts/make-legacy-fixtures.mjs generator for the schema 1–28 migration corpus
+scripts/make-legacy-fixtures.mjs generator for the schema 1–29 migration corpus
 scripts/ui-harness.mjs     shared Playwright server, demo project and UI helpers
 scripts/smoke-ui.mjs       Playwright smoke test for open, measure, help and save
 scripts/canvas-regression.mjs pointer-level canvas gesture regressions
@@ -783,9 +818,10 @@ scripts/accessibility-check.mjs axe gate for the shell, six dialogs and the cust
 scripts/touch-target-check.mjs coarse-pointer 24 × 24 control gate
 scripts/ui-scale-check.mjs 100/150/200 % shell, menu and dialog layout gate
 scripts/symbol-catalog.mjs generated standalone schematic symbol review catalogue
-scripts/capture-docs.mjs   capture runner: docs/screenshots, or a temp folder for the dry run
+scripts/capture-docs.mjs   capture runner: docs/screenshots, or a temp folder for the dry run; `--locale sv` captures docs/screenshots/sv and merges manifest.locales.sv
 scripts/capture-docs-shots.mjs screenshot title, alt text and description catalogue
 scripts/docs-capture-flow.mjs the ordered screenshot steps and every UI locator they need
+scripts/docs-capture-labels.mjs per-locale capture accessible names resolved from the i18n catalogs (en default, sv for the Swedish set)
 scripts/docs-capture-photo.mjs synthetic inspection photo for the embedded-image screenshot
 scripts/check-docs.mjs     documentation link, image, anchor, schema and shortcut-table checks
 scripts/shortcut-catalogue.mjs documented shortcut rows and the codes a table may quote
@@ -845,11 +881,11 @@ When adding a layer or item operation, put lock and visibility semantics in `src
 ## Testing and fixtures
 
 - `npm test -- --run` runs the Vitest suite, including viewport math, revision matching, text search, OCR conversion, XLSX package generation and project-package manifest, checksum and path rules.
-- `npm run test:robustness` runs only `tests/robustness/`: seeded page-identity sequences, competing saves, the schema 1–28 migration corpus and source-storage gates. The normal suite includes these files; CI runs the focused command as a named step.
-- `fixtures/legacy/` is the committed migration corpus, one fixture per schema 1–28. Regenerate schemas 1–22, `schema-23-full` through `schema-28` with `node scripts/make-legacy-fixtures.mjs`; keep the original `schema-23.gridscalr` and `schema-24.gridscalr` for the focused migration tests.
+- `npm run test:robustness` runs only `tests/robustness/`: seeded page-identity sequences, competing saves, the schema 1–29 migration corpus and source-storage gates. The normal suite includes these files; CI runs the focused command as a named step.
+- `fixtures/legacy/` is the committed migration corpus, one fixture per schema 1–29. Regenerate schemas 1–22, `schema-23-full` through `schema-29` with `node scripts/make-legacy-fixtures.mjs`; keep the original `schema-23.gridscalr` and `schema-24.gridscalr` for the focused migration tests.
 - `npm run test:ui` runs the Playwright smoke test against the browser fallback, including the desktop-only package menu state.
 - `npm run test:import` drives the project page import through the browser fallback: thumbnail picker, page-scoped layers, undo, redo and source-file immutability.
-- `npm run test:visual` compares four stable shell and dialog screens against the committed baselines in `tests/visual/` using the bundled Liberation Sans font; failures write actual and diff images to `visual-regression-failures/`. See `docs/testing.md` for tolerance, baseline updates and the manual visual checklist.
+- `npm run test:visual` compares five stable shell and dialog screens against the committed baselines in `tests/visual/` using the bundled Liberation Sans font; failures write actual and diff images to `visual-regression-failures/`. See `docs/testing.md` for tolerance, baseline updates and the manual visual checklist.
 - `tests/fuzz.test.ts` runs deterministic, seeded fuzzing for project JSON, package manifests, archive names and document paths.
 - The CI `desktop` job runs `cargo test --lib` on Ubuntu, Windows and macOS, builds the Tauri shell there and runs the packaged app with `--smoke-test <dir>`. The app opens its bundled demo, loads the first PDF page through the PDF.js worker, runs the bundled OCR worker, saves to the directory, reopens it, checks the unsaved-changes prompt and exits 0/1 with `result.json`. Use the same flag locally against `src-tauri/target/debug/gridscalr` (prefix with `xvfb-run -a` on headless Linux).
 - `npm run test:canvas` runs pointer-level canvas regressions for draw, resize, rotate, text, hidden/locked items, crop and split view.
@@ -874,7 +910,7 @@ When adding a layer or item operation, put lock and visibility semantics in `src
 - `npm run check:docs` validates documentation links, anchors, images, tool coverage, schema references, screenshot freshness, and the shortcut tables. It compares the `tools` and `actions` maps in `src/ui/shortcuts.json` with `docs/shortcuts.md` and both README shortcut tables through `scripts/shortcut-catalogue.mjs`, so a renamed binding, a changed row or a stale documented code fails. `tests/shortcutDocs.test.ts` proves each failure. Set `GRIDSCALR_DOCS_STRICT=1` to turn stale screenshots into an error.
 - `npm run docs:demo` regenerates `fixtures/demo-project.gridscalr`.
 - `npx playwright install chromium` installs the browser once for `test:ui` and `docs:capture`.
-- `npm run docs:capture` regenerates `docs/screenshots/` and its manifest with Playwright. Run it after a visible UI change. `npm run test:docs-capture` runs the same steps into a temporary folder and fails on a broken locator without touching the committed screenshots; CI runs it weekly, on demand and on a `docs-capture` label.
+- `npm run docs:capture` regenerates `docs/screenshots/` and its manifest with Playwright; `npm run docs:capture:sv` does the same for the Swedish set in `docs/screenshots/sv/` (merged into `manifest.json` under `locales.sv`, English entries untouched). Run them after a visible UI change. `npm run test:docs-capture` (and `:sv`) runs the same steps into a temporary folder and fails on a broken locator without touching the committed screenshots; CI runs both weekly, on demand and on a `docs-capture` label.
 - `npm run site:build` copies `site/`, the app icon, all selected screenshots and `docs/social-preview.png` into `site-dist/`, injects `site/release.json`, and generates `sitemap.xml` and `robots.txt`; `npm run site:check` validates every page, release metadata, links and structured data. Preview it with `python3 -m http.server -d site-dist 8080`.
 - `npm run site:capture` regenerates the marketing screenshots under `docs/screenshots/site/<locale>/` from the demo project with Playwright, in both languages, and writes WebP. They are separate from the in-app help screenshots and are never touched by `docs:capture`. Run it after a visible UI change that the website shows.
 - `npm run fixture` regenerates `fixtures/industrial-plan.pdf` from `scripts/make-industrial-fixture.mjs`.
@@ -929,9 +965,10 @@ When adding a layer or item operation, put lock and visibility semantics in `src
 - **0.25.0:** complete (released 2026-11-12) — Pages and workspace: page drag-and-drop and keyboard reorder, PDF/TIF drop on the Pages panel, undoable reorder and insert, page status badges and filters, the page context menu, one shared Pages/Layers/Markups interaction model, import provenance, doctor source availability with explicit managed-copy cleanup and a repair preview, layer hierarchy in schema 26 with the Layers panel tree and nested optional-content export, TIF **Replace source…** with raw-byte provenance hashes, extra TIF codecs, relink in the import preflight, and the Rust source-budget and model-boundary gates. See `docs/release-notes/0.25.0.md` and `docs/plan/0.25-handover.md`.
 - **0.26.0:** complete (released 2026-11-12) — Panels and demo: page-scoped Layers sections with per-section add/bulk actions and visible selection, drag anywhere including the colour swatch, search that reveals matching items, a flat Pages list with source lines, page numbers, a **Mall** badge and tab view options (group by source, source line, page numbers), Preferences section cards with an always-visible scrollbar, the autosave focus fix, deterministic PDF export metadata, and an operation card demo page. Schema stays 26; see `docs/release-notes/0.26.0.md`.
 - **0.27.0:** complete (released 2026-11-13) — Limits, lifecycle and tooling safety: package and managed-copy write caps with a free-space check, stale-temporary cleanup, explicit **Remove unused drawings…** in the project doctor, managed-copy replacement hygiene, Windows Rust path tests and a write-guard fix, SHA-pinned actions with `check:actions`, shortcut-table and docs-capture gates, the Rust command cap and the schematics `index.ts`, edit-safe shell rendering, a source check that no longer emits a synthetic save, themed Layers/Mätlager surfaces with Medium Grey unchanged, and ADR 0015/0016 for colour-scan storage and OCG shape. Schema stays 26; see `docs/release-notes/0.27.0.md`.
-- **0.28.0:** complete (released 2026-11-15) — the release candidate for 1.0.0: schema 27 stores a colour TIF scan as a reference with a rebuildable `<project>.derived/` cache (measured 79.19 MiB → 0.01 MiB project JSON, 59.39 MiB cache, 160 MiB warning budget), the OCG export writes the ISO nested-array form, the import preflight **Relink…** is reachable from the picker, the accessibility/touch-target/UI-scale/performance gates run in CI, Light Green contrast is fixed, the macOS artifact is verified automatically in CI, and `glib 0.18.5` is accepted until 2027-02-15 pending the Tauri 3/GTK4 migration. Schema 27 was the 0.28 release candidate, not a permanent freeze: 1.0 is deferred and schema 28 is the current development schema. See `docs/release-notes/0.28.0.md` and `docs/plan/0.28-handover.md`.
+- **0.28.0:** complete (released 2026-11-15) — the release candidate for 1.0.0: schema 27 stores a colour TIF scan as a reference with a rebuildable `<project>.derived/` cache (measured 79.19 MiB → 0.01 MiB project JSON, 59.39 MiB cache, 160 MiB warning budget), the OCG export writes the ISO nested-array form, the import preflight **Relink…** is reachable from the picker, the accessibility/touch-target/UI-scale/performance gates run in CI, Light Green contrast is fixed, the macOS artifact is verified automatically in CI, and `glib 0.18.5` is accepted until 2027-02-15 pending the Tauri 3/GTK4 migration. Schema 27 was the 0.28 release candidate, not a permanent freeze: 1.0 is deferred and schema 28 continued the development line. See `docs/release-notes/0.28.0.md` and `docs/plan/0.28-handover.md`.
 - **Drift Slice 1:** complete (released 0.29.0 on 2026-11-16) — schema 28 foundation, custom fields and field sets, the space register with derived areas, the schedule engine and Summary tab, placed schedule tables with drawing-PDF output, and the schedule CSV round-trip. Migration 27 → 28, integrity rules, the schema 1–28 corpus and `fixtures/legacy/schema-28.gridscalr`. See `docs/plan/slice-1-handover.md` and `docs/release-notes/0.29.0.md`.
 - **0.30.0:** complete (released 2026-11-20) — takeoff interaction and dialog windows: pointer-based row reordering for pages, layers and builder columns (Windows 11 fix), measurement settings and the page-scoped target layer in the measurement flyout, movable non-modal dialogs (ADR 0017) with id-based confirmation revalidation, Save/Duplicate/Delete in the takeoff table builder header, and the banded placed takeoff table shared by canvas and PDF. No schema change; schema stays 28. See `docs/release-notes/0.30.0.md` and `docs/plan/takeoff-improvements-handover.md`.
+- **Simplified takeoff test build (Guide 3), phase 1:** schema 29 foundation on the `feat/simplified-takeoff` test branch (epic #545, not merged) — stored takeoff templates (`takeoffTemplates[]`, snapshot format version 1) and the per-item `excludedFromTakeoff` flag behind one model predicate consumed by quantities, schedules, summary cards and space areas; deterministic 28 → 29 migration, schema 1–29 corpus and `fixtures/legacy/schema-29.gridscalr`. No app version bump and no UI in this phase.
 
 Update the status in `docs/roadmap.md` when a milestone is completed. The current
 focus is the foundation workstreams in `docs/roadmap.md`, not a 1.0 date.
@@ -944,9 +981,14 @@ prompt that forbids implementing, and `edit` denied except under `docs/`,
 so a new session starts as the conductor instead of `build`.
 
 The conductor spawns one fresh `worker` per issue and one fresh `reviewer` per
-phase. Permission rules, not instructions, keep them in their lane: a worker
-cannot spawn a subagent, ask the user, merge a PR or push `main`, and a reviewer
-cannot edit, push, merge or write to GitHub. The `code-review` skill runs in that
+phase. Conductor, worker and reviewer all run the same pinned model
+(`opencode-go/deepseek-v4.1-flash` in each agent frontmatter); independence comes
+from fresh contexts, the reviewer's separated Standards/Spec axes, and
+mechanical CI gates, not from model routing. Change that pin deliberately in
+all three files together. Permission rules, not instructions, keep them in
+their lane: a worker cannot spawn a subagent, ask the user, merge a PR or
+push `main`, and a reviewer cannot edit, push, merge or write to GitHub. The
+`code-review` skill runs in that
 reviewer child against `git merge-base origin/main <head>` with the issue as the
 spec. It reports only; the conductor verifies every finding before merge and
 posts the verdict as a PR comment. A phase with `fail`, or with unverified
@@ -987,9 +1029,10 @@ command instead, not in a skill and not in this file.
 
 ## Start-of-session checklist
 
-1. Read `AGENTS.md`, `README.md`, `docs/user-guide.md`, `docs/workflows.md`, `docs/shortcuts.md`, and the relevant plan.
-2. Run `git status` and check that the working tree is not carrying unexplained changes.
-3. Run `gh auth status` if GitHub operations are needed.
-4. Check the latest CI status with `gh run list --repo MajorJohnDoe/gridscalr`.
-5. Confirm which foundation workstream or issue is in scope before editing.
-6. Make the smallest coherent change, run the checks, update the in-app documentation, commit, push, and verify CI.
+1. Run `git fetch origin` first (it only updates remote-tracking refs; it never switches branch or touches files) and compare `HEAD` with `origin/main`. If behind, say so in one line and treat `origin/main` as truth: read instructions via `git show origin/main:<path>` or cut the worktree from it. Never report version, schema or status from local files until fetched. Never switch the primary checkout's branch or edit/commit there; if it is clean, on `main`, and behind `origin/main` only, fast-forward it with `--ff-only` as session-start housekeeping, otherwise stop and report.
+2. Read `AGENTS.md`, `README.md`, `docs/user-guide.md`, `docs/workflows.md`, `docs/shortcuts.md`, and the relevant plan.
+3. Run `git status` and check that the working tree is not carrying unexplained changes.
+4. Run `gh auth status` if GitHub operations are needed.
+5. Check the latest CI status with `gh run list --repo MajorJohnDoe/gridscalr`.
+6. Confirm which foundation workstream or issue is in scope before editing.
+7. Make the smallest coherent change, run the checks, update the in-app documentation, commit, push, and verify CI.

@@ -1,4 +1,5 @@
 import { readFile, readdir, stat } from "node:fs/promises";
+import { isCopiedEnglishMetadata } from "./capture-docs-shots.mjs";
 import { docsSourceFingerprint } from "./docs-fingerprint.mjs";
 import { DOC_ROWS, UNBOUND_CODES } from "./shortcut-catalogue.mjs";
 import { checkShortcutDocumentation } from "./shortcut-docs.mjs";
@@ -199,6 +200,39 @@ if (!(await exists(manifestPath))) {
     }
     if (!screenshot.alt?.trim()) {
       errors.push(`docs/screenshots/manifest.json: ${screenshot.file} has no alt text`);
+    }
+  }
+  const englishByFile = new Map(
+    (manifest.screenshots ?? []).map((screenshot) => [screenshot.file, screenshot]),
+  );
+  for (const [localeName, bundle] of Object.entries(manifest.locales ?? {})) {
+    for (const screenshot of bundle.screenshots ?? []) {
+      if (!screenshot.file) {
+        errors.push(`docs/screenshots/manifest.json: ${localeName} screenshot without file`);
+        continue;
+      }
+      if (!(await exists(resolve(root, "docs", "screenshots", screenshot.file)))) {
+        errors.push(
+          `docs/screenshots/manifest.json: missing ${screenshot.file} (${localeName} set)`,
+        );
+      }
+      if (!referencedScreenshots.has(screenshot.file.split(/[\\/]/).pop())) {
+        errors.push(
+          `Screenshot ${screenshot.file} (${localeName} set) is not referenced by any documentation`,
+        );
+      }
+      if (!screenshot.alt?.trim()) {
+        errors.push(`docs/screenshots/manifest.json: ${screenshot.file} has no alt text`);
+      }
+      // Whole-entry copying is rejected: a localized screenshot whose title,
+      // alt and description are all the English strings has Swedish pixels
+      // with English metadata. One field matching (a proper noun) is fine.
+      const english = englishByFile.get(screenshot.file.split(/[\\/]/).pop());
+      if (english && isCopiedEnglishMetadata(screenshot, english)) {
+        errors.push(
+          `docs/screenshots/manifest.json: ${screenshot.file} (${localeName} set) copies the English title, alt and description verbatim`,
+        );
+      }
     }
   }
   for (const file of await readdir(resolve(root, "docs", "screenshots"))) {

@@ -7,30 +7,10 @@
       "package": "chrono",
       "advisory": "RUSTSEC-2026-0543",
       "kind": "unmaintained",
-      "reason": "No longer compiled: trash 5.4.0 replaced chrono with jiff, so `cargo tree -e features -i chrono` is empty. chrono remains only as an optional lock entry of serde_with 3.24.0, reached through tauri-utils 2.10.2, and Cargo.lock is feature-independent, so cargo audit still reports RUSTSEC-2026-0543. GridScalr does not use chrono for project date handling. RUSTSEC-2026-0543 is an informational unmaintained notice with no known vulnerability and no patched release, and every chrono version is affected, so no upgrade clears it. The entry stays until upstream serde_with/tauri-utils drops the optional chrono in #390.",
-      "reviewedAt": "2026-11-27",
+      "reason": "No longer compiled: trash 5.4.0 replaced chrono with jiff, so `cargo tree -e features -i chrono` is empty. chrono remains only as an optional `chrono_0_4` lock entry of serde_with, reached through tauri-utils, and Cargo.lock is feature-independent, so cargo audit still reports RUSTSEC-2026-0543. Re-verified 2026-12-05 against the current published maxima: tauri 2.13.0, tauri-utils 2.11.0 and serde_with 3.25.0. Every published serde_with 3.x declares the optional `chrono_0_4` dependency, tauri-utils 2.11.0 (and 3.0.0-alpha.4) still depends on serde_with ^3, and a scratch `cargo update` to those versions keeps chrono 0.4.45 in Cargo.lock. No published tauri/tauri-utils/serde_with combination removes it. GridScalr does not use chrono for project date handling. RUSTSEC-2026-0543 is an informational unmaintained notice with no known vulnerability and no patched release, and every chrono version is affected, so no upgrade clears it. The entry stays until upstream serde_with/tauri-utils drops the optional chrono in #390.",
+      "reviewedAt": "2026-12-05",
       "reviewBy": "2027-08-15",
       "issue": "https://github.com/MajorJohnDoe/gridscalr/issues/390"
-    },
-    {
-      "ecosystem": "cargo",
-      "package": "glib",
-      "advisory": "RUSTSEC-2024-0429",
-      "kind": "unsound",
-      "reason": "glib 0.18.5 has an unsoundness advisory fixed in 0.20.0. It is reached only on Linux, through gtk 0.18.2: tauri 2.12.5 declares gtk 0.18 for Linux and gtk 0.18.2 requires glib ^0.18, so `cargo update -p glib --precise 0.20.0` cannot resolve and `cargo update -p glib` locks nothing (both verified 2026-11-15). Every Tauri 2.x release and tauri 3.0.0-alpha.6 still declare gtk 0.18 for the GTK3 path; only the optional gtk4 0.11 path reaches glib 0.22. glib has no 0.18 patch release newer than 0.18.5. The app never calls the affected VariantStrIter impls and the Windows and macOS artifacts do not link glib. Clearing it needs the Tauri 3 / gtk4 migration in #270.",
-      "reviewedAt": "2026-11-15",
-      "reviewBy": "2027-02-15",
-      "issue": "https://github.com/MajorJohnDoe/gridscalr/issues/21"
-    },
-    {
-      "ecosystem": "cargo",
-      "package": "proc-macro-error",
-      "advisory": "RUSTSEC-2024-0370",
-      "kind": "unmaintained",
-      "reason": "Build-time only through glib-macros and gtk. The crate is unmaintained but has no known vulnerability and is not linked into the shipped binary. Removing it needs the same Tauri/gtk-rs upgrade as glib.",
-      "reviewedAt": "2026-11-15",
-      "reviewBy": "2027-02-15",
-      "issue": "https://github.com/MajorJohnDoe/gridscalr/issues/21"
     },
     {
       "ecosystem": "cargo",

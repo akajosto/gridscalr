@@ -24,13 +24,13 @@ The demo requires the desktop app. The browser fallback offers open, restore and
 GridScalr uses a compact, drawing-first layout.
 
 - **Title row** – the app mark, the menu bar (File, Edit, View, Settings, Help), undo/redo, the project name with the drawing and page, the unsaved-changes dot, and the window buttons. On macOS the system traffic lights sit at the left of the same row.
-- **Tool rail** – Select, pan, calibrate, measurement, drawing and symbol tools, plus a **Markups** button at the bottom. A normal click on a family or variant button opens its flyout and also activates the tool, so the previous one-click selection path still works; long-press or right-click opens the same flyout for touch, pen and discoverability. The chevron at the top expands the rail to two tool columns; the wider state is remembered with the panel layout and resets from **Preferences → Workspace**.
+- **Tool rail** – Select, pan, calibrate, measurement, drawing and symbol tools, plus a **Markups** button at the bottom. A normal click on a family or variant button opens its flyout and also activates the tool, so the previous one-click selection path still works; long-press or right-click opens the same flyout for touch, pen and discoverability. The chevron at the top expands the rail to two tool columns; the wider state is remembered with the panel layout and resets from **Preferences → Workspace**. Every tool flyout follows the same layout — the form choice first, then colour where the tool has one, then the remaining settings — with the tick at the right of the chosen row.
 - **Context bar** – the active tool, a compact current-setting summary for measurement tools, tool-specific options, and the drawing target layer. The measurement summary opens the measurement flyout, which holds the category, room, type, pieces, area mode and target layer. With the Symbol tool the context bar shows the chosen symbol, its category and the next inspection status.
 - **Left panel** – Pages and Layers. Page cards can be renamed, given a building/floor location, inserted, duplicated, dragged to reorder and deleted, a status filter bar narrows the list to problem sheets, and a PDF or TIF dropped on the cards adds its pages. The Layers tab shows the open page's layers in separate drawing and measurement sections, with a search field and expand/collapse-all controls. It opens on Pages, and choosing a measurement or drawing tool switches it to Layers so the target layer is visible. The Symbol tool swaps the panel to the symbol library; selecting Pages or Layers returns to the lists. Select and Pan leave the current tab alone. Collapse it with the chevron in the panel header, `Ctrl/Cmd+\`, or **View → Sidebar**.
 - **Canvas** – the drawing, markups, selection handles, and inline editors.
 - **Markups panel** – optional docked table below the canvas for every measurement, drawing and symbol, with configurable columns, saved views, grouping, filters, inline rename, layer changes, visibility, locking, symbol status, and CSV export. Selecting a row zooms to that markup, capped at four times Fit page so a small symbol keeps its drawing context.
-- **Properties** – the active layer and the selected item, with **Properties**, **Takeoff** and **Project settings** tabs in the header. Collapse it with the header chevron, `Ctrl/Cmd+Shift+\`, or **View → Properties**; a tab on the right edge reopens it.
-- **Takeoff tab** – **View → Takeoff** (`Ctrl+Alt+S`) shows four KPI cards and a live table in the right dock. Choose the labelled preview or a saved takeoff table, narrow it with the page, category and space chips, open **New takeoff table…** to build one, and place a takeoff table on the drawing with **Place on drawing…**. The gear opens **Takeoff settings**, where objects, fields, tables and cards are managed. See [Takeoff and takeoff tables](#takeoff-and-takeoff-tables).
+- **Properties** – the active layer and the selected item, with **Properties**, **Takeoff** and **Project settings** tabs in the header. For a selected item, a header naming the item and its layer stays pinned at the top, and the item's settings sit on two tabs: the item's own tab (for example **Measurement & quantities**) and **Appearance**. Collapse it with the header chevron, `Ctrl/Cmd+Shift+\`, or **View → Properties**; a tab on the right edge reopens it.
+- **Takeoff tab** – **View → Takeoff** (`Ctrl+Alt+S`) shows four key figures and a live table in the right dock. Choose the labelled preview or a saved takeoff table, narrow it with the page, category and space chips, open **+ Ny** to build one, and place a takeoff table on the drawing with the **Place on drawing…** button beside the picker. The **•••** overflow menu beside the picker holds **Edit takeoff table…**, **Export CSV…**, **Import CSV…** and **Takeoff settings**, where objects, fields, tables and key figures are managed. See [Takeoff and takeoff tables](#takeoff-and-takeoff-tables).
 - **Status bar** – the clickable page scale, the project status chip that opens the save, backup, autosave, validation and recovery summary, cursor position with its unit, source-drawing warnings, zoom controls, page navigation, and the active layer.
 
 Panels remember their width, height and collapsed state between sessions. The window remembers its size, position and maximised state per user account and restores them when it is on a known monitor.
@@ -41,6 +41,7 @@ On the drawing canvas, turn the mouse wheel to zoom around the pointer; hold `Sh
 
 Every dialog with a close (X) behaves like a normal desktop window, so you can read and change the drawing while it is open.
 
+- Every dialog has the same desktop-style title row — a header band with the title and the close button — and the same footer buttons, so the windows all read alike.
 - Drag the dialog's header to move it out of the way. The window stays inside the viewport, and its close button, header controls and fields stay clickable. The window's position is not remembered between sessions.
 - Nothing is dimmed and the drawing stays interactive: pan, zoom, select and measure behind the dialog. The dialog never blocks clicks outside its own rectangle.
 - Close it with X, its **Cancel**/**Close** action or `Escape`. A click on the drawing does not close it, so typed settings are not lost by accident.
@@ -64,16 +65,18 @@ The **Pages**, **Layers** and **Markups** lists share one interaction model, so 
 
 The Markups table is sorted and grouped rather than user-ordered, so it follows the focus, selection, filter and collapse conventions but has no drag handle or drop line. The complete key list is in **Help → Keyboard shortcuts**.
 
+A markup can stay visible on the drawing but outside every takeoff quantity, order row, schedule and summary key figure. Select one or more rows and use **Remove from takeoff** in the bulk bar below the table to take the whole selection out as one undo step, or **Put back in takeoff** to count it again. The same actions sit in the row context menu: right-click the selected rows (or press `Shift+F10` on a focused row) and open **Takeoff** — the current state is checked there, and **Show outside takeoff** opens the filtered list. The canvas and Layers context menus carry the same submenu, including the canvas long-press menu. Locked rows are skipped and hidden rows stay unchanged — they are already uncounted — and the result message names both counts. An excluded row shows a crossed calculator with the text **Outside takeoff** (never colour alone). The takeoff-state filter in the toolbar narrows the list to counted or outside-takeoff rows, the built-in **Outside takeoff** view in the view picker lists exactly the excluded rows, and the **Order** dialog notices excluded measurements with a **Show** action that opens that filtered list. Excluded is not hidden: the item still renders, hit-tests and exports with the drawing.
+
 ## Open pages
 
 The **Open** row between the title row and the drawing keeps the pages you have visited during the session.
 
 - Click a page card, a Markups row, a search result or use the page navigation. The page opens in one **preview** tab, marked with a pin icon and an italic name. Opening another page replaces the preview tab, so a quick look does not fill the row.
-- Double-click the body of a page card, or choose **Pin as tab** from the page-card menu, to keep a page open. Pinned tabs stay until you close them. Double-clicking the page name still renames the page.
+- Double-click the body of a page card, or choose **Pin as tab** from the page-card menu, to keep a page open. Pinned tabs stay until you close them. Double-clicking the page name still renames the page. The pin icon in the card's top-right corner pins or unpins the page without opening it: filled when the page is pinned, outline when it is not.
 - Renaming a page updates its tab label. Reordering pages changes their display numbers but never reorders the tabs, which stay in the order you opened them. Drag a tab sideways to reorder the session tabs; this changes only the tab order, never the page order or the project file. A long press starts the same drag with a finger. The row's `»` list still reaches every tab when a finger scroll is not available.
 - Drag a page card from the Pages panel onto the **Open** row to pin that page as a tab. A plain click still opens the page as a preview, and a drag that stays inside the Pages panel never pins. The row highlights while the card is over it, and the dropped page becomes the active tab.
 - Deleting a page removes its tab. Importing pages or replacing a source keeps the tabs for pages that still exist and drops only the tabs whose page is gone.
-- Right-click a tab, or press `Shift+F10` or the Menu key on a focused tab, for **Pin tab**, **Move left**, **Move right**, **Close tab** and **Close other tabs**. **Move left** and **Move right** are the keyboard route for the drag reorder, and focus stays on the moved tab. The page-card menu also offers **Pin as tab**. An action that would change nothing is disabled. A pinned tab stays pinned until you close it; no command demotes it back to the preview tab.
+- Right-click a tab, or press `Shift+F10` or the Menu key on a focused tab, for **Pin tab**, **Move left**, **Move right**, **Close tab** and **Close other tabs**. **Move left** and **Move right** are the keyboard route for the drag reorder, and focus stays on the moved tab. The page-card menu also offers **Pin as tab**. An action that would change nothing is disabled. A pinned tab stays pinned until you close it or unpin it with the pin icon on its page card.
 - Closing a tab never deletes the page. The last tab cannot be closed. Closing the active tab opens the nearest remaining tab; with no tabs left the nearest page opens as a preview. The `»` button lists every open tab.
 - The tablist is one tab stop. Use `←` and `→` to move focus between tabs, `Enter` or `Space` to activate the focused tab, and `Delete` or `Backspace` to close it when more than one tab is open. Focus stays visible on the focused tab.
 - Rest the pointer on a tab for about 300 ms to see a small page thumbnail. It is read from the same lazily rendered preview cache as the Pages panel, one page at a time, and disappears when the pointer leaves. There is no thumbnail while a tab is dragged, while the tab menu is open or with a touch-style coarse pointer; the tab's name stays its accessible label.
@@ -445,7 +448,7 @@ Choose **Count** (`C`), pick a project count type, and click the plan. Each coun
 
 The measurement flyout also has a **Pieces** field for new counts and a **Preset** selector. Choose a saved preset to restore its count type, category, room and pieces, or use **Save preset** to keep the current combination for later. Delete a preset from the same flyout when it is selected. Open the flyout with a click on the rail's Count button or from the context-bar summary.
 
-Manage types in **View → Takeoff settings… → Objects**. Measured objects (categories) and counted objects (count types) are one list with a **Type** column. Built-in count types are named by the interface language and cannot be renamed or deleted. Add a counted object, choose one of the five built-in glyphs, and rename it later; deleting a custom type moves its counts to **Other**. Count quantities feed the plan label, the Markups value, the quantity report and the CSV, XLSX and PDF exports. The quantity report keeps one row per count type, so a count schedule for doors, windows and fixtures no longer collapses into one Count row.
+Manage types in **View → Takeoff settings… → Objects**. Measured objects (categories) and counted objects (count types) are one grouped list. Built-in count types are named by the interface language and cannot be renamed or deleted. Add a counted object, choose one of the five built-in glyphs, and rename it later; deleting a custom type moves its counts to **Other**. Count quantities feed the plan label, the Markups value, the quantity report and the CSV, XLSX and PDF exports. The quantity report keeps one row per count type, so a count schedule for doors, windows and fixtures no longer collapses into one Count row.
 
 In **Markups**, use the **Count type** column, the count-type filter and the **Count schedule** grouping. The drawing PDF legend shows the glyph, type and total for every counted object.
 
@@ -467,7 +470,9 @@ While a measurement tool is active, the context bar shows a compact **New measur
 
 ![Measurement flyout with category, room, area shape, area mode and target layer](screenshots/measure-flyout.png)
 
-Change a measurement's category, room, area mode, line style, or count type later in **Properties**, or for several selected measurements at once. When a markup is selected, the **Selection** section is shown above **Active layer** so it is clear whether a change applies to one markup or the whole layer.
+When a new area lies inside an area that is linked to a room in the space register, Properties offers a **Link to <room> (suggested)** chip for the finished area. Accepting it links the area in one undo step; dismissing it leaves everything unlinked, and an area that already links somewhere, touches the room boundary, or overlaps two rooms is offered nothing. The suggestion never changes the room you chose in the measurement flyout.
+
+Change a measurement's category, room, area mode, line style, or count type later in **Properties**, or for several selected measurements at once. When a markup is selected, the header naming the markup and its layer stays pinned at the top of Properties, so it is clear whether a change applies to the selected markup or the whole layer. The settings are split between the item's own tab (**Measurement & quantities** for a measurement), which holds the category, room, area mode and count type, and the **Appearance** tab, which holds the line style, colour and label settings; use `←` and `→` on the focused tab to switch.
 
 ### Custom fields
 
@@ -481,9 +486,9 @@ Custom fields record your own property data, such as fire class, component type 
 - **Default value** is written when you apply a field set.
 - **Only for these measurements** limits the field to item kinds, categories and count types. Leave everything unchecked to show the field for every measurement.
 - Reorder fields with the arrow buttons. **Delete** asks first when the field holds values, names the count and removes those values in the same undo step.
-- A **field set** groups fields you often fill together. In Properties, choose the set and click **Apply field set** to fill each member's default value. Existing values are never overwritten, and the measurement is not attached to the set.
+- A **field set** groups fields you often fill together. In Properties, choose the set and click **Apply field set** to fill each member's default value. Existing values are never overwritten, and the measurement is not attached to the set. A new measurement also starts with the defaults of every applicable field set already filled into its empty fields, as part of the same creation step — a value you typed is never overwritten, and you can clear or change the filled values in Properties afterwards.
 
-In **Properties**, the **Fields** section lists the fields that apply to the selected measurement. Each typed input validates when you leave it: an invalid number, date or option shows a message and is not stored, while the other fields keep saving normally. A stored value that no longer matches its field is reported with a clear action; GridScalr never reinterprets it as another type.
+In **Properties**, the **Fields** section on the item's own tab lists the fields that apply to the selected measurement. Each typed input validates when you leave it: an invalid number, date or option shows a message and is not stored, while the other fields keep saving normally. A stored value that no longer matches its field is reported with a clear action; GridScalr never reinterprets it as another type.
 
 ![Custom fields editor with a text field, a choice field and a field set](screenshots/fields.png)
 
@@ -491,7 +496,7 @@ In **Properties**, the **Fields** section lists the fields that apply to the sel
 
 A field's type can change only while it has no stored values, and an enum option that is in use cannot be removed. Create a new field when existing data must keep its type.
 
-Field values are not shown in the Markups table or in the quantity CSV/XLSX reports. They appear as columns in takeoff tables (**View → Takeoff**, then **New takeoff table…**) and in the takeoff table CSV round-trip. See [Known limitations](limitations.md).
+Field values are not shown in the Markups table or in the quantity CSV/XLSX reports. They appear as columns in takeoff tables (**View → Takeoff**, then **+ Ny**) and in the takeoff table CSV round-trip. See [Known limitations](limitations.md).
 
 ### Snapping
 
@@ -505,19 +510,19 @@ With a drawing tool active, the marker appears as soon as the pointer is over a 
 
 ## Rooms and spaces
 
-Open **View → Spaces…** (`Ctrl+Alt+R`) to keep a register of buildings, floors, rooms and zones next to the drawing. The register is a tree: a building contains floors, and a floor contains rooms or zones. Each row shows the type, the room number, the name and the area.
+Open **View → Spaces…** (`Ctrl+Alt+R`) to keep a register of buildings, floors, rooms and zones next to the drawing. The register is a tree: a building contains floors, and a floor contains rooms or zones. Each row shows the type, the room number, the name and the area. The search box above the list filters by name, room number or type and keeps the building and floor of a match visible; the chips above the list summarise how many spaces have no area yet, how many area measurements are selected, and how many room names have no space.
 
 ![Space register with a building, a floor and two rooms, with measured and manual area badges](screenshots/spaces.png)
 
 - **New space** adds a space. Choose the **Type**, the **Parent**, and then the room number, name, floor, usage and status that apply. **Page** links the space to one drawing page; the link is optional.
 - **Edit** changes any of those values, including the parent. A space cannot become its own parent or sit under one of its own children.
-- Use the arrow buttons to reorder a space among its siblings.
+- Use the **•••** menu on a row to move a space up or down among its siblings, show its linked measurement on the drawing, or delete it.
 
 ### Area source
 
 **Area source** decides where the area comes from; the area is never stored twice.
 
-- **Measured from linked area measurements** sums the visible area measurements linked to the space: additions minus deductions, converted to m². If no measurement is linked, the row shows **Missing** and a warning; GridScalr never falls back to a manual value on its own.
+- **Measured from linked area measurements** sums the visible area measurements linked to the space: additions minus deductions, converted to m². If no measurement is linked, the row shows the **Missing** tag; GridScalr never falls back to a manual value on its own.
 - **Manual area** stores the value you type. As soon as an area measurement is linked, the measured value wins and the row reports that the manual value is not used.
 - Hidden measurements and hidden layers are excluded from the area. Locked measurements are included.
 - If a linked measurement has no page scale, the area is reported as missing instead of presenting a partial sum.
@@ -525,9 +530,9 @@ Open **View → Spaces…** (`Ctrl+Alt+R`) to keep a register of buildings, floo
 ### Link a measurement
 
 1. Select one or more area measurements on the drawing.
-2. Open **View → Spaces…** and use the link action on the space row. The hint under the buttons names how many area measurements are selected.
+2. Open **View → Spaces…** and use **Link selected measurement** on the space row. Once a space has a linked measurement, the row also offers **Unlink** for the selected linked measurements.
 
-A link moves the measurement into the space; linking it to another space moves it again. Locked measurements cannot be linked, and only area measurements can be linked. The search action on a space row selects the first visible linked measurement and zooms to it.
+A link moves the measurement into the space; linking it to another space moves it again. Locked measurements cannot be linked, and only area measurements can be linked. **Show on drawing** in a row's **•••** menu selects the first visible linked measurement and zooms to it.
 
 ### Create rooms from the room text
 
@@ -545,50 +550,62 @@ Fields created with the **Space** scope in **View → Takeoff settings… → Fi
 
 ## Takeoff settings
 
-Every takeoff setting lives in one hub: **View → Takeoff settings…**, the gear in the Takeoff tab header, or the single **Takeoff settings** link row in **Project settings → Display**. The hub edits project data, so it is refused in a view-only session. Opening it writes nothing.
+Every takeoff setting lives in one hub: **View → Takeoff settings…**, **Takeoff settings…** in the Takeoff tab's **•••** menu, or the single **Takeoff settings** link row in **Project settings → Display**. The hub edits project data, so it is refused in a view-only session. Opening it writes nothing.
 
 The hub has four tabs, and each concept has one home:
 
-- **Objects** – measured objects (categories) and counted objects (count types) in one list with a **Type** column (**Measured** or **Counted**), a **Unit or symbol** column and a **Waste, rounding or pieces** column. The project default category, waste and rounding sit above the list. **Add object** asks whether the new object is measured or counted. Measured rows carry inline rename, up/down order and optional waste and rounding overrides; counted rows carry inline rename, the glyph picker and their usage. Deleting a measured object asks where its measurements should move; deleting a counted object moves its counts to **Other**, with a confirmation that names the count when counts use it.
+- **Objects** – measured objects (categories) and counted objects (count types) in one grouped list under **Measured objects** and **Counted objects** subheads, with a search field and an **All / Measured / Counted** filter above it. The project default category, waste and rounding, the project units and the **Add object** controls stay visible in a pinned strip while the list scrolls. **Add object** asks whether the new object is measured or counted. Measured rows carry inline rename, up/down order and optional waste and rounding overrides; counted rows carry inline rename, the glyph picker and their usage. Deleting a measured object asks where its measurements should move; deleting a counted object moves its counts to **Other**, with a confirmation that names the count when counts use it.
 - **Fields** – the measurement and space fields with their applies-to rules, plus the field sets. **Manage fields…** opens the same field editor the inspector uses.
-- **Tables** – the saved takeoff tables with **Edit takeoff table…**, **Duplicate**, **Delete** and **New takeoff table…**. Opening the tab never creates a table.
-- **Cards** – the four KPI cards with a **Show card** switch. **Fed by** lists the categories that feed Walls and the count types that feed Doors; Rooms and Area explain that they read the space register.
+- **Tables** – the saved takeoff tables with **Place on drawing…**, **Edit takeoff table…**, **Duplicate**, **Delete** and **New takeoff table…**. **Place on drawing…** opens the existing placement dialog prefilled with the project's stored table width and places the table as one undo step when you confirm. Opening the tab never creates a table.
+- **Key figures** – the four key figures with a **Show key figure** switch. **Fed by** lists the categories that feed Walls and the count types that feed Doors; Rooms and Area explain that they read the space register. Below them, **Your own key figures** creates, shows or hides and deletes user-defined key figures (see [Key figures](#key-figures)).
 
 ![Takeoff settings Tables tab with the saved takeoff tables and the New takeoff table action](screenshots/takeoff-settings-tables.png)
 
-The hub opens wider than the other settings windows, because the Objects table has six columns. The **Actions** column is pinned to the right edge, so the move up, move down and delete controls stay visible at every UI scale and in a window too narrow for the whole table: the other columns then scroll sideways inside the table while the pinned column keeps its separator. **Add object** keeps its name field, type and button on one line while there is room and wraps them above the table when there is not.
+The hub opens wider than the other settings windows, because the Objects table has four columns. The **Actions** column is pinned to the right edge, so the move up, move down and delete controls stay visible at every UI scale and in a window too narrow for the whole table: the other columns then scroll sideways inside the table while the pinned column keeps its separator. **Add object** keeps its name field, type and button on one line while there is room and wraps them above the table when there is not.
 
-Deep links open the hub on the right tab and row: an empty card's **Configure** opens Cards on that card (Rooms and Area open the space register instead), and **Edit object “…”** in Properties opens Objects on that object. See [Takeoff and takeoff tables](#takeoff-and-takeoff-tables), [Count](#count) and [Custom fields](#custom-fields).
+Deep links open the hub on the right tab and row: an empty key figure's **Configure** opens Key figures on that key figure (Rooms and Area open the space register instead), and **Edit object “…”** in Properties opens Objects on that object. See [Takeoff and takeoff tables](#takeoff-and-takeoff-tables), [Count](#count) and [Custom fields](#custom-fields).
 
 ## Takeoff and takeoff tables
 
 **View → Takeoff** (`Ctrl+Alt+S`) opens the **Takeoff** tab in the right dock. The tab sits beside **Properties** and **Project settings**; the inspector expands when it is opened. The panel reads the project live and opening it writes nothing: a takeoff table is created only by an explicit action.
 
-![Takeoff tab with four KPI cards, a Room takeoff table, page and space filters and a live table](screenshots/takeoff-tab.png)
+**Open takeoff workspace…** in the Takeoff tab head (or **View → Open takeoff workspace…**) opens the movable **Takeoff** workspace window over the drawing, with six views over the same live data — **Overview**, **Objects**, **Fields**, **Tables**, **Key figures** and **Order**. These are the same editors as the Takeoff settings hub and the Order dialog, not copies: an edit in one place is the same undo step everywhere. The Overview shows the four key figures, your own key figures and the order headline numbers; a key figure's **Configure** lands on the object that feeds it, an own key figure's **Configure** lands on its row in the Key figures view, an order total's **Configure** opens the Order view, and each object's waste and rounding **Configure** lands on its override field in Objects. The outside-takeoff notice keeps its **Show** action. The old entries — **View → Takeoff**, **View → Takeoff settings…**, **View → Order…** and their shortcuts — keep working unchanged. Opening the workspace writes nothing, and in a view-only session it opens read-only: every view can be read and navigated, but editing controls are disabled with the view-only reason. Key-figure visibility and the **Fed by** lists stay in **Takeoff settings → Key figures** (the same editor as the Key figures view).
 
-### KPI cards
+**Trace a number.** Click a key figure's value, a headline number or an order quantity in **Overview** or **Order** to see where it came from: the counted measurements are selected on the drawing (a selection only — it writes nothing and adds no undo step), and a trace region under the numbers shows the count, the breakdown for order quantities (gross − deduction = net, then waste, then rounding up to the order quantity), and **Not counted — why** grouped by reason: hidden, outside takeoff, outside the current filters, no page scale, clamped deduction, or no source configured for a key figure. The outside-takeoff group can be shown in Markups or put back in takeoff in one undo step (locked items are skipped), and a filtered group offers **Clear filters**; the other groups are explanations only. Tracing never changes what is counted.
 
-The four cards are **Rooms**, **Area**, **Walls** and **Doors**.
+![Takeoff tab with four key figures, a Room takeoff table, page and space filters and a live table](screenshots/takeoff-tab.png)
 
-- **Rooms** counts the spaces of type Room. **Area** sums their derived areas; a room without a usable area is named in the card note and is not counted as zero.
-- **Walls** sums the visible length measurements whose category feeds the Walls card. **Doors** sums the pieces per object for count items whose count type feeds the Doors card.
-- Card sources are explicit and are never inferred from a name. A missing source shows 0 with a **Configure** action instead of a wrong number.
-- **Takeoff settings → Cards → Fed by** ticks the categories that feed Walls and the count types that feed Doors. **Configure** on any card opens the Cards tab on that card; **Configure** on the Rooms or Area card opens the space register.
+### Key figures
 
-![Takeoff settings Cards tab with the Wall category feeding the Walls card and the Door count type feeding the Doors card](screenshots/takeoff-settings-cards.png)
-- Hidden items and layers are excluded from every card and table; locked items are included. Wall measurements without a page scale are named in the card note.
+The four key figures are **Rooms**, **Area**, **Walls** and **Doors**.
 
-**Takeoff settings → Cards** switches each of the four cards on or off. Every new project starts with all four visible, and each switch is one undo step.
+- **Rooms** counts the spaces of type Room. **Area** sums their derived areas; a room without a usable area is named in the key figure's note and is not counted as zero.
+- **Walls** sums the visible length measurements whose category feeds the Walls key figure. **Doors** sums the pieces per object for count items whose count type feeds the Doors key figure.
+- Key-figure sources are explicit and are never inferred from a name. A missing source shows 0 with a **Configure** action instead of a wrong number.
+- **Takeoff settings → Key figures → Fed by** ticks the categories that feed Walls and the count types that feed Doors. **Configure** on any key figure opens the Key figures tab on that key figure; **Configure** on the Rooms or Area key figure opens the space register.
+
+![Takeoff settings Key figures tab with the Wall category feeding the Walls key figure and the Door count type feeding the Doors key figure](screenshots/takeoff-settings-cards.png)
+- Hidden items and layers are excluded from every key figure and table; locked items are included. Wall measurements without a page scale are named in the key figure's note.
+
+**Takeoff settings → Key figures** switches each of the four key figures on or off. Every new project starts with all four visible, and each switch is one undo step.
+
+**Your own key figures.** Under the four key figures in **Takeoff settings → Key figures** (and in the workspace **Key figures** view), **Add key figure** creates a key figure with your own title: pick a **Kind** — **Category**, **Count type**, **Rooms** or **Room area** — and, for the first two, the source object it counts. The key figure then appears after the built-in key figures on the Takeoff tab and in the workspace Overview, with its own **Show key figure** switch and **Delete** (one undo step each). The number is always calculated from the source — a category's net quantity in its natural unit, a count type's counted pieces, the register's room count, or the summed derived room areas — so it can never be typed in or overridden by hand, and measurements outside takeoff never count. If the source category or count type is later deleted, the key figure shows 0 with a **Configure** action instead of a wrong number. The built-in key figures keep their fixed titles and formulas; only their visibility and fed-by sources can change.
 
 ### Live table
 
-Below the cards, the picker chooses **Preview – cannot be placed**, a built-in preview of the visible measurements, or one of the project's takeoff tables. When the project has saved takeoff tables, the tab opens on the first one; choosing the preview from the picker shows the built-in table without offering another standard table.
+Below the key figures, the picker chooses **Preview – cannot be placed**, a built-in preview of the visible measurements, or one of the project's takeoff tables. When the project has saved takeoff tables, the tab opens on the first one; choosing the preview from the picker shows the built-in table without offering another standard table.
 
-- **Preview – cannot be placed** shows one row per measurement category: the item count, the length in the project length unit, the net area (additions minus deductions), and the unit of the row. The table totals the length and area. The preview cannot be placed, edited or exported as CSV. In a project with no takeoff table it offers **Create takeoff table**, which adds the standard takeoff table, and **Create takeoff table and place…**, which adds it and opens the placement dialog in the same undo step. **New takeoff table…** still opens the builder for your own table.
-- A stored takeoff table shows its own columns, grouping, sorting and totals.
+- **Preview – cannot be placed** shows one row per measurement category: the item count, the length in the project length unit, the net area (additions minus deductions), and the unit of the row. The table totals the length and area. The preview cannot be placed, edited or exported as CSV. In a project with no takeoff table it offers **Create takeoff table**, which adds the standard takeoff table, and **Create takeoff table and place…**, which adds it and opens the placement dialog in the same undo step. **+ Ny** still opens the builder for your own table.
+- A stored takeoff table shows its own columns, grouping, sorting and totals. A total that would mix units is shown separately for each unit, so a length and an area are never added into one misleading number.
 - The **Page**, **Category** and **Space** chips narrow the table on top of the takeoff table's own filters. **Clear filters** restores the full table.
 - Selecting a row reveals the measurement on the drawing. A space row opens the first visible linked measurement, or the space's page when nothing is linked.
 - The table is virtualised: a takeoff table with thousands of rows scrolls without rendering every row.
+
+### Start a takeoff job from a template
+
+**New takeoff job…** in the Takeoff tab head opens a two-step wizard. Step 1 offers three ready-made templates (**Doors & floor**, **Concrete & excavation**, **Electrical & outlets**), your saved templates — labelled **In this project** or **Template library** — and **Empty start (as today)**, which closes the wizard without changing anything. A project template with broken references is marked with a warning and can be deleted there (one undo step). Step 2, **Your things**, previews exactly what the template will create, reuse or update; where the project already holds the same thing with different content, you choose **Use existing** or **Create new** per conflict, and Start stays disabled until every choice is made. The step also offers compact optional forms for your own field, category and count type and the main category's waste, rounding step and table width — all optional, and nothing is written until **Start**. Starting applies the definitions, quantity settings, card sources and the start table as one undo step; applying a template twice creates no duplicates (built-in objects such as the floor category and the door count type are reused by stable identity, never by name). A template is a recipe, never a lock: everything it creates is an ordinary definition you can rename or remove afterwards.
+
+Templates are saved with **Save as template…** on the Takeoff settings **Tables** tab: a snapshot of the current takeoff definitions goes to this project, to the app-local template library on this computer, or to both — a same-name template is replaced only after an explicit confirmation. From the wizard you can also export a template as a JSON file and import one into the library, so a template can travel between computers without a project package.
 
 ### Create a takeoff table
 
@@ -600,7 +617,7 @@ When a project has no takeoff table, **Create takeoff table** in the preview add
 
 **Create takeoff table and place…** creates the same table, selects it and opens the placement dialog. Confirming writes the table and the placement in one undo step, and **Cancel** writes nothing.
 
-**New takeoff table…** opens the builder:
+**+ Ny** opens the builder:
 
 1. **Name** the takeoff table and choose the **Source**: measurements or spaces.
 2. **Rows** is **One row per item** or **Grouped**. Grouped shows one row per group with subtotals and is read-only for CSV; items mode is the round-trip mode.
@@ -609,7 +626,7 @@ When a project has no takeoff table, **Create takeoff table** in the preview add
 5. **Filters** narrow by page, category, count type, item kind and space, and by a custom field with equals, contains, is empty or is not empty. The custom value uses the field's own typed control, so an invalid number, date or option is reported before it is stored.
 6. The **Preview** shows the first 20 displayed rows and the real totals over every filtered row.
 
-**Save**, **Duplicate** and **Delete** sit in the builder's header beside the close control, so saving never needs a scroll. On a narrow window the three actions keep an icon and a tooltip. **Save** writes the definition in one undo step and keeps the window open on the same draft: the drawing behind the window stays visible, the name the project stored is the name the field shows, and a new table adopts its new identity, so the next **Save** updates it instead of adding a second one. **Duplicate** adds a copy with the next free name and keeps you in the original table, so one click is one copy and one undo removes exactly that copy. **Delete** asks for confirmation, and a takeoff table that is placed on a drawing is not deleted until its placed table is removed; the window closes because the table is gone. If the table changed or disappeared behind the open window, the confirmation explains why and deletes nothing.
+**Save** is the only primary action in the builder's header, beside the close control, so saving never needs a scroll; **Duplicate** and **Delete** are in the header's **More actions** menu. The title area shows whether the draft is saved or has unsaved changes. **Save** writes the definition in one undo step and keeps the window open on the same draft: the drawing behind the window stays visible, the name the project stored is the name the field shows, and a new table adopts its new identity, so the next **Save** updates it instead of adding a second one. **Duplicate** adds a copy with the next free name and keeps you in the original table, so one click is one copy and one undo removes exactly that copy. **Delete** asks for confirmation, and a takeoff table that is placed on a drawing is not deleted until its placed table is removed; the window closes because the table is gone. If the table changed or disappeared behind the open window, the confirmation explains why and deletes nothing. The builder shows a live preview beside the controls while you edit, and validation problems appear in a strip under the header with an action that shows the relevant section.
 
 ![Takeoff table builder with name, source, columns, grouping, totals and a live preview](screenshots/schedule-builder.png)
 
@@ -797,7 +814,7 @@ Press `B` or choose the **Symbol** tool in the tool rail; the left panel switche
 **Schematic** contains 156 stroke-only equipment symbols for operation cards:
 
 - Categories: **Instruments**, **Valves**, **Pumps**, **Heat exchangers**, **Ventilation**, **Heating**, **District heating**, **Cooling**, **Domestic water**, **Control & electrical**, and **General**.
-- Symbols are flat black line art with a fixed 0.7 pt stroke at every size, placed at 40 pt by default. The thick flow arrow uses a 1.2 pt stroke. They are exported as vectors in the drawing PDF.
+- Symbols are stroke-only line art with a fixed 0.7 pt stroke at every size, placed at 40 pt by default, in near-black unless you give the symbol its own colour: select a schematic symbol and set **Colour** in Properties to recolour that one symbol, on screen and in the drawing PDF. The thick flow arrow uses a 1.2 pt stroke. They are exported as vectors in the drawing PDF.
 - Each symbol has a suggested tag prefix such as `FF`, `VVX` or `GT`. Enter any free text in **Tag** in Properties; the tag follows the symbol and its offset can be adjusted. Nothing is numbered automatically.
 - Ports mark pipe, duct and cable connection points for snapping and review. Schematic symbols do not draw their own pipe or duct connection stubs; draw the pipe or duct line yourself and snap it to a port on the symbol body.
 - Ventilation includes **Silencer**, **Drain silencer** with two full dividers and **Exhaust silencer** with two broken dividers that meet the top and bottom walls.
@@ -849,9 +866,9 @@ Open the **Layers** tab in the left panel. The panel always shows the layers of 
 
 ![Page-scoped measurement layers expanded with the current page's areas, lengths and counts](screenshots/layers.png)
 
-The two sections follow the active theme. In the light theme the rows and the
-action strip use the palette's own inset surface, and Medium Grey keeps the
-surface it has always had.
+The two sections follow the active theme. In the light themes, Light and Light
+Gray, the rows and the action strip use the palette's own inset surface, and
+Medium Gray keeps the surface it has always had.
 
 ![The Layers panel in the Light Green theme with the expanded measurement layer section](screenshots/layers-light-green.png)
 
@@ -1116,6 +1133,14 @@ If no client opens, GridScalr names the saved PDF and offers **Show file**, so a
 
 All export formats exclude hidden items and hidden layers. Locked items are still exported. Selection handles, hover states, and vertex markers are editing aids and are never included in an export.
 
+### Print a sheet
+
+**File → Export → Print…** opens the same drawing-export dialog as **Drawing PDF…**: page range, selected area, visible layers, labels, the calibration line, the legend, optional reader layers and review annotations. GridScalr builds that PDF, writes it into an app-owned `print-outbox/` folder in the app cache, and opens it in the PDF reader associated with `.pdf` files. The reader owns the operating system's print dialog, where you choose the printer, the paper and the copy count. GridScalr never selects a printer and never prints silently.
+
+Set the reader's page scaling to **100 %** or **Actual size**, not **Fit to page**. The app cannot control that setting: if the reader scales the sheet, the printed drawing's physical scale is the reader's, not GridScalr's. For an A3 sheet at 1:100, print at 100 % on A3 paper and measure a known dimension against a ruler; the printer's stated tolerance still applies. The same applies at any paper size — an A4 sheet printed at 100 % on A4 should measure true; the export carries no paper-size setting of its own, so the paper in the printer must match the sheet. On Windows the app reports when no PDF reader is associated with `.pdf` files, and macOS and Linux use their own associated reader. Printing is desktop-only and disabled in the browser fallback.
+
+The temporary PDF is kept long enough for the reader to load it. It is removed when the reader cannot be opened and when the app next starts; the outbox keeps only the newest few copies.
+
 ## Settings
 
 Settings is split in two. **Preferences** are stored on this computer and never change the project file; **Project settings** are stored in the `.gridscalr` file and travel with it.
@@ -1124,7 +1149,7 @@ Settings is split in two. **Preferences** are stored on this computer and never 
 
 Open **Settings → Preferences…**. The dialog groups app-level choices by category:
 
-- **General** – the interface language: **System**, **English** or **Svenska**, and the theme: **System**, **Default (medium gray)**, **Light**, **Dark Gray**, **Dark Jade**, **Navy**, **Slate** or **Graphite**. Both choices are stored on this computer and apply immediately, without restarting the app. **System** follows the OS light/dark preference. The theme changes the interface and canvas surround only; drawing content and PDF exports keep their colours. **CSV format** chooses **Locale (Excel)** for the language's delimiter and decimal mark, or **Interchange (RFC 4180)** for commas and points in scripts and other tools.
+- **General** – the interface language: **System**, **English** or **Svenska**, and the theme: **System**, **Default (steel)**, **Medium Gray**, **Light**, **Light Gray**, **Dark Gray**, **Navy** or **Slate**. Both choices are stored on this computer and apply immediately, without restarting the app. **System** follows the OS light/dark preference. The theme changes the interface and canvas surround only; drawing content and PDF exports keep their colours. **CSV format** chooses **Locale (Excel)** for the language's delimiter and decimal mark, or **Interchange (RFC 4180)** for commas and points in scripts and other tools.
 - **Workspace** – expand both panels or reset the panel widths, collapsed state and tool-rail layout. GridScalr has a fixed three-column workspace; it does not support floating or docked panels.
 - **Layers** – default colours for new measurement and drawing layers. The measurement default is signal red (`#f70808`) and the drawing default is orange (`#f2a93b`). Existing layers keep their colour.
 - **Stamps** – the stamp presets that new projects start with. **Use the project's presets as defaults** copies the open project's list into the app defaults.
@@ -1147,13 +1172,13 @@ The dialog uses the same category menu as Preferences:
 - **Display** – show grid, show scale line, snap to geometry, snap distance, and one **Takeoff settings** link row. The **Canvas** popover in the context bar provides quick access to the same units and guides.
 - **Stamps** – the project's own stamp presets, plus **Load app defaults into project** to copy the preferences list.
 
-Takeoff data lives in **View → Takeoff settings…** (`Objects`, `Fields`, `Tables`, `Cards`): the default category, waste percentage, rounding step, measured and counted objects, custom fields and field sets, saved takeoff tables and card visibility/sources.
+Takeoff data lives in **View → Takeoff settings…** (`Objects`, `Fields`, `Tables`, `Key figures`): the default category, waste percentage, rounding step, measured and counted objects, custom fields and field sets, saved takeoff tables and key-figure visibility/sources.
 
 Project settings are stored in the `.gridscalr` file and are undoable while the project is open. Preferences, panel layout, layer colours and app stamp defaults are stored locally and are not part of the project.
 
 ## Help
 
-- The **Quick start** tab in **Help** opens a short workflow. Swedish users get the Swedish quick start; the full guide and workflows remain English with an explicit fallback note.
+- The **Quick start** tab in **Help** opens a short workflow. Swedish users get the Swedish quick start, user guide, workflows and keyboard shortcuts, with the same structure as the English help.
 - **Help → Workflows** opens task-oriented guides for operations technicians and technical property managers.
 - **Help → User guide** (`F1`) opens this guide inside the app.
 - **Help → Keyboard shortcuts** (`?`) opens the shortcut reference.
@@ -1170,7 +1195,7 @@ A `.gridscalr` file is UTF-8 JSON. It contains document references, per-page cal
 
 New sheets are added after the existing pages by default and can be inserted at a chosen position. Deleting a page is a separate, explicit action: that page's items and page state are removed, later pages keep their stable IDs, and the operation cannot be undone.
 
-Schema version 28 is the current format. It keeps the label sizing and inside-area label locks from schema 16, the per-page OCR data from schema 17, the radius/diameter/arc kinds from schema 18, the angle, slope and volume measurements with an optional `depth` from schema 19, the project count-type definitions and count quantity from schema 20, the reusable count presets and count-type Markups views from schema 21, the optional report metadata and report-logo reference from schema 22, and operation-card sheet documents, line types, polylines and rails from schema 23. Schema 24 adds the explicit page list with stable page IDs, page insert/reorder/duplicate/delete, empty projects and superseded sources after **Replace source…**. Schema 25 adds the explicit reference/managed-copy storage mode with original-path provenance, plus optional `provenance` on imported page records (source project and revision identity, source page ID, import time and app version). Schema 26 adds an optional `parentId` on a layer for grouped layers, with inherited visibility and locking. The Layers panel shows the hierarchy as a tree, the canvas, hit-testing, quantities and every export apply the inherited state, and the optional-content export writes the visible hierarchy as nested folders. The migration from schema 25 adds no field and generates no ID: every existing layer becomes a root, every layer, item, page and document ID is preserved, and a project without `parentId` loads and behaves exactly as before. Older projects load normally and are migrated when opened; a schema 24 project becomes reference mode without any file being moved. A layer `parentId` that is missing, loops or links two different kinds is reported by the project doctor, never silently dropped or reparented. Missing or malformed optional provenance is dropped with a load-report entry, never guessed. Schema 27 makes a TIF document's embedded PDF optional: the derived PDF may instead be named by a `derivedPdf` cache marker that records the source scan checksum, the converter version, the page count of the derived PDF and the cache file path in the sibling `<project>.derived/` folder. The cache is built on import and on save, reused on open only while that key still matches, and rebuilt from the scan when it is missing or stale. A schema 26 project keeps its embedded PDF byte for byte and renders exactly as before, and the migration adds no field. A marker that no longer matches its source, a malformed marker and a TIF document with no derived PDF at all are reported by the project doctor rather than guessed at. Schema 28 is the current development schema and starts the drift data foundation. It stores custom field definitions and field sets, a building/floor/room/zone register, live schedule definitions, schedule placements on a drawing and the visible summary cards. A measurement may link to a space and carry typed custom values, and a category or count type may carry an optional summary role. The schema 27 → 28 migration adds only empty arrays and the four default summary cards: it does not turn existing room text into spaces, assign summary roles or give items custom values. The field editor, Properties **Fields** section, space register, takeoff table builder, Takeoff tab and placed table shipped with Drift Slice 1; a placed table is drawn from its definition at render time and nothing is copied onto the item. The schedule CSV round-trip shipped with the same slice; XLSX and CSV import for other project data remain outside it. 1.0 is deferred; schema 28 is not the final pre-1.0 schema.
+Schema version 29 is the current format. It keeps the label sizing and inside-area label locks from schema 16, the per-page OCR data from schema 17, the radius/diameter/arc kinds from schema 18, the angle, slope and volume measurements with an optional `depth` from schema 19, the project count-type definitions and count quantity from schema 20, the reusable count presets and count-type Markups views from schema 21, the optional report metadata and report-logo reference from schema 22, and operation-card sheet documents, line types, polylines and rails from schema 23. Schema 24 adds the explicit page list with stable page IDs, page insert/reorder/duplicate/delete, empty projects and superseded sources after **Replace source…**. Schema 25 adds the explicit reference/managed-copy storage mode with original-path provenance, plus optional `provenance` on imported page records (source project and revision identity, source page ID, import time and app version). Schema 26 adds an optional `parentId` on a layer for grouped layers, with inherited visibility and locking. The Layers panel shows the hierarchy as a tree, the canvas, hit-testing, quantities and every export apply the inherited state, and the optional-content export writes the visible hierarchy as nested folders. The migration from schema 25 adds no field and generates no ID: every existing layer becomes a root, every layer, item, page and document ID is preserved, and a project without `parentId` loads and behaves exactly as before. Older projects load normally and are migrated when opened; a schema 24 project becomes reference mode without any file being moved. A layer `parentId` that is missing, loops or links two different kinds is reported by the project doctor, never silently dropped or reparented. Missing or malformed optional provenance is dropped with a load-report entry, never guessed. Schema 27 makes a TIF document's embedded PDF optional: the derived PDF may instead be named by a `derivedPdf` cache marker that records the source scan checksum, the converter version, the page count of the derived PDF and the cache file path in the sibling `<project>.derived/` folder. The cache is built on import and on save, reused on open only while that key still matches, and rebuilt from the scan when it is missing or stale. A schema 26 project keeps its embedded PDF byte for byte and renders exactly as before, and the migration adds no field. A marker that no longer matches its source, a malformed marker and a TIF document with no derived PDF at all are reported by the project doctor rather than guessed at. Schema 28 is the frozen 1.0 format and starts the drift data foundation. It stores custom field definitions and field sets, a building/floor/room/zone register, live schedule definitions, schedule placements on a drawing and the visible summary key figures. A measurement may link to a space and carry typed custom values, and a category or count type may carry an optional summary role. The schema 27 → 28 migration adds only empty arrays and the four default summary key figures: it does not turn existing room text into spaces, assign summary roles or give items custom values. The field editor, Properties **Fields** section, space register, takeoff table builder, Takeoff tab and placed table shipped with Drift Slice 1; a placed table is drawn from its definition at render time and nothing is copied onto the item. The schedule CSV round-trip shipped with the same slice; XLSX and CSV import for other project data remain outside it. Schema 28 was therefore the format 1.0 ships; 1.0 itself stays deferred until the release quality gate is met. Schema 29 adds stored takeoff templates — by-value snapshots of categories, count types, fields, field sets, takeoff tables, key-figure sources and quantity defaults, each with its own snapshot format version — and an optional per-item exclusion from takeoff quantities. An excluded item still appears on the drawing and in drawing exports; it simply contributes to no quantity, order quantity, takeoff table, summary key figure or derived room area. The schema 28 → 29 migration adds an empty template list and counts every item, so older projects behave exactly as before, and an older build refuses a schema 29 file with a clear message instead of dropping the new data.
 
 ## Keyboard and mouse
 

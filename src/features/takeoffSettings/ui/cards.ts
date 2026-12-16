@@ -4,13 +4,17 @@ import type { SummaryCardId } from "../../../model/types";
 import { store } from "../../../state/store";
 import { clear, el } from "../../../ui/dom";
 import { t, type MessageKey } from "../../../i18n";
+import { helpTip } from "../../helpTip";
 import { TAKEOFF_CARD_IDS, cardFeed, cardHasObjectFeed, setSummaryCardVisible } from "../model";
+import { customCardsSection } from "./customCards";
 
 /**
  * Cards tab. Each of the four KPI cards shows its visibility switch and, for
  * Walls and Doors, the list of objects that feed it. Rooms and Area explain
  * that they read the space register. A stored role without a card stays in the
- * project and is never listed here.
+ * project and is never listed here. Below the built-ins, the user's own key
+ * figures are created, shown/hidden and deleted (one shared editor, also
+ * mounted by the takeoff workspace Cards lens).
  */
 
 export function cardsSection(focusId?: string): HTMLElement {
@@ -23,14 +27,16 @@ export function cardsSection(focusId?: string): HTMLElement {
   const render = () => {
     clear(list);
     for (const id of TAKEOFF_CARD_IDS) list.append(cardBlock(id, render));
-    list.append(el("p", "settings-note takeoff-cards-later", t("takeoffSettings.cards.moreLater")));
   };
 
   render();
+  root.append(customCardsSection());
   if (focusId) {
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
-        const card = list.querySelector<HTMLElement>(`[data-card-id="${focusId}"]`);
+        const card =
+          root.querySelector<HTMLElement>(`[data-card-id="${focusId}"]`) ??
+          root.querySelector<HTMLElement>(`[data-custom-card-id="${focusId}"]`);
         card?.focus();
         card?.scrollIntoView?.({ block: "nearest" });
       }),
@@ -64,7 +70,12 @@ function cardBlock(id: SummaryCardId, onChanged: () => void): HTMLElement {
     onChanged();
   });
   toggle.append(input, el("span", "", t("takeoffSettings.cards.visible")));
-  head.append(title, toggle);
+  const toggleWrap = el("span", "takeoff-card-toggle-wrap");
+  toggleWrap.append(
+    toggle,
+    helpTip(t("takeoffSettings.cards.visible"), t("takeoffDialog.help.visible")),
+  );
+  head.append(title, toggleWrap);
   card.append(head);
 
   card.append(el("p", "settings-note", t(`takeoffSettings.cards.${id}Note` as MessageKey)));
@@ -87,20 +98,19 @@ function cardBlock(id: SummaryCardId, onChanged: () => void): HTMLElement {
   );
 
   const block = el("div", "takeoff-card-feed");
-  block.append(el("h5", "", t("takeoffSettings.cards.fedBy")));
-  if (!fedIds.size) {
-    block.append(
-      el(
-        "p",
-        "takeoff-card-feed-note",
-        t(isWalls ? "takeoffSettings.cards.emptyWalls" : "takeoffSettings.cards.emptyDoors"),
-      ),
-    );
-  }
+  // The prototype's one fed-by line (v8, #565): "Fed by — tick …", shown
+  // whether or not a source is already ticked; the card note above it
+  // already says the sources are ticked below.
+  const feedTitle = el("h5", "");
+  feedTitle.textContent = `${t("takeoffSettings.cards.fedBy")} — ${t(
+    isWalls ? "takeoffSettings.cards.emptyWalls" : "takeoffSettings.cards.emptyDoors",
+  )}`;
+  feedTitle.append(helpTip(t("takeoffSettings.cards.fedBy"), t("takeoffDialog.help.fedBy")));
+  block.append(feedTitle);
   const list = el("ul", "takeoff-card-feed-list");
   for (const object of rows) {
     const row = el("li", "takeoff-card-feed-row");
-    const label = el("label", "check-row");
+    const label = el("label", "chip-toggle");
     const checkbox = el("input");
     checkbox.type = "checkbox";
     checkbox.checked = fedIds.has(object.id);

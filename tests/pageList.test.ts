@@ -44,6 +44,8 @@ function mount(): Mounted {
     deletePages: vi.fn(),
     insertPage: vi.fn(),
     pinPage: vi.fn(),
+    togglePinPage: vi.fn(),
+    openPageTabInfo: vi.fn((pageId: string) => ({ pinned: pageId === "page_2" })),
   } as unknown as PanelActions;
   const render = () => renderPages(refs, actions);
   renderRef.current = render;
@@ -158,6 +160,78 @@ describe("Pages panel window", () => {
     expect(actions.pinPage).toHaveBeenCalledWith("page_2");
   });
 
+  it("shows a pin toggle on every card, pressed only where the page is pinned", () => {
+    store.setProject(projectWithPages(3), "/tmp/page-list.gridscalr", false);
+    store.ui.leftTab = "pages";
+    store.ui.page = 1;
+    const { refs, render } = mount();
+    render();
+
+    const pins = refs.dockBody.querySelectorAll<HTMLButtonElement>(".page-card-pin");
+    expect(pins).toHaveLength(3);
+    expect(card(refs, 1).querySelector(".page-card-pin")?.getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+    expect(card(refs, 2).querySelector(".page-card-pin")?.getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(card(refs, 2).querySelector(".page-card-pin")?.getAttribute("aria-label")).toBe(
+      "Unpin page: Page 2",
+    );
+    expect(card(refs, 3).querySelector(".page-card-pin")?.getAttribute("aria-label")).toBe(
+      "Pin page: Page 3",
+    );
+    const pin = card(refs, 3).querySelector<HTMLButtonElement>(".page-card-pin")!;
+    expect(pin.tabIndex).toBe(0);
+    pin.focus();
+    expect(document.activeElement).toBe(pin);
+  });
+
+  it("toggles the pin from the icon without selecting the page or pinning by gesture", () => {
+    store.setProject(projectWithPages(3), "/tmp/page-list.gridscalr", false);
+    store.ui.leftTab = "pages";
+    store.ui.page = 1;
+    const { refs, actions, render } = mount();
+    render();
+
+    const pin = card(refs, 3).querySelector<HTMLElement>(".page-card-pin")!;
+    click(pin);
+    expect(actions.togglePinPage).toHaveBeenCalledWith("page_3");
+    expect(actions.pinPage).not.toHaveBeenCalled();
+    expect(store.ui.page).toBe(1);
+    expect(pageReorder.selectionIds()).toEqual([]);
+
+    // A double-click on the icon itself is not the card pin gesture either.
+    dblclick(pin);
+    expect(actions.togglePinPage).toHaveBeenCalledTimes(1);
+    expect(actions.pinPage).not.toHaveBeenCalled();
+    expect(store.ui.page).toBe(1);
+  });
+
+  it("reflects a gesture pin on the icon after the panel resyncs", () => {
+    const pinned = new Set<string>();
+    store.setProject(projectWithPages(3), "/tmp/page-list.gridscalr", false);
+    store.ui.leftTab = "pages";
+    store.ui.page = 1;
+    const { refs, actions, render } = mount();
+    vi.mocked(actions.pinPage).mockImplementation((pageId: string) => {
+      pinned.add(pageId);
+    });
+    actions.openPageTabInfo = (pageId) => ({ pinned: pinned.has(pageId) });
+    render();
+    expect(card(refs, 2).querySelector(".page-card-pin")?.getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+
+    click(card(refs, 2));
+    click(card(refs, 2));
+    expect(actions.pinPage).toHaveBeenCalledWith("page_2");
+    render();
+    expect(card(refs, 2).querySelector(".page-card-pin")?.getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+  });
+
   it("pins on a native double-click on the card body", () => {
     store.setProject(projectWithPages(3), "/tmp/page-list.gridscalr", false);
     store.ui.leftTab = "pages";
@@ -221,12 +295,15 @@ describe("Pages panel window", () => {
     store.ui.page = 1;
     const { refs, render } = mount();
     render();
-    card(refs, 1).focus();
-    expect(document.activeElement).toBe(card(refs, 1));
+    card(refs, 1).querySelector<HTMLElement>(".page-card-main")!.focus();
+    expect(document.activeElement).toBe(card(refs, 1).querySelector(".page-card-main"));
 
     store.setPage(140);
     render();
-    expect(document.activeElement?.getAttribute("data-page")).toBe("140");
+    expect(
+      (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(".page-card")?.dataset
+        .page,
+    ).toBe("140");
   });
 
   it("keeps one range bar when a filtered status refresh rebuilds the panel", () => {
@@ -301,13 +378,19 @@ describe("Pages panel window", () => {
   });
 
   it("hands the pending range focus to the filter when the list empties", () => {
+    const { refs, actions, render } = mount();
+    // Start from the empty panel so no card focused by an earlier test can
+    // supply the focus target this test asserts.
+    store.setProject(createProject(), "/tmp/page-list.gridscalr", false);
+    render();
+    expect(refs.dockBody.querySelector(".page-list-empty")).not.toBeNull();
+
     const project = projectWithPages(150);
     project.documents[0].kind = "tiff";
     store.setProject(project, "/tmp/page-list.gridscalr", false);
     store.ui.leftTab = "pages";
     store.ui.page = 1;
     pageStatus.setFilter("missingOcr");
-    const { refs, actions, render } = mount();
     render();
     refs.dockBody.querySelector<HTMLInputElement>(".page-window-input")!.focus();
 
@@ -322,10 +405,84 @@ describe("Pages panel window", () => {
     expect(document.activeElement).toBe(chip);
 
     // The cleared request must not pull focus back to a range control on the
-    // next render; focus returns to the page card instead.
+    // next render. A one-shot card request names the expected target without
+    // depending on `focusedPageId` left by an earlier test; a leaked window
+    // request would focus the range control instead.
+    pageWindowState.requestFocus("page_1");
     pageStatus.setFilter("all");
     render();
-    expect(document.activeElement?.getAttribute("data-page")).toBe("1");
+    expect(
+      (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(".page-card")?.dataset
+        .page,
+    ).toBe("1");
+    expect(document.activeElement?.hasAttribute("data-page-window-action")).toBe(false);
+  });
+
+  it("clears a pending range focus when an empty project render replaces the panel", () => {
+    const project = projectWithPages(150);
+    store.setProject(project, "/tmp/page-list.gridscalr", false);
+    store.ui.leftTab = "pages";
+    store.ui.page = 1;
+    const { refs, render } = mount();
+    render();
+
+    // A jump to another page sets the pending range request but lets the host
+    // navigate, so the panel has not re-rendered and still holds the request.
+    const input = refs.dockBody.querySelector<HTMLInputElement>(".page-window-input")!;
+    input.focus();
+    input.value = "140";
+    input.dispatchEvent(new Event("change"));
+    expect(document.activeElement).toBe(input);
+
+    // Every page leaves the project before that render happens, so the empty
+    // branch owns the pending request and must clear it.
+    store.setProject(createProject(), "/tmp/page-list.gridscalr", false);
+    render();
+    expect(refs.dockBody.querySelector(".page-list-empty")).not.toBeNull();
+    expect(refs.dockBody.querySelector(".page-window-input")).toBeNull();
+
+    // Give the next render an explicit card target: a leaked request would
+    // focus the range control instead of the card.
+    store.setProject(projectWithPages(150), "/tmp/page-list.gridscalr", false);
+    store.ui.page = 1;
+    pageWindowState.requestFocus("page_1");
+    render();
+    expect(refs.dockBody.querySelector(".page-window-input")).not.toBeNull();
+    expect(
+      (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(".page-card")?.dataset
+        .page,
+    ).toBe("1");
+    expect(document.activeElement?.hasAttribute("data-page-window-action")).toBe(false);
+  });
+
+  it("keeps a moved block wider than the window when no render mounts it", () => {
+    const project = projectWithPages(300);
+    store.setProject(project, "/tmp/page-list.gridscalr", false);
+    // No panel render means no mounted window for the reveal to clamp against.
+    pageReorder.reset();
+    const reorder = vi.fn();
+    pageReorder.setActions({
+      reorder,
+      goToPage: () => undefined,
+      refresh: () => undefined,
+    });
+    const select = (pageId: string, shiftKey: boolean) =>
+      pageReorder.handleClick(new MouseEvent("click", { shiftKey }), pageId);
+    select("page_1", false);
+    select("page_150", true);
+    expect(pageReorder.selectionIds()).toHaveLength(150);
+    expect(PAGE_WINDOW_SIZE).toBeLessThan(150);
+
+    pageReorder.handleKeyDown(
+      new KeyboardEvent("keydown", { key: "End", altKey: true }),
+      "page_150",
+    );
+    expect(reorder).toHaveBeenCalledTimes(1);
+    // The `: ids` fallback keeps every moved page; without a mounted window it
+    // must not clamp the block to PAGE_WINDOW_SIZE.
+    expect(pageReorder.selectionIds()).toEqual(
+      Array.from({ length: 150 }, (_value, index) => `page_${index + 1}`),
+    );
   });
 
   it("keeps a moved block selected when a render lands before the reveal", async () => {

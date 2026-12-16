@@ -3872,3 +3872,133 @@ this table was written and are corrected here.
 - **Related:** #351, [`docs/limitations.md`](../../limitations.md),
   `src/features/tileCache/model.ts`.
 
+
+### F-150 — WebView2/WKWebView tiled raster difference at rest
+
+- **Status:** resolved [#389](https://github.com/MajorJohnDoe/gridscalr/issues/389) — the difference is gone on all three CI runners; the residual is antialiased-edge noise invisible at rest
+- **Problem:** The packaged tile probe (#385) forced the tiled path in debug
+  builds, and on the pre-fix CI runners the tiled base raster differed from
+  the whole-page path at rest by more than the per-tile antialiasing
+  allowance: Windows WebView2 up to 4.675 % differing pixels (max delta
+  132–156, `mismatch` at zooms 1, 3 and 6) and macOS WKWebView up to 4.008 %
+  (max delta 161). No blank grid block and no integer-pixel shift explained
+  it. The cause, measured locally on Linux, was a fractional whole-page crop
+  origin against a tile lattice anchored on whole device pixels.
+- **Evidence:** The shared render crop is now expanded outward to whole
+  device pixels before either path renders, the expand-then-clamp scale is
+  resolved once and handed to the renderer verbatim (#450), and a cap-bound
+  view uses the single full-page path. The packaged probe rerun on current
+  `main` code (CI run
+  [48626721925](https://github.com/MajorJohnDoe/gridscalr/actions/runs/48626721925),
+  `pull_request` event at head `c07e60b684bfa5009d4ad271f96aa2dd242848ce`; the
+  manual `workflow_dispatch` in `.github/workflows/ci.yml` enables future
+  manual reruns and did not trigger that run)
+  reports strict `match` at zooms 1, 3 and 6 on every runner, every level
+  `forced: true`, `tilesUsed: true`, `blankBlocks: 0`, `offset: false`,
+  `bestShift: null`:
+  - Windows WebView2: zoom 1 700 / 252 800 (0.277 %, max delta 5, bounds
+    x 0–376, y 600–601), zoom 3 0, zoom 6 0.
+  - macOS WKWebView: zoom 1 6 / 219 596 (0.0027 %, max delta 1), zoom 3 2
+    (0.0009 %, max delta 1), zoom 6 259 (0.118 %, max delta 1).
+  - Ubuntu WebKitGTK: zoom 1 1 689 / 643 136 (0.263 %, max delta 3), zoom 3
+    24 (0.0037 %, max delta 1), zoom 6 0.
+  The macOS row is CI-runner evidence only; the project has no Mac hardware
+  and macOS is not a release requirement.
+- **Decision:** Accepted as gone at normal zoom. No whole-page fallback for
+  any platform, density or zoom, and no change to tile size, budget, queue or
+  lattice. The probe stays report-only; a cap-bound level reports `not-used`
+  by design, not as a mismatch. F-148 (operator-list sharing) remains
+  accepted and untouched.
+- **Related:** [#389](https://github.com/MajorJohnDoe/gridscalr/issues/389),
+  [`docs/limitations.md`](../../limitations.md),
+  [`docs/testing.md`](../../testing.md),
+  [`docs/performance/history.md`](../../performance/history.md),
+  `src/features/tileProbe/`, `src/features/tileCache/`.
+
+### F-151 — Swedish screenshots are not captured
+
+- **Status:** resolved [#57](https://github.com/MajorJohnDoe/gridscalr/issues/57)
+  (slice C) — the Swedish screenshot set is captured and the help dialog
+  resolves it per locale
+- **Problem:** The docs capture flow and its harness helpers located controls
+  by English accessible names, and help images resolved by basename only with
+  no per-locale manifest, so no Swedish screenshots could be captured or
+  shown (recorded by slice B of #57).
+- **Evidence:** `scripts/docs-capture-labels.mjs` resolves every capture
+  accessible name from the locale catalogs (`en` values are byte-identical to
+  the strings the flow used before), the flow switches language through the
+  harness `setLanguage(page, "sv")` before opening the demo, and
+  `npm run docs:capture:sv` captured all 43 screens into
+  `docs/screenshots/sv/`, merged into `manifest.json` under `locales.sv`
+  with the English entries and images untouched. `src/help/images.ts`
+  resolves the Swedish image when the UI locale is `sv` (English fallback per
+  image); `tests/helpImages.test.ts`, `tests/docsCaptureLabels.test.ts` and
+  `tests/captureManifest.test.ts` pin the resolution, the label-to-catalog
+  mapping and the manifest completeness. Both `test:docs-capture` (English)
+  and `test:docs-capture:sv` dry runs pass; the weekly docs-capture workflow
+  runs both.
+- **Decision:** Capture the full set in Swedish rather than reusing English
+  images for canvas-led screens: every captured screen shows shell chrome
+  (menus, panels, status bar) whose text differs by locale, so no screen is
+  language-independent enough to reuse. Demo-project data (layer and saved
+  view names, PDF text) stays untranslated in both sets because it is fixture
+  data, not UI text.
+- **Related:** [#57](https://github.com/MajorJohnDoe/gridscalr/issues/57),
+  `scripts/capture-docs.mjs`, `scripts/docs-capture-flow.mjs`,
+  `scripts/docs-capture-labels.mjs`, `src/help/images.ts`,
+  `docs/screenshots/sv/`.
+
+### F-152 — Heading order on the placed takeoff table inspector section
+
+- **Status:** fixed [#529](https://github.com/MajorJohnDoe/gridscalr/issues/529)
+- **Problem:** The accessibility gate reported one moderate `heading-order`
+  finding (an `h3` skipping a level) on the placed takeoff table inspector
+  section in every palette, recorded at the 1.1.0 release baseline with
+  0 serious/critical violations.
+- **Evidence:** `src/ui/inspector/schedule.ts` created the section title as an
+  `h3`. The full page outline already has a level-one project heading
+  (`src/ui/shell.ts`, role `heading` at aria-level 1), and the custom-fields
+  inspector section heading is an `h2`, so the `h3` skipped a level both in the
+  page outline and in the gate's per-surface `.selection-section` check:
+  `npm run test:a11y` reported 7 lower-impact findings, one per palette.
+- **Resolution:** The title is now an `h2` created with the same localized
+  key, so the sequence is sequential in both languages. No visual change:
+  `.inspector-tab-panel h2` and `.inspector-tab-panel h3` share one rule in
+  `src/styles/inspector.css`, and `npm run test:visual` reports 0 differing
+  pixels. `tests/schedulePlacementUi.test.ts` pins the `h2` and the absence of
+  an `h3`. After the fix `npm run test:a11y` passes all 152 checks with
+  0 lower-impact findings.
+- **Related:** [#529](https://github.com/MajorJohnDoe/gridscalr/issues/529),
+  `src/ui/inspector/schedule.ts`, `src/styles/inspector.css`,
+  `scripts/accessibility-check.mjs`, `tests/schedulePlacementUi.test.ts`.
+
+### F-153 — No guided doctor repair for schema 29 template integrity issues
+
+- **Status:** fixed [#545](https://github.com/MajorJohnDoe/gridscalr/issues/545)
+- **Problem:** Schema 29 template integrity issues were surfaced by
+  `validateSchema29` and the template wizard could warn about and delete a
+  broken template, but the project doctor had no guided repair for them, so
+  a broken template could only be deleted in the wizard or left as-is.
+- **Evidence:** `src/features/projectIntegrity/repairTemplates.ts` prunes
+  dangling snapshot references under the existing `danglingReferences` kind
+  (invalid card-source roles cleared, field applies-to, field-set fields,
+  schedule columns/group/sort/totals and filters pruned to snapshot entries,
+  and the quantity block cleared when its default category is missing), and
+  the new `brokenTemplates` kind deletes templates that remain broken after
+  renaming and pruning — missing/invalid snapshot, unknown snapshot
+  version, duplicate field key or invalid summary cards. Duplicate template
+  and snapshot-internal ids are renamed after the first occurrence by the
+  existing `duplicateIds` planner (references keep resolving to the first
+  occurrence, as for live entities). Unknown snapshot versions are never
+  pruned: deletion, previewed explicitly, is the only guided option. Like
+  every doctor repair the changes are previewed from the same plan and
+  written only as a repaired copy; nothing goes through the store or undo.
+  `tests/projectDoctorTemplateRepair.test.ts` pins the code-to-kind mapping,
+  exact prune counts and deep-compared snapshots, duplicate renaming,
+  delete-only handling for unsupported versions, and the doctor dialog flow.
+  A missing template name stays report-only.
+- **Related:** [#545](https://github.com/MajorJohnDoe/gridscalr/issues/545),
+  `src/features/projectIntegrity/repairTemplates.ts`,
+  `src/features/projectIntegrity/repairPlan.ts`,
+  `src/model/schema29Integrity.ts`,
+  `tests/projectDoctorTemplateRepair.test.ts`.

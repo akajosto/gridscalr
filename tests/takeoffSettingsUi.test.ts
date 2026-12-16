@@ -2,7 +2,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { TAKEOFF_SETTINGS_TABS, openTakeoffSettingsDialog } from "../src/features/takeoffSettings";
+import {
+  TAKEOFF_SETTINGS_TABS,
+  objectKindCounts,
+  objectNameMatches,
+  openTakeoffSettingsDialog,
+} from "../src/features/takeoffSettings";
 import { renderSummaryPanel } from "../src/features/schedules";
 import type { SummaryPanelHost } from "../src/features/schedules";
 import { appendMeasurement } from "../src/ui/inspector/measurement";
@@ -181,24 +186,45 @@ describe("takeoff settings hub", () => {
     expect(modal().querySelector(".dialog-nav")?.textContent).toContain("Objects");
     expect(modal().querySelector(".takeoff-objects")).toBeTruthy();
     expect(modal().textContent).toContain("Measured objects group lengths and areas");
-    expect(modal().textContent).toContain("Counted objects are the symbols you place");
     expect(modal().querySelectorAll(".takeoff-object-row").length).toBe(
       project.categories.length + project.countTypes.length,
     );
     const heads = [...modal().querySelectorAll(".takeoff-object-table thead th")].map(
       (node) => node.textContent,
     );
-    expect(heads).toEqual([
-      "Object",
-      "Type",
-      "Unit or symbol",
-      "Waste, rounding or pieces",
-      "Applies to",
-      "Actions",
+    expect(heads).toEqual(["Object", "Waste, rounding or symbol", "Applies to", "Actions"]);
+    // One grouped list: measured first, then counted, each under a subhead.
+    expect(
+      [...modal().querySelectorAll(".takeoff-object-group-cell")].map((node) => node.textContent),
+    ).toEqual(["Measured objects", "Counted objects"]);
+    expect(modal().querySelector(".takeoff-object-counted .status-chip")).toBeNull();
+    expect(modal().querySelectorAll(".takeoff-object-unit")).toHaveLength(0);
+    // Project units are stated once in the defaults strip, never per row.
+    expect(modal().textContent?.match(/Units:/g)).toHaveLength(1);
+    expect(modal().textContent).toContain("Units: Metres (m) · m² for all measured objects");
+    // The type segment carries the live counts.
+    const segment = [
+      ...modal().querySelectorAll<HTMLButtonElement>(".takeoff-object-segment button"),
+    ];
+    expect(segment.map((node) => node.textContent)).toEqual([
+      `All (${project.categories.length + project.countTypes.length})`,
+      `Measured (${project.categories.length})`,
+      `Counted (${project.countTypes.length})`,
     ]);
-    expect(modal().querySelector(".takeoff-object-counted .status-chip")?.textContent).toBe(
-      "Counted",
+    // Applies-to is plain text: the field label itself, with no chip child.
+    const wall = project.categories.find((entry) => entry.name === "Wall")!;
+    const wallRow = modal().querySelector<HTMLElement>(`tr[data-object-id="${wall.id}"]`)!;
+    const applies = wallRow.querySelector(".takeoff-object-applies")!;
+    expect(applies.textContent).toBe("Fire class");
+    expect(applies.querySelector(".status-chip")).toBeNull();
+    // A built-in count type says so in place and explains its disabled delete.
+    const doorRow = modal().querySelector<HTMLElement>('tr[data-object-id="door"]')!;
+    expect(doorRow.querySelector(".takeoff-object-name .takeoff-object-meta")?.textContent).toBe(
+      "Built-in",
     );
+    const doorDelete = doorRow.querySelector<HTMLButtonElement>(".takeoff-object-actions button")!;
+    expect(doorDelete.disabled).toBe(true);
+    expect(doorDelete.title).toBe("Built-in count types cannot be deleted.");
 
     tab("Fields").click();
     expect(modal().querySelector(".takeoff-fields")).toBeTruthy();
@@ -213,7 +239,7 @@ describe("takeoff settings hub", () => {
     expect(modal().querySelector(".takeoff-tables")).toBeTruthy();
     expect(modal().textContent).toContain("No takeoff tables yet");
 
-    tab("Cards").click();
+    tab("Key figures").click();
     expect(modal().querySelectorAll(".takeoff-card").length).toBe(4);
     expect(modal().textContent).toContain("Fed by");
     expect(modal().textContent).toContain("Rooms reads the room spaces");
@@ -263,6 +289,64 @@ describe("takeoff settings hub", () => {
     expect(socket.glyph).toBe("other");
     store.undo();
     expect(store.project!.countTypes.some((entry) => entry.label === "Socket")).toBe(false);
+  });
+
+  it("filters by search and type segment without losing search focus", () => {
+    const project = makeProject();
+    store.setProject(project, null);
+    void openTakeoffSettingsDialog();
+
+    const search = labelled<HTMLInputElement>("Search objects by name");
+    const rows = () =>
+      [...modal().querySelectorAll<HTMLElement>(".takeoff-object-row")].map(
+        (row) => row.dataset.objectId,
+      );
+    const wall = project.categories.find((entry) => entry.name === "Wall")!;
+
+    search.focus();
+    search.value = "wal";
+    search.dispatchEvent(new Event("input"));
+    expect(document.activeElement).toBe(search);
+    expect(rows()).toEqual([wall.id]);
+    expect(modal().querySelectorAll(".takeoff-object-group-cell")).toHaveLength(1);
+
+    search.value = "zzzz";
+    search.dispatchEvent(new Event("input"));
+    expect(rows()).toEqual([]);
+    expect(modal().textContent).toContain("No objects match the current filter.");
+
+    search.value = "";
+    search.dispatchEvent(new Event("input"));
+    expect(rows()).toHaveLength(project.categories.length + project.countTypes.length);
+
+    const segmentButton = (value: string) =>
+      modal().querySelector<HTMLButtonElement>(
+        `.takeoff-object-segment button[data-value="${value}"]`,
+      )!;
+    segmentButton("measured").click();
+    expect(rows()).toHaveLength(project.categories.length);
+    expect(modal().querySelector(".takeoff-object-counted")).toBeNull();
+
+    segmentButton("counted").click();
+    expect(rows()).toHaveLength(project.countTypes.length);
+    expect(modal().querySelector(".takeoff-object-measured")).toBeNull();
+
+    segmentButton("all").click();
+    expect(rows()).toHaveLength(project.categories.length + project.countTypes.length);
+  });
+
+  it("shows short inherited placeholders that read in full", () => {
+    const project = makeProject();
+    project.settings.quantity.wastePercent = 12.5;
+    project.settings.quantity.roundingStep = 0.25;
+    store.setProject(project, null);
+    void openTakeoffSettingsDialog();
+
+    const waste = labelled<HTMLInputElement>("Waste percentage override for Wall");
+    const rounding = labelled<HTMLInputElement>("Rounding step override for Wall");
+    expect(waste.placeholder).toBe("Std 12.5 %");
+    expect(rounding.placeholder).toBe("Std 0.25");
+    expect(waste.placeholder).not.toContain("Standard");
   });
 
   it("deletes an empty measured object immediately and a used one with its move confirmation", () => {
@@ -418,23 +502,109 @@ describe("takeoff settings Objects layout", () => {
     }
   });
 
-  it("pins the Actions column and sizes the hub as an extra-wide window", () => {
+  it("sizes the hub extra-wide with a sticky toolbar and calm table (v8)", () => {
     const dialogs = readCss("src/styles/dialogs.css");
     expect(declarationBlock(dialogs, ".modal.modal-extra-wide")).toContain(
       "width: min(1080px, calc(100vw - 16px))",
     );
     const hub = readCss("src/styles/takeoffSettings.css");
-    // The pinned column is what keeps the controls visible when the six-column
-    // table scrolls in a narrow window.
-    const pinned = declarationBlock(
-      hub,
-      ".takeoff-object-table th:last-child,\n.takeoff-object-table td:last-child",
+    // v8: no pinned Actions column and no per-cell box — the four-column
+    // table scrolls horizontally in a narrow window and the actions are
+    // quiet right-aligned icons.
+    expect(hub).not.toContain("td:last-child {\n  position: sticky");
+    expect(declarationBlock(hub, ".takeoff-object-actions")).toContain("justify-content: flex-end");
+    expect(declarationBlock(hub, ".takeoff-object-actions .category-action")).toContain(
+      "opacity: 0.55",
     );
-    expect(pinned).toContain("position: sticky");
-    expect(pinned).toContain("right: 0");
+    // The table header is not sticky and carries no band: it scrolls away
+    // with the rows, with a strong rule under it.
+    const head = declarationBlock(hub, ".takeoff-object-table thead th");
+    expect(head).not.toContain("position: sticky");
+    expect(head).not.toContain("background:");
+    expect(head).toContain("border-bottom: 1px solid var(--dialog-border-strong)");
     expect(declarationBlock(hub, ".takeoff-object-table-wrap")).toContain("overflow-x: auto");
     // The add row wraps rather than squeezing the table above it.
     expect(declarationBlock(hub, ".takeoff-object-add .input-row")).toContain("flex-wrap: wrap");
+    // The whole toolbar block (search, add controls, defaults) stays
+    // pinned while the list scrolls, as one raised bordered surface.
+    const sticky = declarationBlock(hub, ".takeoff-object-sticky");
+    expect(sticky).toContain("position: sticky");
+    expect(sticky).toContain("top: 0");
+    expect(sticky).toContain("border: 1px solid var(--dialog-border-strong)");
+    expect(sticky).toContain("background: var(--dialog-panel)");
+    // The shared section's overflow:hidden would defeat the pinning.
+    expect(declarationBlock(hub, ".settings-section.takeoff-objects")).toContain(
+      "overflow: visible",
+    );
+    // Editable name inputs wear the same inset surface as every other
+    // dialog input at rest, hover and focus; only the border changes.
+    // A read-only built-in name stays transparent text with no chrome.
+    const nameRest = declarationBlock(hub, ".takeoff-object-name .category-name");
+    expect(nameRest).toContain("background: var(--dialog-inset)");
+    expect(nameRest).toContain("border-color: var(--dialog-border)");
+    expect(nameRest).not.toContain("background: transparent");
+    const nameReadOnly = declarationBlock(hub, ".takeoff-object-name .category-name:read-only");
+    expect(nameReadOnly).toContain("background: transparent");
+    expect(nameReadOnly).toContain("border-color: transparent");
+    const nameHover = declarationBlock(
+      hub,
+      ".takeoff-object-name .category-name:not(:read-only):not(:disabled):hover",
+    );
+    expect(nameHover).toContain("background: var(--dialog-inset)");
+    expect(nameHover).toContain("border-color: var(--dialog-border-strong)");
+    const nameFocus = declarationBlock(
+      hub,
+      ".takeoff-object-name .category-name:not(:read-only):focus",
+    );
+    expect(nameFocus).toContain("background: var(--dialog-inset)");
+    // The dark-palette chrome override must not repaint hover/focus with
+    // the lighter --dialog-head band, and must spare read-only names.
+    const chrome = readCss("src/styles/themes/chrome.css");
+    const chromeName = chrome.slice(chrome.indexOf(".takeoff-object-name\n  .category-name"));
+    expect(chromeName).toContain("background: var(--dialog-inset)");
+    expect(chromeName).not.toContain("background: var(--dialog-head)");
+    expect(chrome.slice(chrome.indexOf(".takeoff-object-name\n  .category-name"))).toContain(
+      ".category-name:not(:read-only):focus",
+    );
+    // Override inputs are wide enough for the inherited placeholder.
+    expect(declarationBlock(hub, ".takeoff-object-quantity .category-override-input")).toContain(
+      "width: 104px",
+    );
+    // Applies-to is plain muted text, never a pill or chip.
+    const appliesBlock = declarationBlock(hub, ".takeoff-object-applies");
+    expect(appliesBlock).toContain("background: transparent");
+    expect(appliesBlock).toContain("border: 0");
+    // Unboxed sections (v8, #565): the shared section is transparent with a
+    // sentence-case heading, and the Mängd overview KPI grid is four across.
+    const settings = readCss("src/styles/settings.css");
+    expect(declarationBlock(settings, ".settings-section")).toContain("background: transparent");
+    expect(declarationBlock(settings, ".settings-section")).toContain("border: 0");
+    expect(declarationBlock(settings, ".settings-section h3")).toContain("text-transform: none");
+    const dialog = readCss("src/styles/takeoffDialog.css");
+    expect(declarationBlock(dialog, ".takeoff-dialog-overview .schedules-cards")).toContain(
+      "grid-template-columns: repeat(4, minmax(0, 1fr))",
+    );
+    // Fed-by pill toggles: a real covering checkbox, accent wash when on.
+    expect(declarationBlock(hub, ".chip-toggle input")).toContain("position: absolute");
+    expect(declarationBlock(hub, ".chip-toggle input")).toContain("opacity: 0");
+    expect(declarationBlock(hub, ".chip-toggle:has(input:checked) span")).toContain(
+      "background: var(--accent-soft)",
+    );
+    // The custom key-figure form carries no outer container (v8, #565).
+    expect(declarationBlock(hub, ".takeoff-custom-card-form")).toContain("border: 0");
+    expect(declarationBlock(hub, ".takeoff-custom-card-form")).toContain("background: transparent");
+  });
+
+  it("derives segment counts and search matching from the stored lists", () => {
+    const project = makeProject();
+    expect(objectKindCounts(project)).toEqual({
+      all: project.categories.length + project.countTypes.length,
+      measured: project.categories.length,
+      counted: project.countTypes.length,
+    });
+    expect(objectNameMatches("Wall", " wal ")).toBe(true);
+    expect(objectNameMatches("Wall", "")).toBe(true);
+    expect(objectNameMatches("Wall", "door")).toBe(false);
   });
 });
 
@@ -466,7 +636,7 @@ describe("takeoff settings cards", () => {
     store.setProject(project, null);
     void openTakeoffSettingsDialog({ tab: "cards" });
 
-    const doorsVisible = labelled<HTMLInputElement>("Show the Doors card");
+    const doorsVisible = labelled<HTMLInputElement>("Show the Doors key figure");
     doorsVisible.checked = false;
     doorsVisible.dispatchEvent(new Event("change"));
     expect(
@@ -478,7 +648,7 @@ describe("takeoff settings cards", () => {
     ).toBe(true);
 
     const wall = store.project!.categories.find((entry) => entry.name === "Wall")!;
-    const wallFeed = labelled<HTMLInputElement>("Feed the Walls card from Wall");
+    const wallFeed = labelled<HTMLInputElement>("Feed the Walls key figure from Wall");
     expect(wallFeed.checked).toBe(false);
     wallFeed.checked = true;
     wallFeed.dispatchEvent(new Event("change"));
@@ -491,12 +661,49 @@ describe("takeoff settings cards", () => {
     ).toBeUndefined();
 
     const door = store.project!.countTypes.find((entry) => entry.id === "door")!;
-    const doorFeed = labelled<HTMLInputElement>("Feed the Doors card from Door");
+    const doorFeed = labelled<HTMLInputElement>("Feed the Doors key figure from Door");
     doorFeed.checked = true;
     doorFeed.dispatchEvent(new Event("change"));
     expect(store.project!.countTypes.find((entry) => entry.id === door.id)?.summaryRole).toBe(
       "door",
     );
+  });
+
+  it("renders fed-by sources as chip toggles and a flat custom-card form (v8, #565)", () => {
+    const project = makeProject();
+    store.setProject(project, null);
+    void openTakeoffSettingsDialog({ tab: "cards" });
+
+    // The fed-by line is always shown, ticked or not, as in the prototype.
+    expect(modal().textContent).toContain("Fed by — Tick the categories that count as walls.");
+    expect(modal().textContent).toContain("Fed by — Tick the count types that count as doors.");
+    const wallFeed = labelled<HTMLInputElement>("Feed the Walls key figure from Wall");
+    const chip = wallFeed.closest("label");
+    expect(chip?.classList.contains("chip-toggle")).toBe(true);
+    expect(wallFeed.type).toBe("checkbox");
+    wallFeed.checked = true;
+    wallFeed.dispatchEvent(new Event("change"));
+    const wall = project.categories.find((entry) => entry.name === "Wall")!;
+    expect(store.project!.categories.find((entry) => entry.id === wall.id)?.summaryRole).toBe(
+      "wall",
+    );
+    store.undo();
+
+    // The add row is a flat field grid plus a checkbox/button row.
+    const fields = modal().querySelector(".takeoff-custom-card-fields");
+    expect(fields?.querySelector(".takeoff-custom-card-name")).toBeTruthy();
+    expect(fields?.querySelector(".takeoff-custom-card-kind")).toBeTruthy();
+    expect(fields?.querySelector(".takeoff-custom-card-source")).toBeTruthy();
+    expect(
+      modal()
+        .querySelector<HTMLInputElement>(".takeoff-custom-card-name")
+        ?.classList.contains("input"),
+    ).toBe(true);
+    const actions = modal().querySelector(".takeoff-custom-card-actions");
+    expect(actions?.querySelector(".takeoff-custom-card-visible")).toBeTruthy();
+    const add = modal().querySelector<HTMLButtonElement>(".takeoff-custom-card-add");
+    expect(add?.classList.contains("btn-primary")).toBe(true);
+    expect(add?.classList.contains("btn-small")).toBe(false);
   });
 
   it("keeps a stored source that no card uses out of the interface", () => {
@@ -508,7 +715,7 @@ describe("takeoff settings cards", () => {
     store.setProject(project, null);
     void openTakeoffSettingsDialog({ tab: "cards" });
 
-    const roofFeed = labelled<HTMLInputElement>("Feed the Walls card from Roof");
+    const roofFeed = labelled<HTMLInputElement>("Feed the Walls key figure from Roof");
     expect(roofFeed.checked).toBe(false);
     expect(modal().querySelector(".schedules-role-select")).toBeNull();
     expect(modal().textContent).not.toContain("No source");
@@ -525,7 +732,7 @@ describe("takeoff settings cards", () => {
 
 /** Unchecks and rechecks the wall source so the list repaints. */
 function wallFeedCheck(): void {
-  const wallFeed = labelled<HTMLInputElement>("Feed the Walls card from Wall");
+  const wallFeed = labelled<HTMLInputElement>("Feed the Walls key figure from Wall");
   wallFeed.checked = false;
   wallFeed.dispatchEvent(new Event("change"));
 }
@@ -536,7 +743,7 @@ describe("takeoff settings deep links", () => {
     store.setProject(project, null);
     void openTakeoffSettingsDialog({ tab: "cards", focusId: "doors" });
     await nextFrame();
-    expect(tab("Cards").getAttribute("aria-current")).toBe("true");
+    expect(tab("Key figures").getAttribute("aria-current")).toBe("true");
     expect(document.activeElement?.getAttribute("data-card-id")).toBe("doors");
   });
 
@@ -583,7 +790,7 @@ describe("takeoff settings deep links", () => {
       section,
     });
     const edit = [...section.querySelectorAll<HTMLButtonElement>("button")].find((entry) =>
-      entry.textContent?.includes("Edit object"),
+      entry.getAttribute("aria-label")?.includes("Edit object"),
     )!;
     edit.click();
     await nextFrame();
@@ -655,7 +862,7 @@ describe("takeoff settings read-only", () => {
         section,
       });
       const edit = [...section.querySelectorAll<HTMLButtonElement>("button")].find((entry) =>
-        entry.textContent?.includes("Edit object"),
+        entry.getAttribute("aria-label")?.includes("Edit object"),
       )!;
       expect(edit.disabled).toBe(true);
       expect(edit.title).toBe("Editing disabled (view-only)");

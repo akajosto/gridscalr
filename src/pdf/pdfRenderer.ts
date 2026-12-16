@@ -305,9 +305,10 @@ export class PdfRenderer {
     pageNumber: number,
     rect: { x: number; y: number; width: number; height: number },
     requestedScale: number,
+    resolvedScale?: number,
   ): Promise<RenderResult> {
     const page = await this.getPage(pageNumber);
-    const raster = renderPageRaster(page, rect, requestedScale);
+    const raster = renderPageRaster(page, rect, requestedScale, { scale: resolvedScale });
     this.activeTasks.add(raster.task);
     try {
       await perfSpanAsync("pdf-render", () => raster.task.promise);
@@ -339,7 +340,7 @@ export class PdfRenderer {
       page,
       { x: 0, y: 0, width: size.width, height: size.height },
       requestedScale,
-      { maxDimension: LEVEL_MAX_DIMENSION, maxPixels: LEVEL_MAX_PIXELS },
+      { limits: { maxDimension: LEVEL_MAX_DIMENSION, maxPixels: LEVEL_MAX_PIXELS } },
     );
     this.activeTasks.add(raster.task);
     try {
@@ -457,29 +458,6 @@ export async function renderPagePreview(
   context.fillRect(0, 0, width, height);
   context.drawImage(canvas, x, y, width, height, 0, 0, width, height);
   return trimmed;
-}
-
-export function cropRectForView(
-  pageSize: PageSize,
-  zoom: number,
-  panX: number,
-  panY: number,
-  viewportWidth: number,
-  viewportHeight: number,
-  margin = 80,
-): { x: number; y: number; width: number; height: number } {
-  const left = Math.max(0, (-panX - margin) / zoom);
-  const top = Math.max(0, (-panY - margin) / zoom);
-  const right = Math.min(pageSize.width, (viewportWidth - panX + margin) / zoom);
-  const bottom = Math.min(pageSize.height, (viewportHeight - panY + margin) / zoom);
-  const x = Math.max(0, Math.min(left, pageSize.width - 1));
-  const y = Math.max(0, Math.min(top, pageSize.height - 1));
-  return {
-    x,
-    y,
-    width: Math.max(0.5, Math.min(pageSize.width - x, right - x)),
-    height: Math.max(0.5, Math.min(pageSize.height - y, bottom - y)),
-  };
 }
 
 export function screenToPage(point: Point, zoom: number, panX: number, panY: number): Point {

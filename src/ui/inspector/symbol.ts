@@ -2,14 +2,20 @@ import {
   INSPECTION_STATUSES,
   inspectionStatusColor,
   inspectionStatusLabel,
+  isSchematicSymbol,
   symbolTagPrefix,
 } from "../../features/schematics";
 import { t } from "../../i18n";
 import { setItemsStatus } from "../../model/commands";
-import { setItemSymbolTag, setItemSymbolTagOffset } from "../../model/commands/itemSymbol";
+import {
+  setItemSymbolTag,
+  setItemSymbolTagOffset,
+  setItemsSchematicSymbolColor,
+} from "../../model/commands/itemSymbol";
 import type { InspectionStatus } from "../../model/types";
 import { store } from "../../state/store";
 import { el, option } from "../dom";
+import { itemIconColor, schematicSymbolColorField } from "../symbolColor";
 import type { InspectorContext } from "./context";
 
 export function appendSymbol(section: HTMLElement, context: InspectorContext): void {
@@ -81,7 +87,21 @@ export function appendSymbol(section: HTMLElement, context: InspectorContext): v
       offsetRow.append(axisField);
     }
     section.append(offsetRow);
-    section.append(el("div", "empty-note small", t("inspector.symbolColourNote")));
+    if (isSchematicSymbol(item.symbolId)) {
+      section.append(
+        schematicSymbolColorField({
+          color: itemIconColor(item),
+          disabled: locked,
+          onColorChange: (next) => {
+            store.mutate((project) => {
+              setItemsSchematicSymbolColor(project, [selection], next);
+            }, "change");
+          },
+        }),
+      );
+    } else {
+      section.append(el("div", "inspector-hint", t("inspector.symbolColourNote")));
+    }
   }
 
   if (item.kind === "rail") {

@@ -96,10 +96,10 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   measurements, fill space-scoped fields in the space form, and delete a space
   without deleting its measurements.
 - Build live takeoff tables from measurements or rooms in **View → Takeoff**
-  (`Ctrl+Alt+S`): four KPI cards for rooms, area, walls and doors, chosen
+  (`Ctrl+Alt+S`): four key figures for rooms, area, walls and doors, chosen
   columns, grouping, sorting, filters and totals. All takeoff setup lives in one
   **View → Takeoff settings…** hub with the **Objects**, **Fields**, **Tables**
-  and **Cards** tabs. A project without a table shows a labelled preview with
+  and **Key figures** tabs. A project without a table shows a labelled preview with
   **Create takeoff table** and **Create takeoff table and place…**; opening the
   tab never creates one. **Place on drawing…** puts a
   takeoff table on a drawing page, where it moves, resizes, rotates, locks and
@@ -140,11 +140,12 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   revision, author and notes plus a report logo in Project settings.
 - Switch between English and Swedish in Preferences. The interface, reports,
   XLSX/CSV headings and number formatting follow the selected language, and the
-  Swedish help includes a Swedish quick start.
-- Choose the default medium gray theme, Light, Dark Gray, Dark Jade, Navy, Slate or Graphite, or
-  follow the operating system light/dark preference. Themes change interface
-  chrome and the canvas surround only; drawing content and PDF exports keep
-  their colours.
+  full in-app help — quick start, user guide, workflows and keyboard shortcuts —
+  is available in both languages.
+- Choose the default steel theme, Medium Gray, Light, Light Gray, Dark Gray, Navy or Slate,
+  or follow the operating system light/dark preference. Themes change
+  interface chrome and the canvas surround only; drawing content and PDF exports
+  keep their colours.
 - Open a synchronized reference pane showing the same page, a saved revision or
   a raw PDF drawing beside the primary canvas. Pan and zoom stay in step, and the
   reference page either follows the primary page or is set independently.
@@ -171,6 +172,12 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   is the same flattened PDF, and above 20 MB the app offers an explicit
   **Export to disk instead** choice. Webmail is out of scope because a `mailto:`
   link cannot attach a file; the browser fallback shows the entry disabled.
+- Print the drawing with **File → Export → Print…**. It runs the same
+  drawing-export dialog, writes the PDF into an app-cache `print-outbox/` and
+  opens it in the PDF reader associated with `.pdf` files, where the operating
+  system's print dialog lives. The app never selects a printer or prints
+  silently, and the guide explains that the reader must use **100 %** scale, not
+  Fit to page, for a measured sheet to keep its physical size.
 - Share a project and its drawings as one portable `.gridscalr.zip` with a
   versioned manifest, relative links and SHA-256 checksums, then open the package
   on another machine without relinking. Managed drawings are included once and
@@ -271,8 +278,8 @@ The **Pages**, **Layers** and **Markups** lists share one interaction model:
 
 | Takeoff and takeoff tables | Rooms and spaces |
 | --- | --- |
-| ![Takeoff tab with four KPI cards, a takeoff table picker and a live room table](docs/screenshots/takeoff-tab.png) | ![Space register with a building, floors and rooms, measured and manual area badges](docs/screenshots/spaces.png) |
-| **One live view.** Four KPI cards and a takeoff table read the project data without storing a second copy. | **Areas from the drawing.** A room's area is derived from the visible area measurements linked to it. |
+| ![Takeoff tab with four key figures, a takeoff table picker and a live room table](docs/screenshots/takeoff-tab.png) | ![Space register with a building, floors and rooms, measured and manual area badges](docs/screenshots/spaces.png) |
+| **One live view.** Four key figures and a takeoff table read the project data without storing a second copy. | **Areas from the drawing.** A room's area is derived from the visible area measurements linked to it. |
 
 | Custom fields | Excel round-trip |
 | --- | --- |
@@ -296,16 +303,16 @@ comparison, full-text search and the in-app workflows, are captured in
 
 ## Themes
 
-GridScalr ships with seven interface themes. Medium Gray is the default; the
+GridScalr ships with seven interface themes. Steel is the default; the
 others are one click away in **Settings → Preferences → General**.
 
-| Default (medium gray) | Light | Dark Gray |
+| Default (steel) | Medium Gray | Light |
 | --- | --- | --- |
-| ![Medium gray theme with the industrial demo plan](docs/screenshots/theme-medium-grey.png) | ![Light theme with the industrial demo plan](docs/screenshots/theme-light-green.png) | ![Dark gray theme with the industrial demo plan](docs/screenshots/theme-dark-grey.png) |
-| **Dark Jade** | **Slate** | **Graphite** |
-| ![Dark jade theme with the industrial demo plan](docs/screenshots/theme-jade.png) | ![Slate theme with the industrial demo plan](docs/screenshots/theme-slate.png) | ![Graphite theme with the industrial demo plan](docs/screenshots/theme-graphite.png) |
-| **Navy** | | |
-| ![Navy theme with the industrial demo plan](docs/screenshots/theme-navy.png) | | |
+| ![Steel theme with the industrial demo plan](docs/screenshots/theme-steel.png) | ![Medium gray theme with the industrial demo plan](docs/screenshots/theme-medium-grey.png) | ![Light theme with the industrial demo plan](docs/screenshots/theme-light-green.png) |
+| **Light Gray** | **Dark Gray** | **Navy** |
+| ![Light gray theme with the industrial demo plan](docs/screenshots/theme-light-grey.png) | ![Dark gray theme with the industrial demo plan](docs/screenshots/theme-dark-grey.png) | ![Navy theme with the industrial demo plan](docs/screenshots/theme-navy.png) |
+| **Slate** | | |
+| ![Slate theme with the industrial demo plan](docs/screenshots/theme-slate.png) | | |
 
 The theme images are regenerated with `npm run docs:capture` as part of the
 release documentation pass, so they always show the current interface.
@@ -456,7 +463,10 @@ in visible-first order, paints the first tile as soon as it exists and keeps a
 128 MiB RGBA cache evicted by distance from the viewport. The tile path stays
 primary-only; the reference pane, split view, comparison and every read-only
 canvas use the full-page PDF raster, which is also the fallback when
-`createImageBitmap` or `OffscreenCanvas` is missing.
+`createImageBitmap` or `OffscreenCanvas` is missing. When a crop exceeds the
+raster caps, the capped scale cannot share the tile lattice's device phase, so
+that view uses the single full-page path rather than two rasters that cannot
+match.
 The fields and spaces features in `src/features/fields/` and
 `src/features/spaces/` own typed property definitions, field sets, the room
 register and derived room areas; `src/features/schedules/` reads `spaceAreas()`
@@ -472,13 +482,20 @@ Escape routing and destructive-target revalidation
 `src/features/transientOverlay/` owns the monotonic registry that stacks tool
 flyouts, top menus and popovers above the dialog band and routes Escape to the
 topmost surface, so no host is identified by a CSS class name.
+`src/features/helpTip/` owns the contextual (?) help control used across the
+Mängd dialog: pure flip/clamp placement, a body-portalled popup registered
+with the transient overlay (so no dialog boundary clips it), and hover,
+keyboard-focus and click/tap opening with Escape dismissal.
 `src/features/takeoffSettings/` owns the
-Takeoff settings hub: one window with the Objects, Fields, Tables and Cards tabs,
+Takeoff settings hub: one window with the Objects, Fields, Tables and Key figures tabs,
 the unified measured/counted object list, the card visibility switches and the
 **Fed by** lists. The CSV import is bounded to a UTF-8 file
 of 10 MB and 20 000 rows, updates existing rows by stable ID and applies as one
 undo step. `src/app/exportFlows.ts` writes the schedule CSV;
 `src/app/summaryFlow.ts` opens the import dialog.
+`src/features/takeoffTemplates/` owns schema-29 takeoff templates: the pure
+snapshot/apply/execute model, the factory catalogue, the **New takeoff job…** wizard in the
+Takeoff tab and save-as-template into the project or the app-local template library.
 `src/features/openPages/` owns the session-only open-page tab strip: the single
 preview tab, pinning, the ordered open set with its prune and neighbour rules,
 the tab and page-card menu entries, roving keyboard focus, and the 35 px row
@@ -490,6 +507,11 @@ same visibility, locking, crop, label and legend rules. `src-tauri/src/mail_send
 writes the app-cache `mail-outbox/` attachment and guards every reveal, while
 `src-tauri/src/mail_launch.rs` holds the per-OS launch plans with argument
 arrays only; a shell is never involved.
+`src/features/printSheet/` reuses the same dialog and builder, then hands the
+PDF to the OS PDF reader. `src-tauri/src/print_sheet.rs` owns the app-cache
+`print-outbox/` and the per-OS handoff (`explorer.exe`, `open`, `xdg-open`, each
+with the path as one argument), and `src-tauri/src/pdf_outbox.rs` holds the safe
+leaf name and retention prune shared with the mail outbox.
 `src/model/layerHierarchy.ts` holds the pure layer-tree, effective visibility
 and locking rules, and `src/features/layerTree/` exposes the panel tree rows,
 inherited-state reasons, drag and keyboard nesting, subtree duplication and the
@@ -498,7 +520,7 @@ deletion and page-removal rules.
 writes review-only annotation dictionaries, and `src/features/saveIntegrity/compare.ts`
 builds the read-only conflict comparison. None of them writes project data or a
 source drawing. The `tests/robustness/` gate exercises seeded page and save
-sequences, competing writers, the committed `fixtures/legacy/` schema 1–28
+sequences, competing writers, the committed `fixtures/legacy/` schema 1–29
 corpus and source storage; run it alone with `npm run test:robustness`.
 
 The desktop shell enforces one production Content Security Policy as an HTML
@@ -555,9 +577,15 @@ unverified until that changes.
 
 ## Project status
 
-GridScalr is pre-1.0 and uses schema 28 for project files. Schema changes are
-migrated automatically when an older project is opened. Interfaces can still
-change between minor versions. The
+<!-- schema-freeze: 29 -->
+
+GridScalr is pre-1.0 and uses schema 29 for project files. Schema 29 adds
+stored takeoff templates and a per-item takeoff-exclusion flag on top of
+schema 28, the frozen 1.0 format: a project written by the 1.0 release or any
+later 1.x always loads in every later 1.x, older projects migrate
+automatically, and every later schema bump ships a deterministic migration.
+Schema changes are migrated automatically when an older
+project is opened. Interfaces can still change between minor versions. The
 [roadmap](docs/roadmap.md) lists what is done and what is
 deliberately deferred.
 
@@ -582,7 +610,7 @@ cargo check --manifest-path src-tauri/Cargo.toml
 ```
 
 `npm run test:robustness` is the focused gate for page identity, competing
-saves, the schema 1–28 migration corpus and source storage; the normal test
+saves, the schema 1–29 migration corpus and source storage; the normal test
 suite includes the same files. See [docs/testing.md](docs/testing.md).
 
 Never attach real customer drawings to an issue or a pull request.

@@ -7,6 +7,8 @@ mod mail_send;
 mod package;
 mod package_limits;
 mod path_guard;
+mod pdf_outbox;
+mod print_sheet;
 mod project_backup;
 mod project_lease;
 mod project_write;
@@ -15,6 +17,7 @@ mod smoke;
 mod source_cleanup;
 mod source_copy;
 mod temp_cleanup;
+mod webview2;
 
 use std::sync::Mutex;
 
@@ -94,6 +97,10 @@ fn take_launch_paths(state: tauri::State<'_, LaunchPaths>) -> Vec<String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Runs before the builder creates a webview. On non-Windows platforms this
+    // compiles to an empty function.
+    webview2::ensure_webview2_runtime();
+
     let mut builder = tauri::Builder::default();
 
     // The single-instance plugin must be registered first so a second launch is
@@ -157,6 +164,7 @@ pub fn run() {
             source_cleanup::source_remove_managed_copies,
             mail_send::compose_mail,
             mail_send::reveal_export,
+            print_sheet::print_sheet,
             package::package_create,
             package::package_inspect,
             package::package_extract,
@@ -180,6 +188,7 @@ pub fn run() {
             let _ = smoke;
             LaunchPaths::push(app.handle(), paths);
             mail_send::prune_mail_outbox_at_start(&app.handle());
+            print_sheet::prune_print_outbox_at_start(&app.handle());
             Ok(())
         })
         .build(tauri::generate_context!())

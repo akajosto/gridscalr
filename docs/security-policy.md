@@ -128,10 +128,11 @@ commands are not granted because those dialogs are app-drawn.
 
 ## External process launches
 
-**File → Send & share → Send by e-mail…** is the only feature that starts a
-program outside GridScalr. It adds no CSP source and no Tauri capability: the
-frontend calls two commands in `src-tauri/src/mail_send.rs`, and the launch
-plans live in `src-tauri/src/mail_launch.rs`.
+Two features start a program outside GridScalr: **File → Send & share → Send by
+e-mail…** and **File → Export → Print…**. Neither adds a CSP source or a Tauri
+capability. The frontend calls the commands in `src-tauri/src/mail_send.rs` and
+`src-tauri/src/print_sheet.rs`; the launch plans live in
+`src-tauri/src/mail_launch.rs` and `src-tauri/src/print_sheet.rs`.
 
 - `compose_mail` writes the exported drawing PDF into the app-cache
   `mail-outbox/` folder, prunes that folder to the ten most recent PDFs and then
@@ -141,10 +142,20 @@ plans live in `src-tauri/src/mail_launch.rs`.
   proves the resolved file exists, ends in `.pdf` and lives inside the same
   `mail-outbox` folder. A source drawing, an alternate spelling and a symlink
   that escapes the folder are refused.
+- `print_sheet` writes the same exported PDF into the app-cache `print-outbox/`
+  folder, keeps the newest five copies and hands the file to the PDF reader
+  associated with `.pdf` files. It never selects a printer, never prints
+  silently and never writes a user-chosen path. A failed handoff deletes the
+  copy; the next launch prunes the rest.
 - Every launch is `std::process::Command` with a fixed program and an argument
   array. There is no `sh -c`, no shell string and no interpolation. The fixed
-  programs are `xdg-email`, `thunderbird`, `osascript`, `open`, `explorer.exe`
-  and `outlook.exe`.
+  programs are `xdg-email`, `thunderbird`, `osascript`, `open`, `explorer.exe`,
+  `outlook.exe` and `xdg-open`. The print handoff uses `explorer.exe`, `open`
+  and `xdg-open` with the PDF path as its own argument.
+- Windows checks that a `.pdf` association exists with `AssocQueryStringW`
+  before the print handoff, so "no PDF reader" becomes a localized message
+  instead of a silent nothing. The function only reads the association; the
+  launch itself is still `explorer.exe` with one literal argument.
 - Windows prefers Simple MAPI through `MAPISendMailW` in the system
   `mapi32.dll`, resolved at runtime with `LoadLibraryW` and `GetProcAddress`
   using the reviewed `windows-sys` struct definitions and
@@ -153,10 +164,13 @@ plans live in `src-tauri/src/mail_launch.rs`.
   the path, subject and body as `osascript` run arguments, never as AppleScript
   source. Thunderbird's single `-compose` argument is stripped of quotes,
   commas and line breaks so it cannot gain a second field.
-- The browser fallback shows the menu entry disabled. It never calls IPC.
+- The browser fallback shows both menu entries disabled. It never calls IPC.
 
 Changing a program, an argument shape or the outbox guard is a security change:
 update `security/policy.json`, this section and the Rust unit tests together.
+`npm run check:security` pins the `print_sheet` external-process record
+(`commands`, `launchPolicy` and `pathGuard`) so that documented handoff and
+print-outbox guard cannot drift silently.
 
 ## CSV import bounds
 
@@ -256,39 +270,41 @@ not a clean result. Re-run the job, or supply cached reports with
 `--npm-report` and `--cargo-report`; the same threshold and allowlist rules
 apply.
 
-### Current position (2026-11-27)
+### Current position (re-verified 2026-12-12)
 
 - `minimatch` (GHSA-g3hv-75wg-m249) is fixed by a scoped `overrides` entry in
   `package.json`. It was a development-only glob denial of service through
   ESLint and typescript-eslint; the npm audit is now clean.
-- `glib 0.18.5` (RUSTSEC-2024-0429) is **accepted, not fixed**, and the
-  acceptance has an expiry. It is Linux-only and not on the Windows or macOS
-  code path: `glib` arrives through `gtk 0.18.2` for the Linux window and tray.
-  It cannot be cleared inside the current Tauri generation — `tauri 2.12.5`
-  declares `gtk = "0.18"`, `gtk 0.18.2` requires `glib ^0.18`, `glib` has no
-  0.18 patch release newer than 0.18.5, and `tauri 3.0.0-alpha.6` still declares
-  `gtk 0.18` for its GTK3 path. This was re-verified with `cargo tree`,
-  `cargo update -p glib --dry-run` and `cargo update -p glib --precise 0.20.0
-  --dry-run` on 2026-11-15. The clearing path is the Tauri 3 / GTK4 migration
-  in [#270](https://github.com/MajorJohnDoe/gridscalr/issues/270); the advisory
-  is tracked by [#21](https://github.com/MajorJohnDoe/gridscalr/issues/21) and
-  Dependabot alert [#1](https://github.com/MajorJohnDoe/gridscalr/security/dependabot/1),
-  which stays open rather than dismissed.
-- The four unmaintained crates `proc-macro-error`, `zvariant`, `zbus_names` and
+- `glib` (RUSTSEC-2024-0429) is **fixed, not accepted**: the December 2026
+  dependency updates moved the Linux build to `tauri` 2.13 with `gtk` 0.19 and
+  `glib` 0.22.11, past the 0.20 fix, so the advisory no longer appears in the
+  gate or in `security/dependency-allowlist.json`. Only the Linux build links
+  GTK at all; the Windows and macOS artifacts neither link nor run it. The
+  advisories still accepted are the Linux-only `zbus` unmaintained notices
+  (until 2027-02-15, tracked by
+  [#21](https://github.com/MajorJohnDoe/gridscalr/issues/21)) and the
+  unmaintained `chrono` notice (until 2027-08-15,
+  [#390](https://github.com/MajorJohnDoe/gridscalr/issues/390)).
+- The three unmaintained crates `zvariant`, `zbus_names` and
   `zvariant_derive` are accepted with the same review date. They have no known
-  vulnerability and arrive through the GTK build and the Linux single-instance
-  channel.
+  vulnerability and arrive through the Linux single-instance channel.
 - `chrono` (RUSTSEC-2026-0543) is **accepted, not fixed**, but it is no longer
   compiled. `trash 5.4.0` replaced chrono with `jiff`, so
   `cargo tree -e features -i chrono` is empty. chrono remains in `Cargo.lock`
-  only as an optional entry of `serde_with 3.24.0` through `tauri-utils 2.10.2`,
-  and the lockfile is feature-independent, so `cargo audit` still reports the
-  informational unmaintained notice. The entry is due for review on 2027-08-15
-  and is removed by [#390](https://github.com/MajorJohnDoe/gridscalr/issues/390)
-  when upstream drops the optional dependency.
-- The glib and GTK/zbus entries are due for review on 2027-02-15; the chrono
-  entry is due on 2027-08-15. The gate fails after each date until the list is
-  renewed or the advisories are fixed.
+  only as the optional `chrono_0_4` entry of `serde_with`, reached through
+  `tauri-utils`, and the lockfile is feature-independent, so `cargo audit` still
+  reports the informational unmaintained notice. Re-verified on 2026-12-05
+  against the current published maxima — `tauri 2.13.0`, `tauri-utils 2.11.0`
+  and `serde_with 3.25.0` — every published `serde_with` 3.x declares the
+  optional `chrono_0_4` dependency and `tauri-utils 2.11.0` (and
+  `3.0.0-alpha.4`) still depends on `serde_with ^3`, so a scratch `cargo update`
+  keeps `chrono 0.4.45` in `Cargo.lock`. No published combination removes it.
+  The entry is due for review on 2027-08-15 and is removed by
+  [#390](https://github.com/MajorJohnDoe/gridscalr/issues/390) when upstream
+  drops the optional dependency.
+- The zbus entries are due for review on 2027-02-15; the chrono entry is due
+  on 2027-08-15. The gate fails after each date until the list is renewed or
+  the advisories are fixed.
 
 ## Pinned GitHub Actions
 

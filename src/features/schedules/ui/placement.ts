@@ -10,7 +10,12 @@ import { TEXT_FONT_STACK } from "../../../model/text";
 import type { MeasureText } from "../layout";
 import { estimateTextWidth } from "../layout";
 import { createSchedule, findSchedule, standardScheduleDraft } from "../model";
-import { createPlacement, updatePlacement, type PlacementResult } from "../placement";
+import {
+  createPlacement,
+  resolvePlacementWidthMm,
+  updatePlacement,
+  type PlacementResult,
+} from "../placement";
 import { setSummarySelectedScheduleId } from "./state";
 
 /**
@@ -122,7 +127,7 @@ function placementOptions(
     return Math.round((size?.width ?? 842) * MM_PER_POINT);
   })();
   const widthInput = numberInput(
-    "200",
+    String(resolvePlacementWidthMm(project)),
     30,
     Math.max(30, pageWidthMm - 20),
     t("schedules.placement.width"),
@@ -166,7 +171,7 @@ function placementOptions(
     body,
     wide: false,
     actions: [
-      { label: t("common.cancel"), value: "cancel" },
+      { label: t("common.cancel"), value: "cancel", ghost: true },
       { label: t("schedules.placement.place"), value: "save", primary: true },
     ],
     onValidate: () => {
@@ -343,7 +348,7 @@ export function openRowRangeDialog(itemId: string, host: PlacementHost = {}): Pr
     title: t("schedules.placement.rangeTitle"),
     body,
     actions: [
-      { label: t("common.cancel"), value: "cancel" },
+      { label: t("common.cancel"), value: "cancel", ghost: true },
       { label: t("common.save"), value: "save", primary: true },
     ],
     onValidate: () => {

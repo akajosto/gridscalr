@@ -1,6 +1,7 @@
 ---
 description: GridScalr phase worker. Implements one issue on a branch and opens a PR. Cannot merge or push main.
 mode: subagent
+model: opencode-go/deepseek-v4.1-flash
 permissions:
   - action: subagent
     resource: "*"
