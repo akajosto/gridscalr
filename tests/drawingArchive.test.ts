@@ -23,13 +23,18 @@ function patchZipHeader(
   signature: number,
   fieldOffset: number,
   update: (value: number) => number,
+  width: 16 | 32 = 16,
 ): Uint8Array {
   const bytes = new Uint8Array(source);
   const view = new DataView(bytes.buffer);
   for (let offset = 0; offset <= bytes.length - 4; offset += 1) {
     if (view.getUint32(offset, true) !== signature) continue;
     const field = offset + fieldOffset;
-    view.setUint16(field, update(view.getUint16(field, true)), true);
+    if (width === 32) {
+      view.setUint32(field, update(view.getUint32(field, true)), true);
+    } else {
+      view.setUint16(field, update(view.getUint16(field, true)), true);
+    }
   }
   return bytes;
 }
@@ -160,7 +165,7 @@ describe("mixed drawing archive inspection", () => {
 
   it("rejects ZIP64 size sentinels rather than passing them to the inflater", () => {
     const plain = archive({ "large.pdf": "data" });
-    const zip64 = patchZipHeader(plain, 0x02014b50, 24, () => 0xffffffff);
+    const zip64 = patchZipHeader(plain, 0x02014b50, 24, () => 0xffffffff, 32);
     expect(() => inspectDrawingArchive(zip64)).toThrowError(
       expect.objectContaining({ code: "unsupportedZip64" }),
     );
