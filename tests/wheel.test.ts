@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { wheelDeltaPixels, wheelNavigationAction, wheelZoomFactor } from "../src/canvas/pointer/wheel";
+import {
+  wheelDeltaPixels,
+  wheelNavigationAction,
+  wheelZoomFactor,
+} from "../src/canvas/pointer/wheel";
 
 describe("wheel zoom", () => {
   it("normalizes line and page deltas to pixels", () => {
