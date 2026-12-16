@@ -17,7 +17,6 @@ function archive(entries: Record<string, Uint8Array | string>): Uint8Array {
   );
 }
 
-
 function patchZipHeader(
   source: Uint8Array,
   signature: number,
@@ -38,7 +37,8 @@ function patchZipHeader(
   }
   return bytes;
 }
-\nconst smallLimits: DrawingArchiveLimits = {
+
+const smallLimits: DrawingArchiveLimits = {
   maxArchiveBytes: 1024 * 1024,
   maxEntryBytes: 1024,
   maxTotalUncompressedBytes: 2048,
@@ -149,7 +149,6 @@ describe("mixed drawing archive inspection", () => {
     );
   });
 
-
   it("rejects encrypted ZIP entries before decompression", () => {
     const plain = archive({ "encrypted.pdf": "data" });
     const encrypted = patchZipHeader(
@@ -170,7 +169,8 @@ describe("mixed drawing archive inspection", () => {
       expect.objectContaining({ code: "unsupportedZip64" }),
     );
   });
-\n  it("rejects corrupt ZIP input with a stable error code", () => {
+
+  it("rejects corrupt ZIP input with a stable error code", () => {
     expect(() => inspectDrawingArchive(new Uint8Array([1, 2, 3, 4]))).toThrowError(
       expect.objectContaining({ code: "invalidArchive" }),
     );
