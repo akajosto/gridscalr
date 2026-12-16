@@ -48,6 +48,7 @@ export type DrawingArchiveErrorCode =
   | "archiveExpansionTooLarge"
   | "unsafePath"
   | "encryptedEntry"
+  | "unsupportedZip64"
   | "duplicatePath"
   | "invalidArchive"
   | "noDrawings";
@@ -60,6 +61,82 @@ export class DrawingArchiveError extends Error {
     super(code);
     this.name = "DrawingArchiveError";
   }
+}
+
+/**
+ * fflate's unzip filter receives sizes and names, but not general-purpose ZIP
+ * flags. Inspect the central directory first so encrypted and split/ZIP64
+ * archives are rejected before the decompressor sees their payloads.
+ */
+function assertSupportedZipContainer(bytes: Uint8Array): void {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const minimum = Math.max(0, bytes.byteLength - 65_557);
+  let endRecord = -1;
+  for (let offset = bytes.byteLength - 22; offset >= minimum; offset -= 1) {
+    if (view.getUint32(offset, true) !== 0x06054b50) continue;
+    const commentLength = view.getUint16(offset + 20, true);
+    if (offset + 22 + commentLength === bytes.byteLength) {
+      endRecord = offset;
+      break;
+    }
+  }
+  if (endRecord < 0) throw new DrawingArchiveError("invalidArchive");
+
+  const disk = view.getUint16(endRecord + 4, true);
+  const centralDirectoryDisk = view.getUint16(endRecord + 6, true);
+  const entriesOnDisk = view.getUint16(endRecord + 8, true);
+  const entryCount = view.getUint16(endRecord + 10, true);
+  const centralDirectorySize = view.getUint32(endRecord + 12, true);
+  const centralDirectoryOffset = view.getUint32(endRecord + 16, true);
+
+  if (
+    disk !== 0 ||
+    centralDirectoryDisk !== 0 ||
+    entriesOnDisk !== entryCount
+  ) {
+    throw new DrawingArchiveError("invalidArchive");
+  }
+  if (
+    entryCount === 0xffff ||
+    centralDirectorySize === 0xffffffff ||
+    centralDirectoryOffset === 0xffffffff
+  ) {
+    throw new DrawingArchiveError("unsupportedZip64");
+  }
+
+  const centralDirectoryEnd = centralDirectoryOffset + centralDirectorySize;
+  if (
+    centralDirectoryOffset > endRecord ||
+    centralDirectoryEnd > endRecord ||
+    centralDirectoryEnd < centralDirectoryOffset
+  ) {
+    throw new DrawingArchiveError("invalidArchive");
+  }
+
+  let cursor = centralDirectoryOffset;
+  for (let index = 0; index < entryCount; index += 1) {
+    if (cursor + 46 > centralDirectoryEnd || view.getUint32(cursor, true) !== 0x02014b50) {
+      throw new DrawingArchiveError("invalidArchive");
+    }
+    const flags = view.getUint16(cursor + 8, true);
+    if ((flags & (0x0001 | 0x0040 | 0x2000)) !== 0) {
+      throw new DrawingArchiveError("encryptedEntry");
+    }
+    const compressedSize = view.getUint32(cursor + 20, true);
+    const originalSize = view.getUint32(cursor + 24, true);
+    if (compressedSize === 0xffffffff || originalSize === 0xffffffff) {
+      throw new DrawingArchiveError("unsupportedZip64");
+    }
+    const nameLength = view.getUint16(cursor + 28, true);
+    const extraLength = view.getUint16(cursor + 30, true);
+    const commentLength = view.getUint16(cursor + 32, true);
+    const next = cursor + 46 + nameLength + extraLength + commentLength;
+    if (next > centralDirectoryEnd || next <= cursor) {
+      throw new DrawingArchiveError("invalidArchive");
+    }
+    cursor = next;
+  }
+  if (cursor !== centralDirectoryEnd) throw new DrawingArchiveError("invalidArchive");
 }
 
 function formatForPath(path: string): DrawingArchiveFormat | null {
@@ -134,7 +211,7 @@ export function inspectDrawingArchive(
     throw new DrawingArchiveError("archiveTooLarge");
   }
 
-  const seenPaths = new Set<string>();
+  assertSupportedZipContainer(archiveBytes);\n\n  const seenPaths = new Set<string>();
   const skipped: DrawingArchiveSkippedEntry[] = [];
   let entryCount = 0;
   let totalUncompressedBytes = 0;
