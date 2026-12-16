@@ -102,16 +102,15 @@ describe("mixed drawing archive inspection", () => {
     "folder\\escape.pdf",
     "folder/\u0000plan.pdf",
   ])("rejects unsafe archive path %s", (path) => {
-      expect(() => inspectDrawingArchive(archive({ [path]: "data" }))).toThrowError(
-        DrawingArchiveError,
-      );
-      try {
-        inspectDrawingArchive(archive({ [path]: "data" }));
-      } catch (error) {
-        expect(error).toMatchObject({ code: "unsafePath" });
-      }
-    },
-  );
+    expect(() => inspectDrawingArchive(archive({ [path]: "data" }))).toThrowError(
+      DrawingArchiveError,
+    );
+    try {
+      inspectDrawingArchive(archive({ [path]: "data" }));
+    } catch (error) {
+      expect(error).toMatchObject({ code: "unsafePath" });
+    }
+  });
 
   it("rejects case-insensitive duplicate paths", () => {
     expect(() =>
