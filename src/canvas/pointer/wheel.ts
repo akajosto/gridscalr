@@ -6,6 +6,18 @@ export function wheelDeltaPixels(value: number, deltaMode: number): number {
   return value;
 }
 
+export type WheelNavigationAction = "zoom" | "pan-horizontal" | "pan-vertical" | "none";
+
+/** Plain wheel zooms; Ctrl/Cmd+wheel pans vertically; Shift+wheel pans horizontally. */
+export function wheelNavigationAction(
+  event: Pick<WheelEvent, "deltaX" | "deltaY" | "ctrlKey" | "metaKey" | "shiftKey">,
+): WheelNavigationAction {
+  if (event.ctrlKey || event.metaKey) return event.deltaY !== 0 ? "pan-vertical" : "none";
+  if (event.shiftKey) return event.deltaY !== 0 || event.deltaX !== 0 ? "pan-horizontal" : "none";
+  if (event.deltaY !== 0) return "zoom";
+  return event.deltaX !== 0 ? "pan-horizontal" : "none";
+}
+
 const WHEEL_ZOOM_SENSITIVITY = 0.006;
 const MAX_WHEEL_ZOOM_LOG = Math.log(1.25);
 
