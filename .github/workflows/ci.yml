@@ -102,6 +102,8 @@ jobs:
       - run: npm run check:docs
       - run: npm run site:build
       - run: npm run site:check
+      - name: Show Prettier diff for archive tests
+        run: npx prettier tests/drawingArchive.test.ts | diff -u tests/drawingArchive.test.ts - || true
       - run: npm run format:check
       - run: npm run lint
       - run: npm run check:i18n
