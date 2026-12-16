@@ -101,9 +101,7 @@ describe("mixed drawing archive inspection", () => {
     "C:/drive.pdf",
     "folder\\escape.pdf",
     "folder/\u0000plan.pdf",
-  ])(
-    "rejects unsafe archive path %s",
-    (path) => {
+  ])("rejects unsafe archive path %s", (path) => {
       expect(() => inspectDrawingArchive(archive({ [path]: "data" }))).toThrowError(
         DrawingArchiveError,
       );
