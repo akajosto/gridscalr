@@ -32,19 +32,59 @@ describe("wheel zoom", () => {
 
 describe("wheel navigation gestures", () => {
   it("uses an unmodified vertical wheel for zoom", () => {
-    expect(wheelNavigationAction({ deltaX: 0, deltaY: -120, ctrlKey: false, metaKey: false, shiftKey: false })).toBe("zoom");
+    expect(
+      wheelNavigationAction({
+        deltaX: 0,
+        deltaY: -120,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: false,
+      }),
+    ).toBe("zoom");
   });
 
   it("uses Ctrl/Cmd plus vertical wheel for vertical scrolling without zooming", () => {
-    expect(wheelNavigationAction({ deltaX: 0, deltaY: 120, ctrlKey: true, metaKey: false, shiftKey: false })).toBe("pan-vertical");
-    expect(wheelNavigationAction({ deltaX: 0, deltaY: -120, ctrlKey: false, metaKey: true, shiftKey: false })).toBe("pan-vertical");
+    expect(
+      wheelNavigationAction({
+        deltaX: 0,
+        deltaY: 120,
+        ctrlKey: true,
+        metaKey: false,
+        shiftKey: false,
+      }),
+    ).toBe("pan-vertical");
+    expect(
+      wheelNavigationAction({
+        deltaX: 0,
+        deltaY: -120,
+        ctrlKey: false,
+        metaKey: true,
+        shiftKey: false,
+      }),
+    ).toBe("pan-vertical");
   });
 
   it("keeps Shift plus wheel for horizontal scrolling", () => {
-    expect(wheelNavigationAction({ deltaX: 0, deltaY: 120, ctrlKey: false, metaKey: false, shiftKey: true })).toBe("pan-horizontal");
+    expect(
+      wheelNavigationAction({
+        deltaX: 0,
+        deltaY: 120,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: true,
+      }),
+    ).toBe("pan-horizontal");
   });
 
   it("does nothing for an empty wheel event", () => {
-    expect(wheelNavigationAction({ deltaX: 0, deltaY: 0, ctrlKey: false, metaKey: false, shiftKey: false })).toBe("none");
+    expect(
+      wheelNavigationAction({
+        deltaX: 0,
+        deltaY: 0,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: false,
+      }),
+    ).toBe("none");
   });
 });
