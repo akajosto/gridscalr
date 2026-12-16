@@ -17,13 +17,14 @@ import {
 } from "../features/displayLevels";
 import { ProbePathSwitch } from "../features/tileProbe";
 import {
+  cropRectForView,
   TileCacheController,
   type TileCacheStats,
   type TileRect,
   type TileRenderSource,
 } from "../features/tileCache";
 import type { PageSize } from "../model/types";
-import { cropRectForView, type PdfRenderer, type RenderResult } from "../pdf/pdfRenderer";
+import type { PdfRenderer, RenderResult } from "../pdf/pdfRenderer";
 import { isCancellation } from "./geometry";
 import { cadenceWaitMs, firstTileTooSlow } from "./rasterCadence";
 import {
