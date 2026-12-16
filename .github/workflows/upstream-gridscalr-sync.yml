@@ -1,0 +1,66 @@
+name: Upstream GridScalr sync
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: upstream-gridscalr-sync
+  cancel-in-progress: false
+
+jobs:
+  prepare-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out our integration branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: integration/zoom-preserving-rebase-2026-12-16
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Merge upstream into an isolated review branch
+        id: sync
+        shell: bash
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/MajorJohnDoe/gridscalr.git
+          git fetch upstream main
+          git fetch origin integration/zoom-preserving-rebase-2026-12-16
+          git checkout -B automation/upstream-gridscalr-sync origin/integration/zoom-preserving-rebase-2026-12-16
+          if git merge --no-edit upstream/main; then
+            echo "merged=true" >> "$GITHUB_OUTPUT"
+          else
+            git merge --abort || true
+            echo "::error::Upstream changes conflict with our integration. No branch was pushed; resolve the conflict deliberately."
+            exit 1
+          fi
+          if git diff --quiet origin/integration/zoom-preserving-rebase-2026-12-16...HEAD; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push isolated upstream-sync branch
+        if: steps.sync.outputs.changed == 'true'
+        run: git push --force-with-lease origin automation/upstream-gridscalr-sync
+
+      - name: Open or update draft review pull request
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          existing="$(gh pr list --state open --head automation/upstream-gridscalr-sync --base integration/zoom-preserving-rebase-2026-12-16 --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh pr edit "$existing" --title "Review upstream GridScalr updates" --body "Automated upstream sync proposal. This draft must pass our zoom, canvas, import and takeoff regression checks before it is merged into the integration branch."
+          else
+            gh pr create --draft --base integration/zoom-preserving-rebase-2026-12-16 --head automation/upstream-gridscalr-sync --title "Review upstream GridScalr updates" --body "Automated upstream sync proposal. This draft must pass our zoom, canvas, import and takeoff regression checks before it is merged into the integration branch."
+          fi
