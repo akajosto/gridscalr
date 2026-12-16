@@ -37,7 +37,7 @@ export interface DrawingArchiveLimits {
 export const DEFAULT_DRAWING_ARCHIVE_LIMITS: Readonly<DrawingArchiveLimits> = {
   maxArchiveBytes: 512 * 1024 * 1024,
   maxEntryBytes: 512 * 1024 * 1024,
-  maxTotalUncompressedBytes: 2 * 1024 * 1024 * 1024,
+  maxTotalUncompressedBytes: 1024 * 1024 * 1024,
   maxEntries: 2_000,
 };
 
