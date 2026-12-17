@@ -29,8 +29,8 @@ describe("drawing archive planning", () => {
     ).toEqual([
       ["Architectural/Level 01.PDF", "Level 01.PDF", "pdf", "ready"],
       ["Structural/Level 01.tif", "Level 01.tif", "tiff", "ready"],
-      ["Scans/site plan.PNG", "site plan.PNG", "png", "adapter-required"],
-      ["Scans/site plan.jpeg", "site plan.jpeg", "jpeg", "adapter-required"],
+      ["Scans/site plan.PNG", "site plan.PNG", "png", "ready"],
+      ["Scans/site plan.jpeg", "site plan.jpeg", "jpeg", "ready"],
       ["CAD/site plan.dxf", "site plan.dxf", "dxf", "adapter-required"],
     ]);
     expect(plan.skipped).toEqual([
