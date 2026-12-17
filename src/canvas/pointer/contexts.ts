@@ -15,6 +15,7 @@ export function creationContext(
     snapPoint: (point, excludeItemId) => host.snapPoint(point, excludeItemId),
     snapPolylinePoint: (point) => host.snapPolylinePoint(point),
     constrainPolyline: (last, point, free) => host.constrainPolyline(last, point, free),
+    constrainAxis: (last, point) => host.constrainAxis(last, point),
     clearSnap: () => host.clearSnap(),
     viewZoom: () => host.viewZoom(),
     drawInteraction: () => host.drawInteraction(),
