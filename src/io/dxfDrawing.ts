@@ -4,6 +4,8 @@ export const MAX_DXF_DRAWING_BYTES = 100 * 1024 * 1024;
 export const MAX_DXF_ENTITIES = 100_000;
 const MAX_PAGE_POINTS = 14_000;
 const PAGE_MARGIN = 18;
+const MAX_COORDINATE = 1_000_000_000_000;
+const FULL_TURN = Math.PI * 2;
 
 interface DxfPair {
   code: number;
@@ -111,7 +113,12 @@ function point(entity: DxfEntity, xCode: number, yCode: number): Point | null {
   const y = first(entity, yCode);
   if (x === undefined || y === undefined) return null;
   const result = { x: Number(x), y: Number(y) };
-  return Number.isFinite(result.x) && Number.isFinite(result.y) ? result : null;
+  return Number.isFinite(result.x) &&
+    Number.isFinite(result.y) &&
+    Math.abs(result.x) <= MAX_COORDINATE &&
+    Math.abs(result.y) <= MAX_COORDINATE
+    ? result
+    : null;
 }
 
 function repeatedPoints(entity: DxfEntity, xCode: number, yCode: number): Point[] {
@@ -123,19 +130,26 @@ function repeatedPoints(entity: DxfEntity, xCode: number, yCode: number): Point[
       x = Number.isFinite(value) ? value : undefined;
     } else if (pair.code === yCode && x !== undefined) {
       const y = Number(pair.value);
-      if (Number.isFinite(y)) points.push({ x, y });
+      if (Number.isFinite(y) && Math.abs(x) <= MAX_COORDINATE && Math.abs(y) <= MAX_COORDINATE) {
+        points.push({ x, y });
+      }
       x = undefined;
     }
   }
   return points;
 }
 
+function normalizeAngle(value: number): number {
+  return ((value % FULL_TURN) + FULL_TURN) % FULL_TURN;
+}
+
 function sampleArc(center: Point, radius: number, start: number, end: number): Point[] {
-  let finish = end;
-  while (finish <= start) finish += Math.PI * 2;
-  const segments = Math.max(16, Math.ceil(((finish - start) / (Math.PI * 2)) * 64));
+  const first = normalizeAngle(start);
+  let finish = normalizeAngle(end);
+  if (finish <= first) finish += FULL_TURN;
+  const segments = Math.max(16, Math.ceil(((finish - first) / FULL_TURN) * 64));
   return Array.from({ length: segments + 1 }, (_, index) => {
-    const angle = start + ((finish - start) * index) / segments;
+    const angle = first + ((finish - first) * index) / segments;
     return {
       x: center.x + Math.cos(angle) * radius,
       y: center.y + Math.sin(angle) * radius,
@@ -148,10 +162,18 @@ function ellipsePoints(entity: DxfEntity): Point[] {
   const majorX = numeric(entity, 11);
   const majorY = numeric(entity, 21);
   const ratio = numeric(entity, 40, 1);
-  if (!center || ratio <= 0) return [];
-  const start = numeric(entity, 41, 0);
-  let end = numeric(entity, 42, Math.PI * 2);
-  while (end <= start) end += Math.PI * 2;
+  if (
+    !center ||
+    ratio <= 0 ||
+    ratio > 1_000_000 ||
+    Math.abs(majorX) > MAX_COORDINATE ||
+    Math.abs(majorY) > MAX_COORDINATE
+  ) {
+    return [];
+  }
+  const start = normalizeAngle(numeric(entity, 41, 0));
+  let end = normalizeAngle(numeric(entity, 42, FULL_TURN));
+  if (end <= start) end += FULL_TURN;
   const count = 64;
   return Array.from({ length: count + 1 }, (_, index) => {
     const angle = start + ((end - start) * index) / count;
@@ -210,7 +232,7 @@ function toCommands(entities: readonly DxfEntity[]): {
       case "CIRCLE": {
         const center = point(entity, 10, 20);
         const radius = numeric(entity, 40);
-        if (center && radius > 0) {
+        if (center && radius > 0 && radius <= MAX_COORDINATE) {
           points = sampleArc(center, radius, 0, Math.PI * 2);
           closed = true;
         }
@@ -219,7 +241,7 @@ function toCommands(entities: readonly DxfEntity[]): {
       case "ARC": {
         const center = point(entity, 10, 20);
         const radius = numeric(entity, 40);
-        if (center && radius > 0) {
+        if (center && radius > 0 && radius <= MAX_COORDINATE) {
           points = sampleArc(
             center,
             radius,
