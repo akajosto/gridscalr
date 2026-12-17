@@ -39,19 +39,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add \\
-            src/app/App.ts \\
-            src/app/drawingArchiveFlows.ts \\
-            src/canvas/pointer/itemFactory.ts \\
-            src/features/drawingArchive/model.ts \\
-            src/io/platform.ts \\
-            src/io/projectFile/items.ts \\
-            src/io/projectFile/parse.ts \\
-            src/model/calibration.ts \\
-            src/ui/drawingArchiveDialog.ts \\
-            tests/calibration.test.ts \\
-            tests/drawingArchive.test.ts \\
-            tests/wheel.test.ts
+          git add src/app/App.ts src/app/drawingArchiveFlows.ts src/canvas/pointer/itemFactory.ts src/features/drawingArchive/model.ts src/io/platform.ts src/io/projectFile/items.ts src/io/projectFile/parse.ts src/model/calibration.ts src/ui/drawingArchiveDialog.ts tests/calibration.test.ts tests/drawingArchive.test.ts tests/wheel.test.ts
           if ! git diff --cached --quiet; then
             git commit -m "Format integration feature sources"
             git push origin HEAD:integration/zoom-preserving-rebase-2026-12-16
