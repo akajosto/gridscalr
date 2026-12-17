@@ -221,6 +221,7 @@ export function drawDraft(ctx: CanvasRenderingContext2D, scene: DraftScene): voi
       points.forEach((p, index) => (index === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
       if (
         (draft.kind === "area" ||
+          draft.kind === "area-contour" ||
           draft.kind === "volume" ||
           draft.kind === "cloud" ||
           draft.kind === "highlight-polygon") &&
