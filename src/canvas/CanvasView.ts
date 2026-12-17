@@ -34,7 +34,7 @@ import { CanvasRasterController, backdropFor, drawLevelBitmap } from "./raster";
 import { CropController } from "./crop";
 import { PointerController } from "./pointer/PointerController";
 import { createItemInStore, type ItemOptions } from "./pointer/itemFactory";
-import { detectMagicFill } from "../features/magicFill";
+import { detectPageMagicFill } from "../features/magicFillController";
 import { DraftLifecycle } from "./pointer/draft";
 import { capturePointer, localFromClient } from "./pointer/primitives";
 import type { PointerHost } from "./pointer/PointerHost";
@@ -1092,66 +1092,39 @@ export class CanvasView {
     return createItemInStore(kind, points, options, this.viewPageId ?? "");
   }
 
-  public async magicFill(page: Point): Promise<void> {
+  public magicFill(page: Point): void {
     if (this.magicFillPending) return;
-    const renderer = this.hooks.getRenderer();
-    if (!renderer) {
-      toast(t("magicFill.failed"), "warning");
-      return;
-    }
     this.magicFillPending = true;
-    try {
-      const size = await renderer.getPageSize(this.viewPage);
-      const requestedScale = Math.min(
-        1,
-        4096 / Math.max(size.width, size.height),
-        Math.sqrt(8_000_000 / (size.width * size.height)),
-      );
-      const raster = await renderer.renderPageLevel(this.viewPage, requestedScale);
-      const rasterContext = raster.canvas.getContext("2d", { willReadFrequently: true });
-      if (!rasterContext) throw new Error("Raster context unavailable");
-      const pixels = rasterContext.getImageData(
-        0,
-        0,
-        raster.canvas.width,
-        raster.canvas.height,
-      );
-      const outcome = detectMagicFill(
-        pixels.data,
-        raster.canvas.width,
-        raster.canvas.height,
-        { x: page.x * raster.scale, y: page.y * raster.scale },
-        raster.scale,
-        { threshold: 205, gapTolerance: 1 },
-      );
-      if (!outcome.ok) {
-        const message =
-          outcome.reason === "open-boundary"
-            ? t("magicFill.openBoundary")
-            : outcome.reason === "seed-on-boundary"
-              ? t("magicFill.seedBoundary")
-              : t("magicFill.failed");
-        toast(message, "warning");
-        return;
-      }
-      const outer = outcome.result.contours.find((contour) => contour.role === "add");
-      if (!outer) {
-        toast(t("magicFill.failed"), "warning");
-        return;
-      }
-      this.drafts.setDraft({
-        kind: "magic-fill",
-        contours: outcome.result.contours,
-        points: outer.points,
-        cursor: outer.points[0],
+    void detectPageMagicFill(this.hooks.getRenderer(), this.viewPage, page)
+      .then((outcome) => {
+        if (!outcome.ok) {
+          const message =
+            outcome.reason === "open-boundary"
+              ? t("magicFill.openBoundary")
+              : outcome.reason === "seed-on-boundary"
+                ? t("magicFill.seedBoundary")
+                : t("magicFill.failed");
+          toast(message, "warning");
+          return;
+        }
+        const outer = outcome.result.contours.find((contour) => contour.role === "add");
+        if (!outer) {
+          toast(t("magicFill.failed"), "warning");
+          return;
+        }
+        this.drafts.setDraft({
+          kind: "magic-fill",
+          contours: outcome.result.contours,
+          points: outer.points,
+          cursor: outer.points[0],
+        });
+        toast(t("magicFill.previewHint"), "info");
+        this.drawInteraction();
+      })
+      .catch(() => toast(t("magicFill.failed"), "warning"))
+      .finally(() => {
+        this.magicFillPending = false;
       });
-      toast(t("magicFill.previewHint"), "info");
-      this.drawInteraction();
-    } catch {
-      toast(t("magicFill.failed"), "warning");
-    } finally {
-      this.magicFillPending = false;
-    }
   }
 
   public finishDraft(): void {
