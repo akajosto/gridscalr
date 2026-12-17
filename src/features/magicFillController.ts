@@ -1,7 +1,7 @@
 import type { Point } from "../model/types";
 import type { MagicFillOptions, MagicFillResult } from "./magicFill";
 import type { PdfRenderer } from "../pdf/pdfRenderer";
-import { detectMagicFill, type MagicFillOutcome } from "./magicFill";
+import type { MagicFillOutcome } from "./magicFill";
 
 function detectMagicFillInWorker(
   rgba: Uint8ClampedArray,
@@ -25,7 +25,7 @@ function detectMagicFillInWorker(
     };
     worker.postMessage(
       { rgba, width, height, seed, pageScale, options },
-      [rgba.buffer],
+      [rgba.buffer as ArrayBuffer],
     );
   });
 }
