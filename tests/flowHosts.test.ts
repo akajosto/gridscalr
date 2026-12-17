@@ -43,6 +43,7 @@ function fakePorts() {
   };
   const sourceStorage = {
     recommendImport: vi.fn(async () => true),
+    prepareImportCopy: vi.fn(async () => null),
     applyImportChoice: vi.fn(async () => undefined),
     relink: vi.fn(async () => undefined),
     copyIntoProject: vi.fn(async () => true),
