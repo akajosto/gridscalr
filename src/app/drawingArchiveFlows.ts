@@ -1,4 +1,5 @@
 import { planDrawingArchive } from "../features/drawingArchive";
+import type { SourceStorageController } from "../features/sourceStorage";
 import {
   cleanupDrawingArchive,
   extractDrawingArchive,
@@ -7,15 +8,13 @@ import {
   readFileBytes,
   writeBinaryFile,
 } from "../io/platform";
-import { rasterDrawingToPdf } from "../io/rasterDrawing";
 import { dxfDrawingToPdf } from "../io/dxfDrawing";
+import { rasterDrawingToPdf } from "../io/rasterDrawing";
 import { store } from "../state/store";
+import { drawingArchiveDialog } from "../ui/drawingArchiveDialog";
 import { messageDialog } from "../ui/dialogs";
 import { toast } from "../ui/toast";
-import { drawingArchiveDialog } from "../ui/drawingArchiveDialog";
-import type { SourceStorageController } from "../features/sourceStorage";
 import { importDroppedDrawing, type DroppedDrawingHost } from "./droppedDrawingFlows";
-
 
 /** Forces staged ZIP sources into managed project storage before cleanup. */
 export function managedDrawingArchiveHost(
@@ -34,9 +33,9 @@ export function managedDrawingArchiveHost(
 }
 
 /**
- * Imports the PDF/TIFF portion of a reviewed drawing ZIP in archive order.
- * Each source still passes through the established page-selection, preflight,
- * managed-copy and renderer-registration flow.
+ * Imports reviewed ZIP sheets in their chosen order. Raster and ASCII DXF
+ * drawings are converted to vector/raster-backed PDFs before using the same
+ * page-selection, preflight, managed-copy and renderer-registration flow.
  */
 export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promise<void> {
   if (!store.project || store.readOnly) return;
@@ -53,11 +52,8 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
         compressedSizeBytes: entry.compressedSizeBytes,
       })),
     );
-    const selection = await drawingArchiveDialog(
-      picked.name,
-      plan.entries,
-      inspected.skipped.length + plan.skipped.length + adapterRequired.length,
-    );
+    const skippedCount = inspected.skipped.length + plan.skipped.length;
+    const selection = await drawingArchiveDialog(picked.name, plan.entries, skippedCount);
     if (!selection) {
       if (!plan.entries.some((entry) => entry.status === "ready")) {
         await messageDialog(
@@ -69,6 +65,7 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
       return;
     }
 
+    const archiveHost = managedDrawingArchiveHost(host, sourceStorageFromHost(host));
     const extracted = await extractDrawingArchive(
       picked.path,
       selection.entries.map((entry) => entry.archivePath),
@@ -77,27 +74,49 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
     const extractedByName = new Map(extracted.entries.map((entry) => [entry.archivePath, entry]));
     let imported = 0;
     const dxfWarnings: string[] = [];
+
     for (const entry of selection.entries) {
       const source = extractedByName.get(entry.archivePath);
       if (!source) {
         throw new Error(`The extracted archive is missing “${entry.archivePath}”.`);
       }
+      let sourcePath = source.path;
+      let importName = entry.archivePath.replace(/\\//g, " — ");
+
+      if (entry.format === "png" || entry.format === "jpeg") {
+        const rasterBytes = await readFileBytes(source.path);
+        const pdfBytes = await rasterDrawingToPdf(rasterBytes, entry.format);
+        sourcePath = `${source.path}.gridscalr.pdf`;
+        await writeBinaryFile(sourcePath, pdfBytes);
+        importName = `${importName} (converted).pdf`;
+      } else if (entry.format === "dxf") {
+        const dxfBytes = await readFileBytes(source.path);
+        const conversion = await dxfDrawingToPdf(dxfBytes);
+        sourcePath = `${source.path}.gridscalr.pdf`;
+        await writeBinaryFile(sourcePath, conversion.bytes);
+        importName = `${importName} (converted).pdf`;
+        if (conversion.skippedEntityTypes.length) {
+          dxfWarnings.push(`${entry.fileName}: ${conversion.skippedEntityTypes.join(", ")}`);
+        }
+      }
+
       const before = store.project?.pages.length ?? 0;
       await importDroppedDrawing(
-        host,
-        { name: entry.archivePath.replace(/\//g, " — "), path: source.path },
+        archiveHost,
+        { name: importName, path: sourcePath },
         before,
       );
-      const after = store.project?.pages.length ?? before;
-      if (after > before) imported += 1;
+      if ((store.project?.pages.length ?? before) > before) imported += 1;
     }
 
-    if (adapterRequired.length || plan.skipped.length || inspected.skipped.length) {
-      const skippedCount = adapterRequired.length + plan.skipped.length + inspected.skipped.length;
-      toast(
-        `Imported ${imported} PDF/TIFF drawing file(s). ${skippedCount} other archive entry/entries were skipped because their format is not yet supported for drawing import.`,
-        "warning",
-      );
+    if (skippedCount || dxfWarnings.length) {
+      const details = [
+        skippedCount ? `${skippedCount} non-drawing archive entry/entries skipped` : "",
+        dxfWarnings.length ? `DXF entities not rendered: ${dxfWarnings.join("; ")}` : "",
+      ]
+        .filter(Boolean)
+        .join(". ");
+      toast(`Imported ${imported} drawing file(s). ${details}`, "warning");
     } else if (imported) {
       toast(`Imported ${imported} drawing file(s) from ${picked.name}.`, "success");
     }
