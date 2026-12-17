@@ -17,18 +17,36 @@ function cross(a: Point, b: Point, c: Point): number {
   return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 }
 
+function segmentsProperlyIntersect(a: Point, b: Point, c: Point, d: Point): boolean {
+  const abC = cross(a, b, c);
+  const abD = cross(a, b, d);
+  const cdA = cross(c, d, a);
+  const cdB = cross(c, d, b);
+  return abC * abD < -1e-9 && cdA * cdB < -1e-9;
+}
+
 function contoursProperlyIntersect(first: Point[], second: Point[]): boolean {
   for (let i = 0; i < first.length; i += 1) {
     const a = first[i];
     const b = first[(i + 1) % first.length];
     for (let j = 0; j < second.length; j += 1) {
-      const c = second[j];
-      const d = second[(j + 1) % second.length];
-      const abC = cross(a, b, c);
-      const abD = cross(a, b, d);
-      const cdA = cross(c, d, a);
-      const cdB = cross(c, d, b);
-      if (abC * abD < -1e-9 && cdA * cdB < -1e-9) return true;
+      if (segmentsProperlyIntersect(a, b, second[j], second[(j + 1) % second.length])) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function contourSelfIntersects(points: Point[]): boolean {
+  for (let i = 0; i < points.length; i += 1) {
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    for (let j = i + 1; j < points.length; j += 1) {
+      if (j === i + 1 || (i === 0 && j === points.length - 1)) continue;
+      if (segmentsProperlyIntersect(a, b, points[j], points[(j + 1) % points.length])) {
+        return true;
+      }
     }
   }
   return false;
@@ -77,7 +95,7 @@ export function addAreaContour(
     (item.areaContours?.length ?? 0) >= 32
   )
     return false;
-  if (polygonArea(points) <= 1e-7) return false;
+  if (polygonArea(points) <= 1e-7 || contourSelfIntersects(points)) return false;
   const existing = areaContoursOf(item);
   if (existing.some((contour) => contoursProperlyIntersect(contour.points, points))) return false;
   if (role === "hole") {
