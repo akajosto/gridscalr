@@ -5,7 +5,7 @@ workstreams, the release quality gate and the backlog. It is not a schedule.
 Detailed planning documents live in `docs/plan/`; the historical
 implementation plans are in [`docs/plan/archive/`](plan/archive/README.md).
 
-Current version: **1.1.0 (prepared; pending the release run)** · Latest published: **1.0.0** · Project-file schema: **29 (additive on the frozen schema 28 format)**
+Current version: **1.1.0 (prepared; pending the release run)** · Latest published: **1.0.0** · Project-file schema: **30 (multiple named page scales on schema 29)**
 
 `1.1.0` is prepared and pending the release run: the tag, the GitHub Release, the Store submission and the landing-site update follow after this preparation merges, and `1.0.0` remains the latest published release until then. The maintainer's manual Windows pass items remain pending and are not claimed. It remains a
 quality gate, not a target date. Work is organised by foundation slices so the
@@ -105,19 +105,17 @@ continues the foundation in the 0.29.0 development line. See
 [`plan/0.28.md`](plan/0.28.md), [`plan/0.28-handover.md`](plan/0.28-handover.md)
 and epic [#261](https://github.com/MajorJohnDoe/gridscalr/issues/261).
 
-<!-- schema-freeze: 29 -->
+<!-- schema-freeze: 30 -->
 
-**Schema status:** Schema 29 is the current project-file format. Schema 28
-was the frozen 1.0 format and carries Drift Slice 1; schema 29 adds stored
-takeoff templates and a per-item takeoff-exclusion flag on top of it. The
-migration ladder, the compatibility promise and the committed `schema 1–29`
-corpus ends at 29: a 1.0 project always loads in every later 1.x, and every
-later bump needs a deterministic migration from the previous schema, its own
-committed fixture, round-trip and determinism tests, and the updated status
-lines, not a routine bump. `1.0.0` shipped on schema 28; a schema 28 project
-opens in this build with no behaviour change (empty templates, every item
-counted), and an older build refuses a schema 29 file instead of dropping
-the new data.
+**Schema status:** Schema 30 is the current project-file format. Schema 28
+was the frozen 1.0 format; schema 29 added takeoff templates and per-item
+takeoff exclusion; schema 30 adds named page calibrations, active-scale
+selection, optional local scale regions and measurement calibration IDs. The
+committed `schema 1–30` corpus is cumulative: every later bump needs a
+deterministic migration from the previous schema, its own fixture, round-trip
+and determinism tests, and updated status lines. A schema 28 project opens
+with its previous behaviour, and an older build refuses a schema 30 file
+instead of dropping the additional calibration data.
 
 **Drift Slice 1 — data foundation** is complete on schema 28. It adds typed
 custom fields and field sets ([#275](https://github.com/MajorJohnDoe/gridscalr/issues/275)),
