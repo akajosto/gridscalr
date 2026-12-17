@@ -16,6 +16,7 @@ import { defaultRailRows, RAIL_ROW_SPACING } from "../../model/rail";
 import { DEFAULT_MEASUREMENT_STROKE_WIDTH } from "../../model/style";
 import { stampStatusColor } from "../../model/stamps";
 import type {
+  AreaContour,
   AreaShape,
   InspectionStatus,
   ItemKind,
@@ -36,6 +37,7 @@ import { toast } from "../../ui/toast";
 export interface ItemOptions {
   text?: string;
   areaShape?: AreaShape;
+  areaContours?: AreaContour[];
   highlightShape?: "stroke" | "rectangle" | "polygon";
   symbolId?: string;
   status?: InspectionStatus;
@@ -170,6 +172,7 @@ export function createItemInStore(
       areaMode: kind === "area" ? store.ui.measureAreaMode : undefined,
       areaShape:
         kind === "area" || kind === "volume" ? (options.areaShape ?? "polygon") : undefined,
+      areaContours: kind === "area" ? options.areaContours : undefined,
       countType: kind === "count" ? store.ui.measureCountType : undefined,
       countQuantity:
         kind === "count" && store.ui.measureCountQuantity > 1
