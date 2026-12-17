@@ -331,6 +331,7 @@ export class DraftLifecycle {
   removeLastPoint(): boolean {
     if (
       !this.current ||
+      this.current.kind === "magic-fill" ||
       this.current.kind === "line" ||
       this.current.kind === "arrow" ||
       this.current.kind === "rect" ||
