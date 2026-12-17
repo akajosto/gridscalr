@@ -8,8 +8,8 @@ import {
   readFileBytes,
   writeBinaryFile,
 } from "../io/platform";
-import { dxfDrawingToPdf } from "../io/dxfDrawing";
-import { rasterDrawingToPdf } from "../io/rasterDrawing";
+import { dxfDrawingToPdf, MAX_DXF_DRAWING_BYTES } from "../io/dxfDrawing";
+import { rasterDrawingToPdf, MAX_RASTER_DRAWING_BYTES } from "../io/rasterDrawing";
 import { store } from "../state/store";
 import { drawingArchiveDialog } from "../ui/drawingArchiveDialog";
 import { messageDialog } from "../ui/dialogs";
@@ -86,11 +86,17 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
       const importName = entry.fileName;
 
       if (entry.format === "png" || entry.format === "jpeg") {
+        if (entry.sizeBytes > MAX_RASTER_DRAWING_BYTES) {
+          throw new Error(`“${entry.fileName}” exceeds the ${MAX_RASTER_DRAWING_BYTES / (1024 * 1024)} MiB raster import limit.`);
+        }
         const rasterBytes = await readFileBytes(source.path);
         const pdfBytes = await rasterDrawingToPdf(rasterBytes, entry.format);
         sourcePath = `${source.path}.gridscalr.pdf`;
         await writeBinaryFile(sourcePath, pdfBytes);
       } else if (entry.format === "dxf") {
+        if (entry.sizeBytes > MAX_DXF_DRAWING_BYTES) {
+          throw new Error(`“${entry.fileName}” exceeds the ${MAX_DXF_DRAWING_BYTES / (1024 * 1024)} MiB DXF import limit.`);
+        }
         const dxfBytes = await readFileBytes(source.path);
         const conversion = await dxfDrawingToPdf(dxfBytes);
         sourcePath = `${source.path}.gridscalr.pdf`;
