@@ -17,6 +17,7 @@ import { normalizeLayers } from "./layers";
 import { normalizeSchedules } from "./schedules";
 import { migrateToSchema28 } from "./schema28";
 import { migrateToSchema29 } from "./schema29";
+import { migrateToSchema30 } from "./schema30";
 import { normalizeTakeoffTemplates } from "./takeoffTemplates";
 import { normalizeCustomSummaryCards } from "./customSummaryCards";
 import { normalizeSpaces } from "./spaces";
@@ -149,6 +150,10 @@ export function parseProjectWithReport(text: string): {
   // Schema 28 → 29: an empty template list and every item counted. Templates
   // or exclusion flags in pre-29 data are counted and ignored below.
   const schema29 = migrateToSchema29(raw as Record<string, unknown>, raw.schemaVersion);
+  // Schema 29 → 30 adds named page calibrations and measurement calibration IDs.
+  // These fields are ignored in older files so a pre-30 project cannot silently
+  // acquire semantics its schema version does not promise.
+  const schema30 = migrateToSchema30(raw as Record<string, unknown>, raw.schemaVersion);
   const legacy = raw.document;
   const rawDocuments: unknown[] = Array.isArray(raw.documents)
     ? raw.documents
@@ -223,6 +228,9 @@ export function parseProjectWithReport(text: string): {
   load.drop("droppedTakeoffTemplate", schema29.droppedTakeoffTemplates);
   load.drop("droppedItemTakeoffExclusion", schema29.droppedItemTakeoffExclusions);
   load.drop("droppedCustomSummaryCard", schema29.droppedCustomSummaryCards);
+  load.drop("droppedPageCalibration", schema30.droppedPageCalibrations);
+  load.drop("droppedActivePageCalibration", schema30.droppedActivePageCalibrations);
+  load.drop("droppedItemCalibrationId", schema30.droppedItemCalibrationIds);
   const takeoffTemplates = normalizeTakeoffTemplates(raw.takeoffTemplates, reportDrop);
   const customSummaryCards = normalizeCustomSummaryCards(raw.customSummaryCards, reportDrop);
   const rawDefaultCategory = (
