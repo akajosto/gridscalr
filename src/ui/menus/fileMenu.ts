@@ -52,6 +52,9 @@ function fileMenuItems(actions: PanelActions): MenuItem[] {
         action(t("menu.file.importProjectPages"), actions.importProjectPages, {
           disabled: !hasProject || viewOnly,
         }),
+        action("Import drawing ZIP archive…", actions.importDrawingArchive, {
+          disabled: !hasProject || viewOnly || !isTauri,
+        }),
         action(t("menu.file.importImage"), actions.insertImage, {
           disabled: !hasProject || viewOnly,
         }),
