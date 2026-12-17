@@ -42,7 +42,7 @@ export function scaleSection(): HTMLElement {
     });
   }
   const picker = el("select", "settings-scale-picker");
-  picker.setAttribute("aria-label", "Active page scale");
+  picker.setAttribute("aria-label", t("settings.activePageScale"));
   for (const entry of calibrations) {
     const choice = document.createElement("option");
     const ratio = scaleRatio({
