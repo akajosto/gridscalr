@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_DRAWING_ARCHIVE_ENTRIES,
+  MAX_DRAWING_SOURCE_BYTES,
+  MAX_DRAWING_ARCHIVE_TOTAL_BYTES,
   planDrawingArchive,
   validateDrawingArchivePath,
   type DrawingArchiveEntry,
@@ -93,17 +95,18 @@ describe("drawing archive planning", () => {
 
   it("rejects invalid, empty, oversized and excessive archives", () => {
     expect(() => planDrawingArchive([entry("Plan.pdf", 0)])).toThrow(/invalid size metadata/i);
-    expect(() => planDrawingArchive([entry("Plan.pdf", MAX_SOURCE_BYTES + 1)])).toThrow(
+    expect(() => planDrawingArchive([entry("Plan.pdf", MAX_DRAWING_SOURCE_BYTES + 1)])).toThrow(
       /per-drawing size limit/i,
     );
     expect(() =>
       planDrawingArchive([
-        entry("A.pdf", MAX_SOURCE_BYTES),
-        entry("B.pdf", MAX_SOURCE_BYTES),
+        entry("A.pdf", MAX_DRAWING_SOURCE_BYTES),
+        entry("B.pdf", MAX_DRAWING_SOURCE_BYTES),
         entry("C.pdf", 1),
       ]),
     ).toThrow(/total uncompressed size limit/i);
-    expect(MAX_PACKAGE_TOTAL_BYTES).toBe(2 * 1024 * 1024 * 1024);
+    expect(MAX_DRAWING_SOURCE_BYTES).toBe(MAX_SOURCE_BYTES);
+    expect(MAX_DRAWING_ARCHIVE_TOTAL_BYTES).toBe(MAX_PACKAGE_TOTAL_BYTES);
     expect(() =>
       planDrawingArchive(
         Array.from({ length: MAX_DRAWING_ARCHIVE_ENTRIES + 1 }, (_, index) =>
