@@ -43,12 +43,20 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   CCITT G3/G4 and JPEG-in-TIFF passthrough plus greyscale and colour PackBits,
   LZW, Deflate and tiled scans, and **Replace source…** for a reissued scan with
   the same page mapping as a PDF. A colour scan's derived PDF is a rebuildable
-  cache beside the project (schema 27), so the project file stays small and a
+  cache beside the project (schema 30), so the project file stays small and a
   missing cache is rebuilt from the scan; one enforced budget warns before the
   256 MB project limit.
 - Open a project by double-clicking `.gridscalr` in Explorer or Finder in the
   installed builds, hand a drawing to an already running window, and keep the
   window size, position and maximised state between sessions.
+- Import mixed drawing ZIP archives from **File → Import drawing ZIP archive…**.
+  Review and reorder PDF, TIFF, PNG, JPEG and ASCII DXF sheets before import.
+  Raster and common 2D ASCII DXF drawings are converted to PDF; unsafe archive
+  paths, duplicate entries, encrypted files, symlinks and oversized archives
+  are rejected. Unsupported DXF entities are reported rather than guessed.
+- Keep multiple named calibrations on one page. Each new measurement retains
+  the calibration active when it was created, so changing the page's active
+  scale does not silently recalculate existing quantities.
 - Keep several sheets in one project. Every new drawing appends pages after the
   existing ones by default, and a PDF or TIF dropped on the Pages panel lands at
   the drop line through the same page picker and preflight as one undo step.
