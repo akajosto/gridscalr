@@ -195,6 +195,7 @@ pub fn drawing_archive_inspect(archive_path: String) -> Result<DrawingArchiveIns
 pub fn drawing_archive_extract(
     app: tauri::AppHandle,
     archive_path: String,
+    entry_paths: Vec<String>,
 ) -> Result<ExtractedDrawingArchive, String> {
     let source = Path::new(&archive_path);
     let inspection = inspect_path(source)?;
@@ -207,16 +208,25 @@ pub fn drawing_archive_extract(
     let root = base.join(&extraction_id);
     fs::create_dir(&root).map_err(|error| error.to_string())?;
 
+    let requested: HashSet<String> = entry_paths.into_iter().collect();
+    if requested.is_empty() || requested.len() > inspection.entries.len() {
+        let _ = fs::remove_dir_all(&root);
+        return Err(invalid("Choose one or more inspected drawing entries to extract."));
+    }
+    let inspected_names: HashSet<String> = inspection.entries.iter().map(|entry| entry.archive_path.clone()).collect();
+    if requested.iter().any(|name| !inspected_names.contains(name)) {
+        let _ = fs::remove_dir_all(&root);
+        return Err(invalid("The extraction request contains an entry that was not inspected."));
+    }
     let result = (|| -> Result<Vec<ExtractedDrawingEntry>, String> {
         let file = File::open(source).map_err(|error| error.to_string())?;
         let mut archive = ZipArchive::new(BufReader::new(file)).map_err(|error| error.to_string())?;
-        let supported: HashSet<String> = inspection.entries.iter().map(|entry| entry.archive_path.clone()).collect();
         let mut extracted = Vec::new();
         for index in 0..archive.len() {
             let mut entry = archive.by_index(index).map_err(|error| error.to_string())?;
             if entry.is_dir() { continue; }
             let name = entry.name().to_string();
-            if !supported.contains(&name) { continue; }
+            if !requested.contains(&name) { continue; }
             validate_archive_name(&name, false)?;
             let destination = root.join(&name);
             let parent = destination.parent().ok_or_else(|| invalid("Invalid extraction path."))?;
@@ -240,7 +250,7 @@ pub fn drawing_archive_extract(
                 path: destination.to_string_lossy().to_string(),
             });
         }
-        if extracted.len() != inspection.entries.len() {
+        if extracted.len() != requested.len() {
             return Err(invalid("Not all inspected drawing files were extracted."));
         }
         Ok(extracted)
