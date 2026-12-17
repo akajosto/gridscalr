@@ -69,7 +69,12 @@ export function itemMetrics(item: MarkupItem, project: Project): ItemMetrics | n
     const smart = project.settings.smartLengthUnits;
     return {
       primary: formatArea(area, scale, project.settings.areaUnit),
-      secondary: `${deduction}${t("measure.perimeter")}${formatLengthCompact(perimeter, scale, project.settings.lengthUnit, smart)}`,
+      secondary: `${deduction}${t("measure.perimeter")}${formatLengthCompact(
+        perimeter,
+        scale,
+        project.settings.lengthUnit,
+        smart,
+      )}`,
       rawPoints: area,
       scale,
       unit: scale ? project.settings.areaUnit : "pt²",
