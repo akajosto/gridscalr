@@ -353,6 +353,7 @@ export class CanvasView {
       snapPoint: (point, excludeItemId) => this.snapPoint(point, excludeItemId),
       snapPolylinePoint: (point) => this.snapPolylinePoint(point),
       constrainPolyline: (last, point, free) => this.constrainPolyline(last, point, free),
+      constrainAxis: (last, point) => this.constrainAxis(last, point),
       clearSnap: () => {
         this.snap = null;
       },
@@ -877,6 +878,26 @@ export class CanvasView {
       if (anyAngle) {
         this.snap = anyAngle;
         return { ...anyAngle.point };
+      }
+    }
+    return orthoPoint(last, point);
+  }
+
+  /** Strict orthogonal constraint: off-axis snaps are deliberately ignored. */
+  private constrainAxis(last: Point, point: Point): Point {
+    this.snap = null;
+    const project = store.project;
+    if (project?.settings.snapToGeometry) {
+      const result = snapAlongAxis(
+        last,
+        point,
+        this.snapCandidates(),
+        project.settings.snapTolerancePx ?? 8,
+        this.viewZoom,
+      );
+      if (result) {
+        this.snap = result;
+        return { ...result.point };
       }
     }
     return orthoPoint(last, point);
