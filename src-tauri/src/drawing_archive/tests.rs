@@ -127,6 +127,22 @@ fn rejects_file_directory_prefix_collisions() {
 }
 
 #[test]
+fn rejects_symlink_entries() {
+    let path = temp_file("symlink.zip");
+    let file = File::create(&path).expect("create archive");
+    let mut zip = ZipWriter::new(file);
+    zip.start_file(
+        "Plans/link.pdf",
+        SimpleFileOptions::default().unix_permissions(0o120777),
+    )
+    .expect("start symlink entry");
+    zip.write_all(b"../outside.pdf").expect("write symlink target");
+    zip.finish().expect("finish archive");
+    assert!(inspect_path(&path).is_err());
+    let _ = fs::remove_file(path);
+}
+
+#[test]
 fn rejects_duplicate_case_insensitive_archive_paths() {
     let path = temp_file("duplicate.zip");
     write_archive(
