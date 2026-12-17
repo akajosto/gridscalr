@@ -21,6 +21,20 @@ function ink(rgba: Uint8ClampedArray, width: number, x: number, y: number): void
   rgba[offset + 3] = 255;
 }
 
+function grayInk(
+  rgba: Uint8ClampedArray,
+  width: number,
+  x: number,
+  y: number,
+  shade: number,
+): void {
+  const offset = (y * width + x) * 4;
+  rgba[offset] = shade;
+  rgba[offset + 1] = shade;
+  rgba[offset + 2] = shade;
+  rgba[offset + 3] = 255;
+}
+
 function rectangle(
   rgba: Uint8ClampedArray,
   width: number,
@@ -80,4 +94,24 @@ describe("magic fill raster boundary detection", () => {
     });
     expect(closed.ok).toBe(true);
   });
+  it("uses boundary sensitivity to classify lighter linework", () => {
+    const width = 24;
+    const height = 24;
+    const rgba = bitmap(width, height);
+    for (let x = 4; x <= 18; x += 1) {
+      grayInk(rgba, width, x, 4, 190);
+      grayInk(rgba, width, x, 18, 190);
+    }
+    for (let y = 4; y <= 18; y += 1) {
+      grayInk(rgba, width, 4, y, 190);
+      grayInk(rgba, width, 18, y, 190);
+    }
+    expect(
+      detectMagicFill(rgba, width, height, { x: 10, y: 10 }, 1, { threshold: 205 }).ok,
+    ).toBe(true);
+    expect(
+      detectMagicFill(rgba, width, height, { x: 10, y: 10 }, 1, { threshold: 180 }).ok,
+    ).toBe(false);
+  });
+
 });
