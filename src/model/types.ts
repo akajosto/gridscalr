@@ -50,7 +50,7 @@ export type {
   TakeoffTemplateSnapshot,
 } from "./driftTypes";
 
-/** Schema 30 adds named page calibrations and stable measurement calibration references. */
+/** Schema 31 adds compound area contours for holes and additional regions. */
 export const SCHEMA_VERSION = 31 as const;
 
 /**
