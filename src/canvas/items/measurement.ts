@@ -1,4 +1,4 @@
-import { areaItemOutlines, areaShapeOf } from "../../model/area";
+import { areaItemOutlines, areaOutline, areaShapeOf } from "../../model/area";
 import {
   angleArcPolyline,
   arcPolyline,
@@ -117,7 +117,10 @@ export function drawMeasurementItem(
     case "area":
     case "volume": {
       const shape = areaShapeOf(item);
-      const contours = areaItemOutlines(item);
+      const contours =
+        shape === "polygon"
+          ? areaItemOutlines(item)
+          : [{ id: "primary", role: "add" as const, points: areaOutline(item.points, shape) }];
       const outerSign = Math.sign(polygonSignedArea(contours[0]?.points ?? [])) || 1;
       const outlines = contours.map((contour) => {
         const points = [...contour.points];
