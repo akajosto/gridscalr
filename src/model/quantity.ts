@@ -1,6 +1,6 @@
 import { categoryForItem, normalizeRoom } from "./categories";
 import { pageBuilding, pageDisplayName, pageFloor, pageNumber } from "./pages";
-import { areaShapeOf, areaValue } from "./area";
+import { areaItemValue } from "./area";
 import { itemIsVisible } from "./layers";
 import { isCountedInTakeoff } from "./takeoff";
 import { buildLayerHierarchy } from "./layerHierarchy";
@@ -318,7 +318,7 @@ function forEachMeasuredItem(
           );
         } else if (type === "volume") {
           gross = volumeInUnit(
-            areaValue(item.points, "polygon"),
+            areaItemValue(item),
             scale.pointsPerMeter,
             areaUnit,
             item.depth ?? 1,
@@ -326,7 +326,7 @@ function forEachMeasuredItem(
           );
         } else {
           const area = areaInUnit(
-            areaValue(item.points, areaShapeOf(item)),
+            areaItemValue(item),
             scale.pointsPerMeter,
             areaUnit,
           );
