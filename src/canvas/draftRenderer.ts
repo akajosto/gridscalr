@@ -27,8 +27,8 @@ import { measureLabelText } from "../model/labelFont";
 import { previewLabelLayout, type LabelLayout } from "../model/labelLayout";
 import { measurementLayerColor } from "../model/layers";
 import { TEXT_FONT_STACK } from "../model/text";
+import type { AreaContourRole } from "../model/areaTypes";
 import type {
-  AreaContourRole,
   AreaShape,
   ArrowHeads,
   MarkupItem,
