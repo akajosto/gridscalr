@@ -363,8 +363,10 @@ export function updateDraftFromPointer(
     // Shift constrains the angle from the raw pointer, not from a segment
     // snap on an existing pipe. Otherwise the snap would force the old line
     // direction and the constrained endpoint could not move away from it.
-    let current = event.shiftKey ? page : context.snapPoint(page);
-    if (event.shiftKey) {
+    let current = event.shiftKey || event.altKey ? page : context.snapPoint(page);
+    if (event.altKey) {
+      current = context.constrainAxis(draft.start, page);
+    } else if (event.shiftKey) {
       context.clearSnap();
       const constrained = constrainAngle(draft.start, current);
       if (distance(constrained, current) > 1e-6) context.clearSnap();
