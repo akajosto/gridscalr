@@ -194,6 +194,15 @@ export interface ManualCalibration {
 
 export type Calibration = ReferenceCalibration | ManualCalibration;
 
+/** A named calibration on a page. Optional polygon bounds identify a local scale region. */
+export interface PageCalibration {
+  id: string;
+  name: string;
+  calibration: Calibration;
+  /** Optional closed polygon in PDF page coordinates; omitted means page-wide. */
+  region?: Point[];
+}
+
 /** One formatted range inside a text box. Missing fields fall back to the box style. */
 export interface TextRun {
   text: string;
@@ -235,6 +244,8 @@ export interface MarkupItem {
   excludedFromTakeoff?: boolean;
   /** Measurement scale captured when the item was created. */
   scale?: ScaleSnapshot | null;
+  /** Named page calibration selected when this measurement was created. */
+  calibrationId?: string;
   /** Measurements only. References a category in the project. */
   categoryId?: string;
   /** Measurements only. Trimmed free text, omitted when empty. */
@@ -384,7 +395,12 @@ export interface OcrPage {
 }
 
 export interface PageState {
+  /** Legacy active calibration, retained for older project files and callers. */
   calibration?: Calibration;
+  /** Named calibrations available on this page. */
+  calibrations?: PageCalibration[];
+  /** The calibration selected for new measurements. */
+  activeCalibrationId?: string;
   /** Only valid when the page has a calibration. */
   scaleLocked?: boolean;
   /** Optional user-facing page title, for example "Window count". */
