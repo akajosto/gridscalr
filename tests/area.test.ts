@@ -239,6 +239,28 @@ describe("quick area geometry", () => {
     expect(item.areaContours).toHaveLength(2);
     expect(areaItemValue(item)).toBe(9700);
   });
+  it("rejects self-intersecting additional contours", () => {
+    const item = areaItem({
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 100, y: 100 },
+        { x: 0, y: 100 },
+      ],
+    });
+    const project = { layers: [{ id: "layer", items: [item] }] } as unknown as Project;
+    expect(
+      addAreaContour(project, item.id, "add", [
+        { x: 20, y: 20 },
+        { x: 80, y: 80 },
+        { x: 20, y: 80 },
+        { x: 80, y: 20 },
+        { x: 50, y: 100 },
+      ]),
+    ).toBe(false);
+    expect(item.areaContours).toBeUndefined();
+  });
+
   it("rejects contours that cross the existing measured boundary", () => {
     const item = areaItem({
       points: [
