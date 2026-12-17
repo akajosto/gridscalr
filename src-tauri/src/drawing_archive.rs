@@ -159,7 +159,7 @@ fn inspect_path(path: &Path) -> Result<DrawingArchiveInspection, String> {
                     size_bytes: entry.size(),
                     compressed_size_bytes: entry.compressed_size(),
                     format: format.to_string(),
-                    supported: matches!(format, "pdf" | "tiff"),
+                    supported: matches!(format, "pdf" | "tiff" | "png" | "jpeg"),
                 });
             } else {
                 skipped.push(name);
