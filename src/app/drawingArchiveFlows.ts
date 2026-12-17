@@ -48,6 +48,17 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
       return;
     }
 
+    const archiveHost: DroppedDrawingHost = {
+      ...host,
+      // Extraction paths are temporary; every imported sheet must be copied
+      // into the project before the staging folder is removed.
+      recommendSourceStorage: async () => true,
+      prepareSourceStorage: async (sourcePath, name, sha256) => {
+        const copy = await host.prepareSourceStorage(sourcePath, name, sha256);
+        if (!copy) throw new Error(`Could not store “${name}” inside the project.`);
+        return copy;
+      },
+    };
     const extracted = await extractDrawingArchive(picked.path);
     extractionId = extracted.extractionId;
     const extractedByName = new Map(extracted.entries.map((entry) => [entry.archivePath, entry]));
@@ -59,8 +70,8 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
       }
       const before = store.project?.pages.length ?? 0;
       await importDroppedDrawing(
-        host,
-        { name: entry.fileName, path: source.path },
+        archiveHost,
+        { name: entry.archivePath.replace(/\\//g, " — "), path: source.path },
         before,
       );
       const after = store.project?.pages.length ?? before;
