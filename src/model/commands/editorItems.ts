@@ -1,4 +1,6 @@
 import { findItem } from "../layers";
+import { areaShapeOf, pointInAreaItem } from "../area";
+import type { AreaContourRole } from "../areaTypes";
 import type { Point, Project } from "../types";
 
 /**
@@ -36,6 +38,36 @@ export function insertItemPoint(
   return true;
 }
 
+/** Adds a closed contour to an existing polygon area without creating a second takeoff row. */
+export function addAreaContour(
+  project: Project,
+  itemId: string,
+  role: AreaContourRole,
+  points: Point[],
+): boolean {
+  const item = findItem(project, itemId)?.item;
+  if (
+    !item ||
+    item.kind !== "area" ||
+    areaShapeOf(item) !== "polygon" ||
+    points.length < 3 ||
+    points.length > 500 ||
+    (item.areaContours?.length ?? 0) >= 32
+  ) return false;
+  if (role === "hole" && !points.every((point) => pointInAreaItem(point, item))) return false;
+  if (role === "add" && points.some((point) => pointInAreaItem(point, item))) return false;
+  const existingIds = new Set((item.areaContours ?? []).map((contour) => contour.id));
+  const base = "contour-" + Date.now().toString(36);
+  let id = base;
+  let suffix = 1;
+  while (existingIds.has(id)) id = base + "-" + suffix++;
+  item.areaContours = [
+    ...(item.areaContours ?? []),
+    { id, role, points: points.map((point) => ({ ...point })) },
+  ];
+  touch(item);
+  return true;
+}
 /** Sets the depth that turns a volume measurement into cubic metres. */
 export function setMeasurementVolumeDepth(
   project: Project,
