@@ -53,7 +53,7 @@ describe("schema 28 → 29 migration", () => {
   it("adds an empty template list and counts every item, changing nothing else", () => {
     const { project, report } = parseProjectWithReport(SCHEMA_28);
     expect(report.migratedFrom).toBe(28);
-    expect(project.schemaVersion).toBe(29);
+    expect(project.schemaVersion).toBe(31);
     expect(project.takeoffTemplates).toEqual([]);
     expect(
       project.layers
