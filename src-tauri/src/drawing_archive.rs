@@ -1,0 +1,291 @@
+//! Safe inspection and staged extraction for drawing ZIP archives.
+//!
+//! Drawing archives are separate from GridScalr project packages. Inspection
+//! validates every entry before extraction; extraction writes only supported
+//! drawing files below an application-cache staging directory.
+
+use std::collections::{HashMap, HashSet};
+use std::fs::{self, File, OpenOptions};
+use std::io::{BufReader, Read, Write};
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
+
+use serde::Serialize;
+use tauri::Manager;
+use zip::ZipArchive;
+
+const MAX_ARCHIVE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+const MAX_ENTRY_BYTES: u64 = 1024 * 1024 * 1024;
+const MAX_TOTAL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+const MAX_ENTRIES: usize = 4096;
+const MAX_COMPRESSION_RATIO: u64 = 200;
+const RATIO_CHECK_BYTES: u64 = 16 * 1024 * 1024;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DrawingArchiveEntry {
+    pub archive_path: String,
+    pub file_name: String,
+    pub size_bytes: u64,
+    pub compressed_size_bytes: u64,
+    pub format: String,
+    pub supported: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DrawingArchiveInspection {
+    pub entries: Vec<DrawingArchiveEntry>,
+    pub skipped: Vec<String>,
+    pub total_uncompressed_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExtractedDrawingArchive {
+    pub extraction_id: String,
+    pub entries: Vec<ExtractedDrawingEntry>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExtractedDrawingEntry {
+    pub archive_path: String,
+    pub file_name: String,
+    pub format: String,
+    pub size_bytes: u64,
+    pub path: String,
+}
+
+fn invalid(message: impl Into<String>) -> String {
+    message.into()
+}
+
+fn validate_archive_name(name: &str, directory: bool) -> Result<(), String> {
+    let candidate = if directory { name.trim_end_matches('/') } else { name };
+    if candidate.is_empty()
+        || candidate.len() > 1024
+        || candidate.starts_with('/')
+        || candidate.starts_with('\\')
+        || candidate.contains('\\')
+        || candidate.contains(':')
+        || candidate.chars().any(char::is_control)
+    {
+        return Err(invalid(format!("Unsafe ZIP entry name: {name}")));
+    }
+    let reserved = ["con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9"];
+    for part in candidate.split('/') {
+        let stem = part.split('.').next().unwrap_or("").to_ascii_lowercase();
+        if part.is_empty()
+            || part == "."
+            || part == ".."
+            || part.ends_with('.')
+            || part.ends_with(' ')
+            || part.chars().any(|c| "<>\\"|?*".contains(c))
+            || reserved.contains(&stem.as_str())
+        {
+            return Err(invalid(format!("Unsafe ZIP entry name: {name}")));
+        }
+    }
+    Ok(())
+}
+
+fn drawing_format(name: &str) -> Option<&'static str> {
+    match Path::new(name).extension()?.to_str()?.to_ascii_lowercase().as_str() {
+        "pdf" => Some("pdf"),
+        "tif" | "tiff" => Some("tiff"),
+        "png" => Some("png"),
+        "jpg" | "jpeg" => Some("jpeg"),
+        "dxf" => Some("dxf"),
+        _ => None,
+    }
+}
+
+fn inspect_path(path: &Path) -> Result<DrawingArchiveInspection, String> {
+    let metadata = fs::metadata(path).map_err(|error| error.to_string())?;
+    if !metadata.is_file() || metadata.len() > MAX_ARCHIVE_BYTES {
+        return Err(invalid("The ZIP archive is missing, not a file, or exceeds the 2 GiB limit."));
+    }
+    let file = File::open(path).map_err(|error| error.to_string())?;
+    let mut archive = ZipArchive::new(BufReader::new(file)).map_err(|error| error.to_string())?;
+    if archive.len() > MAX_ENTRIES {
+        return Err(invalid(format!("The ZIP archive contains more than {MAX_ENTRIES} entries.")));
+    }
+
+    let mut entries = Vec::new();
+    let mut skipped = Vec::new();
+    let mut seen = HashSet::new();
+    let mut kinds: HashMap<String, bool> = HashMap::new();
+    let mut total = 0_u64;
+
+    for index in 0..archive.len() {
+        let entry = archive.by_index_raw(index).map_err(|error| error.to_string())?;
+        let name = entry.name().to_string();
+        let directory = entry.is_dir();
+        validate_archive_name(&name, directory)?;
+        let normalized = name.trim_end_matches('/').to_lowercase();
+        if !directory {
+            if !seen.insert(normalized.clone()) {
+                return Err(invalid(format!("The ZIP archive contains “{name}” more than once.")));
+            }
+            if entry.is_symlink() {
+                return Err(invalid(format!("Symbolic links are not supported: {name}")));
+            }
+            if entry.encrypted() {
+                return Err(invalid("Encrypted ZIP archives are not supported."));
+            }
+            if entry.size() == 0 || entry.size() > MAX_ENTRY_BYTES {
+                return Err(invalid(format!("“{name}” is empty or exceeds the 1 GiB drawing limit.")));
+            }
+            total = total.checked_add(entry.size()).ok_or_else(|| invalid("ZIP size overflow."))?;
+            if total > MAX_TOTAL_BYTES {
+                return Err(invalid("The ZIP archive exceeds the 2 GiB uncompressed limit."));
+            }
+            if entry.size() > RATIO_CHECK_BYTES
+                && entry.compressed_size() > 0
+                && entry.size() > entry.compressed_size().saturating_mul(MAX_COMPRESSION_RATIO)
+            {
+                return Err(invalid(format!("“{name}” has a suspicious compression ratio.")));
+            }
+            kinds.insert(normalized, false);
+            let file_name = name.rsplit('/').next().unwrap_or(&name).to_string();
+            if let Some(format) = drawing_format(&name) {
+                entries.push(DrawingArchiveEntry {
+                    archive_path: name,
+                    file_name,
+                    size_bytes: entry.size(),
+                    compressed_size_bytes: entry.compressed_size(),
+                    format: format.to_string(),
+                    supported: matches!(format, "pdf" | "tiff"),
+                });
+            } else {
+                skipped.push(name);
+            }
+        } else {
+            kinds.insert(normalized, true);
+        }
+    }
+
+    // Reject file/directory prefix collisions before any filesystem writes.
+    for (name, is_directory) in &kinds {
+        let mut parent = Path::new(name.as_str()).parent();
+        while let Some(path) = parent {
+            let key = path.to_string_lossy().replace('\\', "/").to_lowercase();
+            if kinds.get(&key) == Some(&false) {
+                return Err(invalid(format!("ZIP path conflicts with a file: {key}")));
+            }
+            parent = path.parent();
+        }
+        if !is_directory && kinds.get(&format!("{name}/")) == Some(&false) {
+            return Err(invalid(format!("ZIP path conflict: {name}")));
+        }
+    }
+    if entries.is_empty() {
+        return Err(invalid("The ZIP archive contains no supported drawing files."));
+    }
+    Ok(DrawingArchiveInspection { entries, skipped, total_uncompressed_bytes: total })
+}
+
+#[tauri::command]
+pub fn drawing_archive_inspect(archive_path: String) -> Result<DrawingArchiveInspection, String> {
+    inspect_path(Path::new(&archive_path))
+}
+
+#[tauri::command]
+pub fn drawing_archive_extract(
+    app: tauri::AppHandle,
+    archive_path: String,
+) -> Result<ExtractedDrawingArchive, String> {
+    let source = Path::new(&archive_path);
+    let inspection = inspect_path(source)?;
+    let cache = app.path().app_cache_dir().map_err(|error| error.to_string())?;
+    let base = cache.join("drawing-archives");
+    fs::create_dir_all(&base).map_err(|error| error.to_string())?;
+    let stamp = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH)
+        .map_err(|error| error.to_string())?.as_nanos();
+    let extraction_id = format!("{}-{stamp}", std::process::id());
+    let root = base.join(&extraction_id);
+    fs::create_dir(&root).map_err(|error| error.to_string())?;
+
+    let result = (|| -> Result<Vec<ExtractedDrawingEntry>, String> {
+        let file = File::open(source).map_err(|error| error.to_string())?;
+        let mut archive = ZipArchive::new(BufReader::new(file)).map_err(|error| error.to_string())?;
+        let supported: HashSet<String> = inspection.entries.iter().map(|entry| entry.archive_path.clone()).collect();
+        let mut extracted = Vec::new();
+        for index in 0..archive.len() {
+            let mut entry = archive.by_index(index).map_err(|error| error.to_string())?;
+            if entry.is_dir() { continue; }
+            let name = entry.name().to_string();
+            if !supported.contains(&name) { continue; }
+            validate_archive_name(&name, false)?;
+            let destination = root.join(&name);
+            let parent = destination.parent().ok_or_else(|| invalid("Invalid extraction path."))?;
+            fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+            let mut output = OpenOptions::new().write(true).create_new(true).open(&destination)
+                .map_err(|error| error.to_string())?;
+            let expected = entry.size();
+            let copied = std::io::copy(&mut entry.by_ref().take(expected.saturating_add(1)), &mut output)
+                .map_err(|error| error.to_string())?;
+            if copied != expected {
+                return Err(invalid(format!("Extracted size mismatch for “{name}”.")));
+            }
+            output.flush().map_err(|error| error.to_string())?;
+            output.sync_all().map_err(|error| error.to_string())?;
+            let format = drawing_format(&name).ok_or_else(|| invalid("Unsupported drawing format."))?;
+            extracted.push(ExtractedDrawingEntry {
+                archive_path: name.clone(),
+                file_name: name.rsplit('/').next().unwrap_or(&name).to_string(),
+                format: format.to_string(),
+                size_bytes: copied,
+                path: destination.to_string_lossy().to_string(),
+            });
+        }
+        if extracted.len() != inspection.entries.len() {
+            return Err(invalid("Not all inspected drawing files were extracted."));
+        }
+        Ok(extracted)
+    })();
+
+    match result {
+        Ok(entries) => Ok(ExtractedDrawingArchive { extraction_id, entries }),
+        Err(error) => {
+            let _ = fs::remove_dir_all(&root);
+            Err(error)
+        }
+    }
+}
+
+#[tauri::command]
+pub fn drawing_archive_cleanup(app: tauri::AppHandle, extraction_id: String) -> Result<(), String> {
+    if extraction_id.is_empty()
+        || extraction_id.len() > 100
+        || !extraction_id.chars().all(|character| character.is_ascii_digit() || character == '-')
+    {
+        return Err(invalid("Invalid drawing archive extraction identifier."));
+    }
+    let cache = app.path().app_cache_dir().map_err(|error| error.to_string())?;
+    let root: PathBuf = cache.join("drawing-archives").join(extraction_id);
+    if root.exists() {
+        fs::remove_dir_all(root).map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{drawing_format, validate_archive_name};
+
+    #[test]
+    fn accepts_nested_drawing_names_and_recognises_formats() {
+        validate_archive_name("Structural/Level 01.PDF", false).unwrap();
+        assert_eq!(drawing_format("Scans/site plan.jpeg"), Some("jpeg"));
+        assert_eq!(drawing_format("CAD/site.dxf"), Some("dxf"));
+    }
+
+    #[test]
+    fn rejects_traversal_and_windows_aliases() {
+        for name in ["../plan.pdf", "A/../../plan.pdf", "C:/plan.pdf", "A\\plan.pdf", "Plans/CON.pdf"] {
+            assert!(validate_archive_name(name, false).is_err(), "{name}");
+        }
+    }
+}
