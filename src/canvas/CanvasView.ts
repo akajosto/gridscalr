@@ -355,6 +355,7 @@ export class CanvasView {
       createItem: (kind, points, options) => this.createItem(kind, points, options),
       runCalibration: (p1, p2) => this.runCalibration(p1, p2),
       startTextTool: (page) => this.startTextTool(page),
+      magicFill: (page) => this.magicFill(page),
       cancelDraft: () => this.cancelDraft(),
       commitEditors: () => this.editors.commitActiveEditors(),
       focusCanvas: () => this.interaction.focus({ preventScroll: true }),
