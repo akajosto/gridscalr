@@ -373,7 +373,8 @@ export class DraftLifecycle {
       }
       return;
     }
-    const wasAreaContour = this.current.kind === "area-contour" || this.current.kind === "magic-fill";
+    const wasAreaContour =
+      this.current.kind === "area-contour" || this.current.kind === "magic-fill";
     this.current = null;
     this.host.clearSnap();
     if (wasAreaContour) {

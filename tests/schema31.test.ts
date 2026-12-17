@@ -24,11 +24,29 @@ describe("schema 30 → 31 migration", () => {
   it("drops compound contours injected into pre-31 data and reports the loss", () => {
     const raw = rawFixture();
     firstArea(raw).areaContours = [
-      { id: "future-hole", role: "hole", points: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 2, y: 2 }] },
-      { id: "future-region", role: "add", points: [{ x: 3, y: 3 }, { x: 4, y: 3 }, { x: 4, y: 4 }] },
+      {
+        id: "future-hole",
+        role: "hole",
+        points: [
+          { x: 1, y: 1 },
+          { x: 2, y: 1 },
+          { x: 2, y: 2 },
+        ],
+      },
+      {
+        id: "future-region",
+        role: "add",
+        points: [
+          { x: 3, y: 3 },
+          { x: 4, y: 3 },
+          { x: 4, y: 4 },
+        ],
+      },
     ];
     const { project, report } = parseProjectWithReport(JSON.stringify(raw));
-    const area = project.layers.flatMap((layer) => layer.items).find((item) => item.kind === "area");
+    const area = project.layers
+      .flatMap((layer) => layer.items)
+      .find((item) => item.kind === "area");
     expect(project.schemaVersion).toBe(31);
     expect(area?.areaContours).toBeUndefined();
     expect(report.dropped).toContainEqual({ code: "droppedItemAreaContour", count: 2 });
@@ -36,7 +54,9 @@ describe("schema 30 → 31 migration", () => {
 
   it("round-trips compound contours in schema 31", () => {
     const project = parseProjectWithReport(SCHEMA_30).project;
-    const area = project.layers.flatMap((layer) => layer.items).find((item) => item.kind === "area");
+    const area = project.layers
+      .flatMap((layer) => layer.items)
+      .find((item) => item.kind === "area");
     if (!area || area.kind !== "area") throw new Error("schema 30 fixture has no area measurement");
     area.areaContours = [
       {
@@ -55,6 +75,8 @@ describe("schema 30 → 31 migration", () => {
       .flatMap((layer) => layer.items)
       .find((item) => item.id === area.id);
     expect(roundTrip.schemaVersion).toBe(31);
-    expect(restored?.kind === "area" ? restored.areaContours : undefined).toEqual(area.areaContours);
+    expect(restored?.kind === "area" ? restored.areaContours : undefined).toEqual(
+      area.areaContours,
+    );
   });
 });

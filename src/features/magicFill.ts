@@ -20,11 +20,11 @@ export interface MagicFillResult {
   filledPixels: number;
 }
 
-export type MagicFillError = "invalid-image" | "seed-on-boundary" | "open-boundary" | "too-large" | "no-contour";
+export type MagicFillError =
+  "invalid-image" | "seed-on-boundary" | "open-boundary" | "too-large" | "no-contour";
 
 export type MagicFillOutcome =
-  | { ok: true; result: MagicFillResult }
-  | { ok: false; reason: MagicFillError };
+  { ok: true; result: MagicFillResult } | { ok: false; reason: MagicFillError };
 
 interface Edge {
   end: number;
@@ -69,9 +69,7 @@ function closeOnePixelGaps(mask: Uint8Array, width: number, height: number): Uin
     for (let x = 1; x < width - 1; x += 1) {
       const index = row + x;
       closed[index] =
-        horizontalEroded[index - width] &
-        horizontalEroded[index] &
-        horizontalEroded[index + width];
+        horizontalEroded[index - width] & horizontalEroded[index] & horizontalEroded[index + width];
     }
   }
   for (let x = 0; x < width; x += 1) {
@@ -139,8 +137,10 @@ function traceContours(
     for (let x = 0; x < width; x += 1) {
       if (!isFilled(x, y)) continue;
       if (!isFilled(x, y - 1)) addEdge(encodeVertex(x, y, width), encodeVertex(x + 1, y, width), 0);
-      if (!isFilled(x + 1, y)) addEdge(encodeVertex(x + 1, y, width), encodeVertex(x + 1, y + 1, width), 1);
-      if (!isFilled(x, y + 1)) addEdge(encodeVertex(x + 1, y + 1, width), encodeVertex(x, y + 1, width), 2);
+      if (!isFilled(x + 1, y))
+        addEdge(encodeVertex(x + 1, y, width), encodeVertex(x + 1, y + 1, width), 1);
+      if (!isFilled(x, y + 1))
+        addEdge(encodeVertex(x + 1, y + 1, width), encodeVertex(x, y + 1, width), 2);
       if (!isFilled(x - 1, y)) addEdge(encodeVertex(x, y + 1, width), encodeVertex(x, y, width), 3);
     }
   }
@@ -167,7 +167,8 @@ function traceContours(
         const found = preference.find((direction) =>
           choices.some((edge) => edge.direction === direction),
         );
-        if (found !== undefined) choiceIndex = choices.findIndex((edge) => edge.direction === found);
+        if (found !== undefined)
+          choiceIndex = choices.findIndex((edge) => edge.direction === found);
       }
       const [edge] = choices.splice(choiceIndex, 1);
       if (!choices.length) edges.delete(current);
@@ -180,10 +181,12 @@ function traceContours(
     }
     if (closed && loop.length >= 4) {
       const simplified = simplifyClosed(loop);
-      loops.push(simplified.map((point) => ({
-        x: point.x / pageScale,
-        y: point.y / pageScale,
-      })));
+      loops.push(
+        simplified.map((point) => ({
+          x: point.x / pageScale,
+          y: point.y / pageScale,
+        })),
+      );
     }
   }
 

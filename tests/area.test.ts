@@ -267,5 +267,4 @@ describe("quick area geometry", () => {
     ).toBe(false);
     expect(item.areaContours).toBeUndefined();
   });
-
 });
