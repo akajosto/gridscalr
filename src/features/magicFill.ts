@@ -36,36 +36,42 @@ function luminance(r: number, g: number, b: number): number {
 }
 
 function closeOnePixelGaps(mask: Uint8Array, width: number, height: number): Uint8Array {
+  const horizontalDilated = new Uint8Array(mask.length);
   const dilated = new Uint8Array(mask.length);
+  const horizontalEroded = new Uint8Array(mask.length);
   const closed = new Uint8Array(mask.length);
-  for (let y = 1; y < height - 1; y += 1) {
+  for (let y = 0; y < height; y += 1) {
+    const row = y * width;
     for (let x = 1; x < width - 1; x += 1) {
-      const index = y * width + x;
-      let ink = 0;
-      for (let dy = -1; dy <= 1 && ink === 0; dy += 1) {
-        for (let dx = -1; dx <= 1; dx += 1) {
-          if (mask[index + dy * width + dx]) {
-            ink = 1;
-            break;
-          }
-        }
-      }
-      dilated[index] = ink;
+      const index = row + x;
+      horizontalDilated[index] = mask[index - 1] | mask[index] | mask[index + 1];
     }
   }
   for (let y = 1; y < height - 1; y += 1) {
+    const row = y * width;
     for (let x = 1; x < width - 1; x += 1) {
-      const index = y * width + x;
-      let solid = 1;
-      for (let dy = -1; dy <= 1 && solid === 1; dy += 1) {
-        for (let dx = -1; dx <= 1; dx += 1) {
-          if (!dilated[index + dy * width + dx]) {
-            solid = 0;
-            break;
-          }
-        }
-      }
-      closed[index] = solid;
+      const index = row + x;
+      dilated[index] =
+        horizontalDilated[index - width] |
+        horizontalDilated[index] |
+        horizontalDilated[index + width];
+    }
+  }
+  for (let y = 0; y < height; y += 1) {
+    const row = y * width;
+    for (let x = 1; x < width - 1; x += 1) {
+      const index = row + x;
+      horizontalEroded[index] = dilated[index - 1] & dilated[index] & dilated[index + 1];
+    }
+  }
+  for (let y = 1; y < height - 1; y += 1) {
+    const row = y * width;
+    for (let x = 1; x < width - 1; x += 1) {
+      const index = row + x;
+      closed[index] =
+        horizontalEroded[index - width] &
+        horizontalEroded[index] &
+        horizontalEroded[index + width];
     }
   }
   for (let x = 0; x < width; x += 1) {
