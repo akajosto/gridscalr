@@ -962,7 +962,6 @@ export class App {
     void addPageFlowModule(this.hosts.sheetFlowHost());
   }
 
-  /** Dev-only test bridge consumed by the Playwright suite. */
   getCanvasTestApi(): CanvasTestApi {
     return this.canvas.getTestApi();
   }
