@@ -330,8 +330,9 @@ export function setActivePageCalibration(
   calibrationId: string,
 ): boolean {
   const state = ensurePageState(project, pageId);
-  const entry = state?.calibrations?.find((candidate) => candidate.id === calibrationId);
-  if (!state || !entry) return false;
+  if (!state || state.scaleLocked) return false;
+  const entry = state.calibrations?.find((candidate) => candidate.id === calibrationId);
+  if (!entry) return false;
   state.activeCalibrationId = entry.id;
   state.calibration = cloneCalibration(entry.calibration);
   return true;
