@@ -1,7 +1,7 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
 export const MAX_DXF_DRAWING_BYTES = 100 * 1024 * 1024;
-export const MAX_DXF_ENTITIES = 500_000;
+export const MAX_DXF_ENTITIES = 100_000;
 const MAX_PAGE_POINTS = 14_000;
 const PAGE_MARGIN = 18;
 
@@ -229,7 +229,8 @@ function toCommands(entities: readonly DxfEntity[]): {
       }
       case "ELLIPSE":
         points = ellipsePoints(entity);
-        closed = Math.abs(numeric(entity, 42, Math.PI * 2) - numeric(entity, 41, 0)) >= Math.PI * 2 - 1e-5;
+        const delta = numeric(entity, 42, Math.PI * 2) - numeric(entity, 41, 0);
+        closed = Math.abs(delta) < 1e-5 || Math.abs(delta) >= Math.PI * 2 - 1e-5;
         break;
       case "SPLINE": {
         const fit = repeatedPoints(entity, 11, 21);
@@ -293,15 +294,20 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
         : "The DXF drawing contains no supported geometry.",
     );
   }
-  const coordinates = commands.flatMap((command) =>
-    command.kind === "polyline"
-      ? command.points
-      : [command.kind === "text" ? command.point : command.point],
+  const bounds = commands.reduce(
+    (current, command) => {
+      const points = command.kind === "polyline" ? command.points : [command.point];
+      for (const value of points) {
+        current.minX = Math.min(current.minX, value.x);
+        current.maxX = Math.max(current.maxX, value.x);
+        current.minY = Math.min(current.minY, value.y);
+        current.maxY = Math.max(current.maxY, value.y);
+      }
+      return current;
+    },
+    { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity },
   );
-  const minX = Math.min(...coordinates.map((value) => value.x));
-  const maxX = Math.max(...coordinates.map((value) => value.x));
-  const minY = Math.min(...coordinates.map((value) => value.y));
-  const maxY = Math.max(...coordinates.map((value) => value.y));
+  const { minX, maxX, minY, maxY } = bounds;
   const drawingWidth = Math.max(1, maxX - minX);
   const drawingHeight = Math.max(1, maxY - minY);
   const scale = Math.min(1, MAX_PAGE_POINTS / Math.max(drawingWidth, drawingHeight));
