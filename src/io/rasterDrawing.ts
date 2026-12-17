@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { PDFDocument } from "pdf-lib";
 
 export const MAX_RASTER_DRAWING_BYTES = 200 * 1024 * 1024;
@@ -16,7 +17,7 @@ export function pngDimensions(bytes: Uint8Array): RasterDimensions {
     !PNG_SIGNATURE.every((value, index) => bytes[index] === value) ||
     String.fromCharCode(...bytes.subarray(12, 16)) !== "IHDR"
   ) {
-    throw new Error("The PNG drawing is invalid or has no IHDR header.");
+    throw new Error(t("raster.invalidPng"));
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   return { width: view.getUint32(16), height: view.getUint32(20) };
@@ -24,7 +25,7 @@ export function pngDimensions(bytes: Uint8Array): RasterDimensions {
 
 export function jpegDimensions(bytes: Uint8Array): RasterDimensions {
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
-    throw new Error("The JPEG drawing has an invalid signature.");
+    throw new Error(t("raster.invalidJpeg"));
   }
   const startOfFrame = new Set([
     0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
@@ -49,12 +50,12 @@ export function jpegDimensions(bytes: Uint8Array): RasterDimensions {
     }
     offset += length;
   }
-  throw new Error("The JPEG drawing does not contain a supported frame header.");
+  throw new Error(t("raster.jpegFrameUnsupported"));
 }
 
 function validateRaster(bytes: Uint8Array, dimensions: RasterDimensions): void {
   if (bytes.byteLength > MAX_RASTER_DRAWING_BYTES) {
-    throw new Error("The raster drawing exceeds the 200 MiB import limit.");
+    throw new Error(t("raster.tooLarge"));
   }
   if (
     !Number.isSafeInteger(dimensions.width) ||
@@ -63,7 +64,7 @@ function validateRaster(bytes: Uint8Array, dimensions: RasterDimensions): void {
     dimensions.height <= 0 ||
     dimensions.width * dimensions.height > MAX_RASTER_DRAWING_PIXELS
   ) {
-    throw new Error("The raster drawing dimensions are invalid or exceed 400 megapixels.");
+    throw new Error(t("raster.dimensionsInvalid"));
   }
 }
 
