@@ -61,6 +61,9 @@ describe("drawing archive planning", () => {
       "Plans\\Plan.pdf",
       "Plans//Plan.pdf",
       "Plans/./Plan.pdf",
+      "Plans/CON.pdf",
+      "Plans/Plan .pdf",
+      "Plans/Plan?.pdf",
     ]) {
       expect(() => validateDrawingArchivePath(name)).toThrow(/unsafe archive entry name/i);
     }
@@ -87,7 +90,11 @@ describe("drawing archive planning", () => {
       /per-drawing size limit/i,
     );
     expect(() =>
-      planDrawingArchive([entry("A.pdf", MAX_SOURCE_BYTES), entry("B.pdf", MAX_SOURCE_BYTES)]),
+      planDrawingArchive([
+        entry("A.pdf", MAX_SOURCE_BYTES),
+        entry("B.pdf", MAX_SOURCE_BYTES),
+        entry("C.pdf", 1),
+      ]),
     ).toThrow(/total uncompressed size limit/i);
     expect(MAX_PACKAGE_TOTAL_BYTES).toBe(2 * 1024 * 1024 * 1024);
     expect(() =>
