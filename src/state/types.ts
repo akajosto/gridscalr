@@ -82,6 +82,8 @@ export interface UIState {
   measureAreaMode: AreaMode;
   /** Sticky quick-area shape for the area tool. */
   measureAreaShape: AreaShape;
+  /** Active contour edit target from the selected area context menu. */
+  areaContourMode: { itemId: string; role: "add" | "hole" } | null;
   /** Symbol used by the next placement. */
   symbolId: string;
   /** Sticky inspection status for new symbols. null means Not assessed. */
