@@ -1,6 +1,12 @@
 import { degrees, LineCapStyle } from "pdf-lib";
-import { areaShapeOf } from "../../../model/area";
-import { angleArcPolyline, arcPolyline, midpoint, radiusCircle } from "../../../model/geometry";
+import { areaItemOutlines, areaShapeOf } from "../../../model/area";
+import {
+  angleArcPolyline,
+  arcPolyline,
+  midpoint,
+  polygonSignedArea,
+  radiusCircle,
+} from "../../../model/geometry";
 import type { MarkupItem } from "../../../model/types";
 import {
   drawPolyline,
@@ -132,7 +138,16 @@ export function drawMeasurementItem(
           borderOpacity: opacity,
         });
       } else {
-        const path = svgPolygon(viewport, item.points);
+        const contours = areaItemOutlines(item);
+        const outerSign = Math.sign(polygonSignedArea(contours[0]?.points ?? [])) || 1;
+        const path = contours
+          .map((contour) => {
+            const points = [...contour.points];
+            const targetSign = contour.role === "hole" ? -outerSign : outerSign;
+            if (Math.sign(polygonSignedArea(points)) !== targetSign) points.reverse();
+            return svgPolygon(viewport, points);
+          })
+          .join(" ");
         page.drawSvgPath(path, {
           x: 0,
           y: 0,
