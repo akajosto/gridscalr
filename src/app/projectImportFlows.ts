@@ -52,11 +52,7 @@ export interface ProjectImportHost {
     name: string,
     kind: DocumentRef["kind"],
   ): Promise<boolean>;
-  prepareSourceStorage(
-    path: string,
-    name: string,
-    sha256: string,
-  ): Promise<ManagedCopyInfo | null>;
+  prepareSourceStorage(path: string, name: string, sha256: string): Promise<ManagedCopyInfo | null>;
 }
 
 function errorMessage(error: unknown): string {
