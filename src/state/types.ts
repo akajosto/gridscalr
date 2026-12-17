@@ -85,6 +85,8 @@ export interface UIState {
   measureAreaShape: AreaShape;
   /** Active contour edit target from the selected area context menu. */
   areaContourMode: { itemId: string; role: "add" | "hole" } | null;
+  magicFillThreshold: number;
+  magicFillGapTolerance: 0 | 1;
   /** Symbol used by the next placement. */
   symbolId: string;
   /** Sticky inspection status for new symbols. null means Not assessed. */
