@@ -4039,6 +4039,12 @@ export type MessageKey =
   | "selection.addAreaRegion"
   | "selection.punchAreaHole"
   | "selection.areaContourTargetInvalid"
-  | "selection.areaContourFailed";
+  | "selection.areaContourFailed"
+  | "tool.magicFill"
+  | "tool.magicFill.hint"
+  | "magicFill.previewHint"
+  | "magicFill.openBoundary"
+  | "magicFill.seedBoundary"
+  | "magicFill.failed";
 
 export type MessageCatalog = Record<MessageKey, string>;
