@@ -45,20 +45,30 @@ export function applyDragState(
       const target = findItem(store.project, entry.ref.itemId);
       if (!target || itemIsLocked(target.item, target.layer)) continue;
       target.item.points = translatePoints(entry.points, dx, dy);
+      if (entry.areaContours) {
+        target.item.areaContours = entry.areaContours.map((contour) => ({
+          ...contour,
+          points: translatePoints(contour.points, dx, dy),
+        }));
+      }
       target.item.updatedAt = new Date().toISOString();
     }
     drag.last = page;
     drag.moved = true;
   } else if (drag.mode === "vertex") {
     const index = drag.vertexIndex;
-    if (index >= 0 && index < item.points.length) {
-      const angleAnchor = shiftKey ? vertexAngleAnchor(item, index) : null;
+    const contour = item.kind === "area" && (drag.contourIndex ?? 0) > 0
+      ? item.areaContours?.[(drag.contourIndex ?? 1) - 1]
+      : undefined;
+    const points = contour?.points ?? item.points;
+    if (index >= 0 && index < points.length) {
+      const angleAnchor = shiftKey && !contour ? vertexAngleAnchor(item, index) : null;
       const target = angleAnchor
         ? constrainAngle(angleAnchor, page)
         : context.snapPoint(page, drag.itemId);
       if (angleAnchor) context.clearSnap();
       const localTarget = item.rotation === 0 ? target : pointToItemLocal(item, target);
-      item.points[index] = localTarget;
+      points[index] = localTarget;
       item.updatedAt = new Date().toISOString();
       drag.moved = true;
     }
