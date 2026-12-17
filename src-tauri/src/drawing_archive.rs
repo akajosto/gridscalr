@@ -1,8 +1,4 @@
-//! Safe inspection and staged extraction for drawing ZIP archives.
-//!
-//! Drawing archives are separate from GridScalr project packages. Inspection
-//! validates every entry before extraction; extraction writes only supported
-//! drawing files below an application-cache staging directory.
+//! Bounded, safe inspection and staged extraction for drawing ZIP archives.
 
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File, OpenOptions};
