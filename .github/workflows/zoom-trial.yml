@@ -23,7 +23,7 @@ permissions:
 
 concurrency:
   group: zoom-trial-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   frontend:
