@@ -43,6 +43,12 @@ fn accepts_nested_drawing_names_and_recognises_formats() {
 }
 
 #[test]
+fn rejects_malformed_directory_entry_names() {
+    assert!(validate_archive_name("Plans//", true).is_err());
+    assert!(validate_archive_name("Plans/../", true).is_err());
+}
+
+#[test]
 fn rejects_traversal_and_windows_aliases() {
     for name in [
         "../plan.pdf",
