@@ -106,6 +106,8 @@ function defaultUI(): UIState {
     measureAreaMode: "add",
     measureAreaShape: "polygon",
     areaContourMode: null,
+    magicFillThreshold: 205,
+    magicFillGapTolerance: 1,
     symbolId: DEFAULT_SYMBOL_ID,
     symbolStatus: null,
     lineTypeId: DEFAULT_LINE_TYPE_ID,
@@ -141,6 +143,8 @@ export class SessionStore {
     this.ui.measureAreaMode = "add";
     this.ui.measureAreaShape = "polygon";
     this.ui.areaContourMode = null;
+    this.ui.magicFillThreshold = 205;
+    this.ui.magicFillGapTolerance = 1;
     this.ui.symbolId = DEFAULT_SYMBOL_ID;
     this.ui.lineTypeId = project.lineTypes.some((entry) => entry.id === this.ui.lineTypeId)
       ? this.ui.lineTypeId
@@ -356,6 +360,15 @@ export class SessionStore {
     this.host.notify("cursor");
   }
 
+  setMagicFillOptions(options: { threshold?: number; gapTolerance?: 0 | 1 }): void {
+    if (options.threshold !== undefined) {
+      this.ui.magicFillThreshold = Math.max(130, Math.min(240, options.threshold));
+    }
+    if (options.gapTolerance !== undefined) {
+      this.ui.magicFillGapTolerance = options.gapTolerance;
+    }
+    this.host.notify("tool");
+  }
   startAreaContour(itemId: string, role: "add" | "hole"): void {
     this.ui.areaContourMode = { itemId, role };
     this.setTool("area");
