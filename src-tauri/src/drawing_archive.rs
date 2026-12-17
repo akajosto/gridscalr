@@ -186,6 +186,63 @@ fn inspect_path(path: &Path) -> Result<DrawingArchiveInspection, String> {
     Ok(DrawingArchiveInspection { entries, skipped, total_uncompressed_bytes: total })
 }
 
+fn extract_selected_entries(
+    source: &Path,
+    root: &Path,
+    requested: &HashSet<String>,
+) -> Result<Vec<ExtractedDrawingEntry>, String> {
+    let file = File::open(source).map_err(|error| error.to_string())?;
+    let mut archive = ZipArchive::new(BufReader::new(file)).map_err(|error| error.to_string())?;
+    let mut extracted = Vec::new();
+    for index in 0..archive.len() {
+        let mut entry = archive.by_index(index).map_err(|error| error.to_string())?;
+        if entry.is_dir() {
+            continue;
+        }
+        let name = entry.name().to_string();
+        if !requested.contains(&name) {
+            continue;
+        }
+        validate_archive_name(&name, false)?;
+        if entry.is_symlink() || entry.encrypted() {
+            return Err(invalid(format!("Unsafe or encrypted ZIP entry: {name}")));
+        }
+        let destination = root.join(&name);
+        let parent = destination
+            .parent()
+            .ok_or_else(|| invalid("Invalid extraction path."))?;
+        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+        let mut output = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&destination)
+            .map_err(|error| error.to_string())?;
+        let expected = entry.size();
+        let copied = std::io::copy(
+            &mut entry.by_ref().take(expected.saturating_add(1)),
+            &mut output,
+        )
+        .map_err(|error| error.to_string())?;
+        if copied != expected {
+            return Err(invalid(format!("Extracted size mismatch for “{name}”.")));
+        }
+        output.flush().map_err(|error| error.to_string())?;
+        output.sync_all().map_err(|error| error.to_string())?;
+        let format = drawing_format(&name).ok_or_else(|| invalid("Unsupported drawing format."))?;
+        extracted.push(ExtractedDrawingEntry {
+            archive_path: name.clone(),
+            file_name: name.rsplit('/').next().unwrap_or(&name).to_string(),
+            format: format.to_string(),
+            size_bytes: copied,
+            path: destination.to_string_lossy().to_string(),
+        });
+    }
+    if extracted.len() != requested.len() {
+        return Err(invalid("Not all inspected drawing files were extracted."));
+    }
+    Ok(extracted)
+}
+
 #[tauri::command]
 pub fn drawing_archive_inspect(archive_path: String) -> Result<DrawingArchiveInspection, String> {
     inspect_path(Path::new(&archive_path))
@@ -218,43 +275,7 @@ pub fn drawing_archive_extract(
         let _ = fs::remove_dir_all(&root);
         return Err(invalid("The extraction request contains an entry that was not inspected."));
     }
-    let result = (|| -> Result<Vec<ExtractedDrawingEntry>, String> {
-        let file = File::open(source).map_err(|error| error.to_string())?;
-        let mut archive = ZipArchive::new(BufReader::new(file)).map_err(|error| error.to_string())?;
-        let mut extracted = Vec::new();
-        for index in 0..archive.len() {
-            let mut entry = archive.by_index(index).map_err(|error| error.to_string())?;
-            if entry.is_dir() { continue; }
-            let name = entry.name().to_string();
-            if !requested.contains(&name) { continue; }
-            validate_archive_name(&name, false)?;
-            let destination = root.join(&name);
-            let parent = destination.parent().ok_or_else(|| invalid("Invalid extraction path."))?;
-            fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-            let mut output = OpenOptions::new().write(true).create_new(true).open(&destination)
-                .map_err(|error| error.to_string())?;
-            let expected = entry.size();
-            let copied = std::io::copy(&mut entry.by_ref().take(expected.saturating_add(1)), &mut output)
-                .map_err(|error| error.to_string())?;
-            if copied != expected {
-                return Err(invalid(format!("Extracted size mismatch for “{name}”.")));
-            }
-            output.flush().map_err(|error| error.to_string())?;
-            output.sync_all().map_err(|error| error.to_string())?;
-            let format = drawing_format(&name).ok_or_else(|| invalid("Unsupported drawing format."))?;
-            extracted.push(ExtractedDrawingEntry {
-                archive_path: name.clone(),
-                file_name: name.rsplit('/').next().unwrap_or(&name).to_string(),
-                format: format.to_string(),
-                size_bytes: copied,
-                path: destination.to_string_lossy().to_string(),
-            });
-        }
-        if extracted.len() != requested.len() {
-            return Err(invalid("Not all inspected drawing files were extracted."));
-        }
-        Ok(extracted)
-    })();
+    let result = extract_selected_entries(source, &root, &requested);
 
     match result {
         Ok(entries) => Ok(ExtractedDrawingArchive { extraction_id, entries }),
@@ -272,11 +293,14 @@ mod tests {
     use std::io::Write;
     use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicU64, Ordering};
+    use std::collections::HashSet;
 
     use zip::write::SimpleFileOptions;
     use zip::{CompressionMethod, ZipWriter};
 
-    use super::{drawing_format, inspect_path, validate_archive_name};
+    use super::{
+        drawing_format, extract_selected_entries, inspect_path, validate_archive_name,
+    };
 
     static COUNTER: AtomicU64 = AtomicU64::new(0);
 
@@ -343,6 +367,32 @@ mod tests {
         assert!(inspection.entries[1].supported);
         assert_eq!(inspection.skipped, vec!["Notes/readme.txt"]);
         let _ = fs::remove_file(path);
+    }
+
+    #[test]
+    fn extracts_only_selected_nested_entries_and_verifies_the_written_bytes() {
+        let archive_path = temp_file("extract.zip");
+        let output_path = temp_file("extract-output");
+        write_archive(
+            &archive_path,
+            &[
+                ("Plans/Plan.pdf", b"%PDF-1.7"),
+                ("Plans/Other.pdf", b"%PDF-1.6"),
+            ],
+        );
+        fs::create_dir(&output_path).expect("create extraction directory");
+        let requested = HashSet::from(["Plans/Plan.pdf".to_string()]);
+        let extracted = extract_selected_entries(&archive_path, &output_path, &requested)
+            .expect("extract selected entry");
+        assert_eq!(extracted.len(), 1);
+        assert_eq!(extracted[0].archive_path, "Plans/Plan.pdf");
+        assert_eq!(
+            fs::read(&extracted[0].path).expect("read extracted drawing"),
+            b"%PDF-1.7"
+        );
+        assert!(!output_path.join("Plans/Other.pdf").exists());
+        let _ = fs::remove_file(archive_path);
+        let _ = fs::remove_dir_all(output_path);
     }
 
     #[test]
