@@ -51,7 +51,7 @@ export type {
 } from "./driftTypes";
 
 /** Schema 30 adds named page calibrations and stable measurement calibration references. */
-export const SCHEMA_VERSION = 30 as const;
+export const SCHEMA_VERSION = 31 as const;
 
 /**
  * How a source drawing is stored. `reference` points at the original file.
