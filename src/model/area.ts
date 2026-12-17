@@ -144,3 +144,79 @@ export function areaSnapOutline(item: MarkupItem): Point[] {
   if (item.kind !== "area") return item.points;
   return areaOutline(item.points, areaShapeOf(item));
 }
+
+/** Primary legacy boundary plus the additional contours of a compound area. */
+export function areaContoursOf(item: MarkupItem): Array<{
+  id: string;
+  role: "add" | "hole";
+  points: Point[];
+}> {
+  if (item.kind !== "area" || areaShapeOf(item) !== "polygon") {
+    return [{ id: "primary", role: "add", points: item.points }];
+  }
+  return [
+    { id: "primary", role: "add" as const, points: item.points },
+    ...(item.areaContours ?? []).map((contour) => ({
+      id: contour.id,
+      role: contour.role,
+      points: contour.points,
+    })),
+  ];
+}
+
+/** Net polygon area in drawing-coordinate square points; hole areas are deducted. */
+export function areaItemValue(item: MarkupItem): number {
+  const shape = areaShapeOf(item);
+  if (shape !== "polygon") return areaValue(item.points, shape);
+  const signed = areaContoursOf(item).reduce(
+    (total, contour) =>
+      total + (contour.role === "hole" ? -1 : 1) * polygonArea(contour.points),
+    0,
+  );
+  return Math.max(0, signed);
+}
+
+/** Sum of every measured boundary, including the edges around internal holes. */
+export function areaItemPerimeter(item: MarkupItem): number {
+  const shape = areaShapeOf(item);
+  if (shape !== "polygon") return areaPerimeter(item.points, shape);
+  return areaContoursOf(item).reduce(
+    (total, contour) => total + polygonPerimeter(contour.points),
+    0,
+  );
+}
+
+/** True only in an additive region and outside every subtractive hole. */
+export function pointInAreaItem(point: Point, item: MarkupItem): boolean {
+  const shape = areaShapeOf(item);
+  if (shape !== "polygon") return pointInAreaShape(point, item.points, shape);
+  const contours = areaContoursOf(item);
+  const inAdd = contours.some(
+    (contour) => contour.role === "add" && pointInPolygon(point, contour.points),
+  );
+  const inHole = contours.some(
+    (contour) => contour.role === "hole" && pointInPolygon(point, contour.points),
+  );
+  return inAdd && !inHole;
+}
+
+/** Closest distance to any outer, additive or hole boundary. */
+export function distanceToAreaItem(point: Point, item: MarkupItem): number {
+  const shape = areaShapeOf(item);
+  if (shape !== "polygon") return distanceToAreaShape(point, item.points, shape);
+  return Math.min(
+    ...areaContoursOf(item).map((contour) => distanceToPolyline(point, contour.points, true)),
+  );
+}
+
+/** Closed contours used by drawing, export, node editing and snapping. */
+export function areaItemOutlines(item: MarkupItem): Array<{
+  id: string;
+  role: "add" | "hole";
+  points: Point[];
+}> {
+  return areaContoursOf(item).map((contour) => ({
+    ...contour,
+    points: contour.points.map((point) => ({ ...point })),
+  }));
+}
