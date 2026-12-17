@@ -92,6 +92,7 @@ function beginHandleDrag(
       itemId: item.id,
       layerId,
       vertexIndex: handle.index,
+      contourIndex: handle.contourIndex,
       last: page,
       moved: false,
       startPage: page,
@@ -387,6 +388,10 @@ export function beginSelection(
     .map((entry) => ({
       ref: entry.ref,
       points: entry.item.points.map((point) => ({ ...point })),
+      areaContours: entry.item.areaContours?.map((contour) => ({
+        ...contour,
+        points: contour.points.map((point) => ({ ...point })),
+      })),
     }));
   if (!startSelection.length) {
     context.drawInteraction();
