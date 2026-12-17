@@ -4037,5 +4037,11 @@
   "selection.addAreaRegion": "Add region to this area",
   "selection.punchAreaHole": "Punch hole in this area",
   "selection.areaContourTargetInvalid": "Select an unlocked polygon area on the current page first.",
-  "selection.areaContourFailed": "The contour could not be added. Check that it is inside the area (for a hole) or outside it (for an added region)."
+  "selection.areaContourFailed": "The contour could not be added. Check that it is inside the area (for a hole) or outside it (for an added region).",
+  "tool.magicFill": "Magic fill",
+  "tool.magicFill.hint": "Click inside a closed region to detect its boundary. Double-click to accept; Esc to cancel.",
+  "magicFill.previewHint": "Boundary detected. Double-click to accept or press Esc to cancel.",
+  "magicFill.openBoundary": "The boundary appears open or the detected region is too large. Check for gaps and try again.",
+  "magicFill.seedBoundary": "Click inside the region, away from the boundary line.",
+  "magicFill.failed": "Could not detect a reliable closed region. Try adjusting the drawing or tracing it manually."
 }
