@@ -414,6 +414,37 @@ export function renderContextBar(refs: ShellRefs, actions: PanelActions): void {
     controls.prepend(textToggle, fillField, el("div", "divider-v"));
   }
 
+  if (store.ui.activeTool === "magic-fill") {
+    const sensitivity = el("label", "context-number");
+    sensitivity.title = t("context.magicFillSensitivityHint");
+    sensitivity.append(el("span", "context-field-label", t("context.magicFillSensitivity")));
+    const threshold = el("input", "input context-number-input");
+    threshold.type = "range";
+    threshold.min = "130";
+    threshold.max = "240";
+    threshold.step = "5";
+    threshold.value = String(store.ui.magicFillThreshold);
+    threshold.setAttribute("aria-label", t("context.magicFillSensitivity"));
+    threshold.addEventListener("change", () =>
+      store.session.setMagicFillOptions({ threshold: Number(threshold.value) }),
+    );
+    sensitivity.append(threshold, el("span", "context-unit", String(store.ui.magicFillThreshold)));
+    const gapTolerance = el("label", "context-number");
+    gapTolerance.title = t("context.magicFillGapToleranceHint");
+    gapTolerance.append(el("span", "context-field-label", t("context.magicFillGapTolerance")));
+    const gapSelect = el("select", "select");
+    gapSelect.setAttribute("aria-label", t("context.magicFillGapTolerance"));
+    gapSelect.append(
+      option("0", t("context.magicFillGapOff"), store.ui.magicFillGapTolerance === 0),
+      option("1", t("context.magicFillGapOne"), store.ui.magicFillGapTolerance === 1),
+    );
+    gapSelect.addEventListener("change", () =>
+      store.session.setMagicFillOptions({ gapTolerance: Number(gapSelect.value) as 0 | 1 }),
+    );
+    gapTolerance.append(gapSelect);
+    controls.append(sensitivity, el("div", "divider-v"), gapTolerance, el("div", "divider-v"));
+  }
+
   refs.contextBar.append(controls);
 }
 
