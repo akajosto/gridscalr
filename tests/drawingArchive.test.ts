@@ -22,7 +22,14 @@ describe("drawing archive planning", () => {
       entry("notes/readme.txt"),
     ]);
 
-    expect(plan.entries.map((item) => [item.archivePath, item.fileName, item.format, item.status])).toEqual([
+    expect(
+      plan.entries.map((item) => [
+        item.archivePath,
+        item.fileName,
+        item.format,
+        item.status,
+      ]),
+    ).toEqual([
       ["Architectural/Level 01.PDF", "Level 01.PDF", "pdf", "ready"],
       ["Structural/Level 01.tif", "Level 01.tif", "tiff", "ready"],
       ["Scans/site plan.PNG", "site plan.PNG", "png", "adapter-required"],
