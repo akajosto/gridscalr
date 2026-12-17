@@ -9,6 +9,7 @@ on:
       - "src/**"
       - "tests/**"
       - "docs/**"
+      - "README.md"
       - "tests/canvasPointerNavigation.test.ts"
       - "tests/rasterController.test.ts"
       - "tests/viewport.test.ts"
