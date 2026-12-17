@@ -229,11 +229,12 @@ function toCommands(entities: readonly DxfEntity[]): {
         }
         break;
       }
-      case "ELLIPSE":
+      case "ELLIPSE": {
         points = ellipsePoints(entity);
         const delta = numeric(entity, 42, Math.PI * 2) - numeric(entity, 41, 0);
         closed = Math.abs(delta) < 1e-5 || Math.abs(delta) >= Math.PI * 2 - 1e-5;
         break;
+      }
       case "SPLINE": {
         const fit = repeatedPoints(entity, 11, 21);
         points = fit.length >= 2 ? fit : repeatedPoints(entity, 10, 20);
