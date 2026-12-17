@@ -4,7 +4,7 @@ import { SCHEMA_VERSION } from "../../src/model/types";
 
 /**
  * Schema 29 is the current project-file format. Schema 28 was the frozen 1.0
- * format (issue #430); schema 29 supersedes it additively (issue #546) with a
+ * format (issue #430); schema 30 supersedes it additively (issue #546) with a
  * deterministic migration from 28, so a 28 project still loads unchanged in
  * behaviour. Changing this constant is a format decision, not a routine bump.
  * It requires a deterministic migration from the previous schema, a committed
@@ -12,7 +12,7 @@ import { SCHEMA_VERSION } from "../../src/model/types";
  * corpus, and the schema status lines in docs/project-file.md, README.md,
  * docs/roadmap.md and AGENTS.md.
  */
-const FROZEN_SCHEMA_VERSION = 29;
+const FROZEN_SCHEMA_VERSION = 30;
 
 const FIXTURE_DIR = new URL("../../fixtures/legacy/", import.meta.url);
 
