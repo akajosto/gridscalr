@@ -197,7 +197,9 @@ export function itemLabel(item: MarkupItem, project: Project): string {
   if (item.kind === "callout") return item.text?.slice(0, 32) || t("kind.callout");
   if (item.kind === "stamp") return item.text?.slice(0, 32) || t("kind.stamp");
   if (item.kind === "delta")
-    return item.text ? t("measure.revisionShort", { text: item.text }) : t("measure.revision");
+    return item.text
+      ? t("measure.revisionShort", { text: item.text })
+      : t("measure.revision");
   if (item.kind === "cloud") return item.text?.slice(0, 32) || t("kind.cloud");
   if (item.kind === "symbol") return symbolName(item.symbolId);
   return itemKindLabel(item.kind);
