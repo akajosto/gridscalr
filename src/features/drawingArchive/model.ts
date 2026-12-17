@@ -1,5 +1,3 @@
-import { MAX_PACKAGE_TOTAL_BYTES, MAX_SOURCE_BYTES } from "../../io/limits";
-
 /**
  * Archive metadata returned by the desktop ZIP inspector. Names are archive
  * paths, not filesystem paths; they are retained verbatim for sheet identity.
@@ -38,6 +36,9 @@ export interface DrawingArchivePlan {
   totalUncompressedBytes: number;
 }
 
+/** Keep in sync with the desktop package limits and prove it in the model tests. */
+export const MAX_DRAWING_SOURCE_BYTES = 1024 * 1024 * 1024;
+export const MAX_DRAWING_ARCHIVE_TOTAL_BYTES = 2 * 1024 * 1024 * 1024;
 export const MAX_DRAWING_ARCHIVE_ENTRIES = 4096;
 const MAX_COMPRESSION_RATIO = 200;
 const COMPRESSION_RATIO_CHECK_BYTES = 16 * 1024 * 1024;
@@ -162,12 +163,12 @@ export function planDrawingArchive(
     ) {
       throw new Error(`The drawing archive has invalid size metadata for “${entry.name}”.`);
     }
-    if (sizeBytes > MAX_SOURCE_BYTES) {
+    if (sizeBytes > MAX_DRAWING_SOURCE_BYTES) {
       throw new Error(`“${entry.name}” is larger than the per-drawing size limit.`);
     }
 
     totalUncompressedBytes += sizeBytes;
-    if (totalUncompressedBytes > MAX_PACKAGE_TOTAL_BYTES) {
+    if (totalUncompressedBytes > MAX_DRAWING_ARCHIVE_TOTAL_BYTES) {
       throw new Error("The drawing archive exceeds the total uncompressed size limit.");
     }
 
