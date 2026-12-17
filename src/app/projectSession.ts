@@ -87,18 +87,18 @@ async function preparePickedDrawing(picked: {
   let pdfBytes: Uint8Array | null = null;
   if (extension === "png" || extension === "jpg" || extension === "jpeg") {
     if (picked.bytes.byteLength > MAX_RASTER_DRAWING_BYTES) {
-      throw new Error("The selected raster drawing exceeds the 200 MiB import limit.");
+      throw new Error(t("projectSession.rasterTooLarge"));
     }
     pdfBytes = await rasterDrawingToPdf(picked.bytes, extension === "png" ? "png" : "jpeg");
   } else if (extension === "dxf") {
     if (picked.bytes.byteLength > MAX_DXF_DRAWING_BYTES) {
-      throw new Error("The selected DXF drawing exceeds the 100 MiB import limit.");
+      throw new Error(t("projectSession.dxfTooLarge"));
     }
     const conversion = await dxfDrawingToPdf(picked.bytes);
     pdfBytes = conversion.bytes;
     if (conversion.skippedEntityTypes.length) {
       toast(
-        "Some DXF entities were not rendered: " + conversion.skippedEntityTypes.join(", ") + ".",
+        t("projectSession.skippedDxfEntities", { entities: conversion.skippedEntityTypes.join(", ") }),
         "warning",
       );
     }
@@ -113,7 +113,7 @@ async function preparePickedDrawing(picked: {
       path = base.slice(0, -4) + "-" + suffix + ".pdf";
     }
     if (await pathExists(path)) {
-      throw new Error("Could not create a unique converted drawing file beside the source.");
+      throw new Error(t("projectSession.sidecarUnavailable"));
     }
     await writeBinaryFile(path, pdfBytes);
   }
