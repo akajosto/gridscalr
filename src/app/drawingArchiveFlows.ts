@@ -53,7 +53,7 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
     const selection = await drawingArchiveDialog(
       picked.name,
       plan.entries,
-      plan.skipped.length + adapterRequired.length,
+      inspected.skipped.length + plan.skipped.length + adapterRequired.length,
     );
     if (!selection) {
       if (!plan.entries.some((entry) => entry.status === "ready")) {
@@ -88,9 +88,10 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
       if (after > before) imported += 1;
     }
 
-    if (adapterRequired.length || plan.skipped.length) {
+    if (adapterRequired.length || plan.skipped.length || inspected.skipped.length) {
+      const skippedCount = adapterRequired.length + plan.skipped.length + inspected.skipped.length;
       toast(
-        `Imported ${imported} PDF/TIFF drawing file(s). ${adapterRequired.length + plan.skipped.length} other archive entry/entries were skipped because their format is not yet supported for drawing import.`,
+        `Imported ${imported} PDF/TIFF drawing file(s). ${skippedCount} other archive entry/entries were skipped because their format is not yet supported for drawing import.`,
         "warning",
       );
     } else if (imported) {
