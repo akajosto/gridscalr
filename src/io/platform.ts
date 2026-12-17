@@ -53,6 +53,63 @@ export interface PickedPdf {
   bytes: Uint8Array;
 }
 
+export interface PickedDrawingArchive {
+  name: string;
+  path: string;
+}
+
+export interface DrawingArchiveInspection {
+  entries: {
+    archivePath: string;
+    fileName: string;
+    sizeBytes: number;
+    compressedSizeBytes: number;
+    format: "pdf" | "tiff" | "png" | "jpeg" | "dxf";
+    supported: boolean;
+  }[];
+  skipped: string[];
+  totalUncompressedBytes: number;
+}
+
+export interface ExtractedDrawingArchive {
+  extractionId: string;
+  entries: {
+    archivePath: string;
+    fileName: string;
+    format: "pdf" | "tiff" | "png" | "jpeg" | "dxf";
+    sizeBytes: number;
+    path: string;
+  }[];
+}
+
+/** Picks a ZIP containing drawing sheets; archive bytes stay out of WebView memory. */
+export async function pickDrawingArchive(): Promise<PickedDrawingArchive | null> {
+  if (!isTauri) throw new Error("Drawing ZIP import is currently available in the desktop app only.");
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const path = await open({
+    multiple: false,
+    directory: false,
+    filters: [{ name: "Drawing archive", extensions: ["zip"] }],
+  });
+  if (!path || Array.isArray(path)) return null;
+  return { name: path.split(/[\\/]/).pop() ?? "Drawings.zip", path };
+}
+
+export async function inspectDrawingArchive(path: string): Promise<DrawingArchiveInspection> {
+  if (!isTauri) throw new Error(t("platform.noDirectAccess"));
+  return tauriInvoke<DrawingArchiveInspection>("drawing_archive_inspect", { archivePath: path });
+}
+
+export async function extractDrawingArchive(path: string): Promise<ExtractedDrawingArchive> {
+  if (!isTauri) throw new Error(t("platform.noDirectAccess"));
+  return tauriInvoke<ExtractedDrawingArchive>("drawing_archive_extract", { archivePath: path });
+}
+
+export async function cleanupDrawingArchive(extractionId: string): Promise<void> {
+  if (!isTauri) return;
+  await tauriInvoke("drawing_archive_cleanup", { extractionId });
+}
+
 /** Picks a drawing: PDF or a scanned TIF. */
 export async function pickDrawing(): Promise<PickedPdf | null> {
   if (isTauri) {
