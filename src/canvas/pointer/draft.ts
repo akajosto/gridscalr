@@ -3,7 +3,7 @@ import { dedupeLast } from "../geometry";
 import { findItem } from "../../model/layers";
 import { textBoxLayout } from "../../model/annotations";
 import { applyItemText } from "../../model/commands/editorText";
-import { setMeasurementVolumeDepth } from "../../model/commands/editorItems";
+import { addAreaContour, setMeasurementVolumeDepth } from "../../model/commands/editorItems";
 import type { Layer, MarkupItem, PageSize, Point } from "../../model/types";
 import { store } from "../../state/store";
 import { t } from "../../i18n";
@@ -194,6 +194,23 @@ export class DraftLifecycle {
       return;
     }
     if (!this.current) return;
+    if (this.current.kind === "area-contour") {
+      const draft = this.current;
+      const points = dedupeLast(draft.points);
+      this.current = null;
+      this.host.clearSnap();
+      let added = false;
+      if (points.length >= 3) {
+        store.mutate((project) => {
+          added = addAreaContour(project, draft.itemId, draft.role, points);
+        }, "change");
+      }
+      store.session.clearAreaContourMode();
+      store.setTool("select");
+      if (!added) toast(t("selection.areaContourFailed"), "warning");
+      this.host.drawInteraction();
+      return;
+    }
     if (
       this.current.kind === "radius" ||
       this.current.kind === "diameter" ||
@@ -324,9 +341,20 @@ export class DraftLifecycle {
       this.host.drawInteraction();
       return;
     }
-    if (!this.current) return;
+    if (!this.current) {
+      if (store.ui.areaContourMode) {
+        store.session.clearAreaContourMode();
+        store.setTool("select");
+      }
+      return;
+    }
+    const wasAreaContour = this.current.kind === "area-contour";
     this.current = null;
     this.host.clearSnap();
+    if (wasAreaContour) {
+      store.session.clearAreaContourMode();
+      store.setTool("select");
+    }
     this.host.drawInteraction();
   }
 }
