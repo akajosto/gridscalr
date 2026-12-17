@@ -152,7 +152,7 @@ function traceContours(
     let previousDirection = -1;
     const loop: Point[] = [];
     let closed = false;
-    for (let step = 0; step < 2 * (width + height) + filled.length; step += 1) {
+    for (let step = 0; step < 4 * filled.length + 4; step += 1) {
       loop.push({ x: current % (width + 1), y: Math.floor(current / (width + 1)) });
       const choices = edges.get(current);
       if (!choices?.length) break;
