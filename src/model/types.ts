@@ -194,7 +194,6 @@ export interface ManualCalibration {
 
 export type Calibration = ReferenceCalibration | ManualCalibration;
 
-/** A named calibration on a page. Optional polygon bounds identify a local scale region. */
 export interface PageCalibration {
   id: string;
   name: string;
