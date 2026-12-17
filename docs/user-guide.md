@@ -445,6 +445,7 @@ Choose **Area** (`A`) and click **Polygon**, **Rectangle**, or **Ellipse** in th
 - Hold `Shift` while dragging a quick area to make a square or circle.
 - Choose **Add** or **Deduct** under **Area mode** in the measurement flyout before drawing. Deductions are subtracted inside the same category and room.
 - The context bar shows the current shape and area mode in its compact summary; click it to change them.
+- To extend an existing polygon without creating another takeoff row, select it and right-click **Add region to this area**. To deduct an internal opening, choose **Punch hole in this area**. Draw the new contour and close it by clicking its first point or double-clicking. Each contour has its own editable vertex handles; double-click any boundary segment to insert another node.
 - **Magic fill** is in the measurement tools. Click inside a closed room or other bounded region to detect its outline from the current PDF page. The preview includes enclosed obstacles as holes; double-click to accept it as one area measurement, or press `Esc` to cancel. A one-pixel gap-closing pass helps with small breaks in linework. If the region reaches an open boundary or appears too large, GridScalr warns instead of accepting an unreliable quantity.
 
 ### Count
