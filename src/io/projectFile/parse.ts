@@ -44,6 +44,8 @@ function normalizePageState(value: unknown): PageState | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const rawPage = value as {
     calibration?: unknown;
+    calibrations?: unknown;
+    activeCalibrationId?: unknown;
     scaleLocked?: unknown;
     name?: unknown;
     building?: unknown;
@@ -51,15 +53,43 @@ function normalizePageState(value: unknown): PageState | undefined {
     ocr?: unknown;
   };
   const cal = normalizeCalibration(rawPage.calibration);
+  const rawCalibrations = Array.isArray(rawPage.calibrations) ? rawPage.calibrations : [];
+  const calibrations = rawCalibrations.flatMap((value) => {
+    if (typeof value !== "object" || value === null) return [];
+    const raw = value as { id?: unknown; name?: unknown; calibration?: unknown; region?: unknown };
+    const calibration = normalizeCalibration(raw.calibration);
+    const id = typeof raw.id === "string" && raw.id ? raw.id : calibration?.id;
+    const label = typeof raw.name === "string" ? raw.name.trim().slice(0, 80) : "";
+    if (!calibration || !id || !label || id !== calibration.id) return [];
+    const region = Array.isArray(raw.region) && raw.region.length >= 3 && raw.region.length <= 500 &&
+      raw.region.every((point) => typeof point === "object" && point !== null &&
+        typeof (point as { x?: unknown }).x === "number" && Number.isFinite((point as { x: number }).x) &&
+        typeof (point as { y?: unknown }).y === "number" && Number.isFinite((point as { y: number }).y))
+      ? raw.region.map((point) => ({ x: (point as { x: number }).x, y: (point as { y: number }).y }))
+      : undefined;
+    return [{ id, name: label, calibration, ...(region ? { region } : {}) }];
+  });
+  const uniqueCalibrations = calibrations.filter((entry, index) =>
+    calibrations.findIndex((candidate) => candidate.id === entry.id) === index &&
+    calibrations.findIndex((candidate) => candidate.name.toLocaleLowerCase() === entry.name.toLocaleLowerCase()) === index
+  );
+  const activeCalibrationId = typeof rawPage.activeCalibrationId === "string" &&
+    uniqueCalibrations.some((entry) => entry.id === rawPage.activeCalibrationId)
+      ? rawPage.activeCalibrationId
+      : uniqueCalibrations[0]?.id;
   const name = typeof rawPage.name === "string" ? rawPage.name.trim().slice(0, 80) : "";
   const building = typeof rawPage.building === "string" ? rawPage.building.trim().slice(0, 80) : "";
   const floor = typeof rawPage.floor === "string" ? rawPage.floor.trim().slice(0, 80) : "";
   const ocr = normalizeOcr(rawPage.ocr);
-  if (!cal && !name && !building && !floor && !ocr) return undefined;
+  if (!cal && !uniqueCalibrations.length && !name && !building && !floor && !ocr) return undefined;
   const state: PageState = {};
-  if (cal) {
+  if (uniqueCalibrations.length) {
+    state.calibrations = uniqueCalibrations;
+    state.activeCalibrationId = activeCalibrationId;
+    state.calibration = uniqueCalibrations.find((entry) => entry.id === activeCalibrationId)?.calibration ?? uniqueCalibrations[0].calibration;
+    if (rawPage.scaleLocked === true) state.scaleLocked = true;
+  } else if (cal) {
     state.calibration = cal;
-    // A lock without a scale is meaningless and is discarded.
     if (rawPage.scaleLocked === true) state.scaleLocked = true;
   }
   if (name) state.name = name;
