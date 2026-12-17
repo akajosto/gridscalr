@@ -179,7 +179,7 @@ export function setPageCalibration(
     // calibration to all pages.
     if (state.scaleLocked) continue;
     const cloned = cloneCalibration(calibration);
-    const existing = state.calibrations ?? [];
+    const existing = state.calibrations ?? (state.calibration ? [{ id: state.calibration.id, name: "Default scale", calibration: cloneCalibration(state.calibration) }] : []);
     const match = existing.find((entry) => entry.id === cloned.id);
     const entry: PageCalibration = {
       id: cloned.id,
@@ -200,7 +200,10 @@ export function setPageCalibration(
     for (const layer of project.layers) {
       if (layer.kind !== "measure") continue;
       for (const item of layer.items) {
-        if (changed.includes(item.pageId)) item.scale = { ...scale };
+        if (changed.includes(item.pageId)) {
+          item.scale = { ...scale };
+          item.calibrationId = calibration.id;
+        }
       }
     }
   }
@@ -219,7 +222,7 @@ export function addNamedPageCalibration(
   if (!state || state.scaleLocked) return null;
   const cleanName = name.trim().slice(0, 80);
   if (!cleanName) throw new Error("A calibration name is required.");
-  const current = state.calibrations ?? [];
+  const current = state.calibrations ?? (state.calibration ? [{ id: state.calibration.id, name: "Default scale", calibration: cloneCalibration(state.calibration) }] : []);
   if (current.some((entry) => entry.name.toLocaleLowerCase() === cleanName.toLocaleLowerCase() && entry.id !== calibration.id)) {
     throw new Error("A calibration with that name already exists on this page.");
   }
