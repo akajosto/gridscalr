@@ -10,7 +10,7 @@ import type { Draft } from "../draftRenderer";
 export interface CreationItemOptions {
   text?: string;
   areaShape?: AreaShape;
-  areaContours?: import("../../model/types").AreaContour[];
+  areaContours?: AreaContour[];
   highlightShape?: "stroke" | "rectangle" | "polygon";
   symbolId?: string;
   status?: InspectionStatus;
