@@ -122,24 +122,27 @@ export function pageCalibration(
   project: Project | null,
   pageId: PageId | null | undefined,
 ): Calibration | undefined {
-  return activePageCalibration(project, pageId)?.calibration ?? pageStateOf(project, pageId)?.calibration;
+  return (
+    activePageCalibration(project, pageId)?.calibration ?? pageStateOf(project, pageId)?.calibration
+  );
 }
-
 
 function pointInCalibrationRegion(point: Point, polygon: readonly Point[]): boolean {
   let inside = false;
   for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index++) {
     const current = polygon[index];
     const prior = polygon[previous];
-    const cross = (point.x - prior.x) * (current.y - prior.y) -
-      (point.y - prior.y) * (current.x - prior.x);
-    const onSegment = Math.abs(cross) < 1e-7 &&
+    const cross =
+      (point.x - prior.x) * (current.y - prior.y) - (point.y - prior.y) * (current.x - prior.x);
+    const onSegment =
+      Math.abs(cross) < 1e-7 &&
       point.x >= Math.min(prior.x, current.x) - 1e-7 &&
       point.x <= Math.max(prior.x, current.x) + 1e-7 &&
       point.y >= Math.min(prior.y, current.y) - 1e-7 &&
       point.y <= Math.max(prior.y, current.y) + 1e-7;
     if (onSegment) return true;
-    const intersects = (current.y > point.y) !== (prior.y > point.y) &&
+    const intersects =
+      current.y > point.y !== prior.y > point.y &&
       point.x < ((prior.x - current.x) * (point.y - current.y)) / (prior.y - current.y) + current.x;
     if (intersects) inside = !inside;
   }
@@ -166,8 +169,7 @@ export function pageCalibrationAtPoint(
   const regional = entries
     .filter((entry) => entry.region && pointInCalibrationRegion(point, entry.region))
     .sort(
-      (left, right) =>
-        calibrationRegionArea(left.region!) - calibrationRegionArea(right.region!),
+      (left, right) => calibrationRegionArea(left.region!) - calibrationRegionArea(right.region!),
     );
   if (regional.length) return regional[0];
   const active = activePageCalibration(project, pageId);

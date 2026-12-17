@@ -44,7 +44,6 @@ function makeMeasurement(page: number): MarkupItem {
 }
 
 describe("calibration", () => {
-
   it("selects a local calibration region for measurements and falls back to the page scale", () => {
     const project = makeProject(1);
     const pageId = pageIdFor(1);
@@ -61,14 +60,16 @@ describe("calibration", () => {
     expect(pageCalibrationAtPoint(project, pageId, { x: 500, y: 500 })?.id).toBe(pageWide.id);
   });
 
-
   it("keeps multiple named calibrations on one page and switches the active scale", () => {
     const project = makeProject(1);
     const first = createManualCalibration(100);
     const second = createManualCalibration(50);
     addNamedPageCalibration(project, pageIdFor(1), first, "Architectural");
     addNamedPageCalibration(project, pageIdFor(1), second, "Structural");
-    expect(pageCalibrations(project, pageIdFor(1)).map((entry) => entry.name)).toEqual(["Architectural", "Structural"]);
+    expect(pageCalibrations(project, pageIdFor(1)).map((entry) => entry.name)).toEqual([
+      "Architectural",
+      "Structural",
+    ]);
     expect(activePageCalibration(project, pageIdFor(1))?.id).toBe(second.id);
     expect(setActivePageCalibration(project, pageIdFor(1), first.id)).toBe(true);
     expect(pageCalibration(project, pageIdFor(1))?.id).toBe(first.id);
@@ -92,7 +93,9 @@ describe("calibration", () => {
   it("rejects duplicate calibration names on the same page", () => {
     const project = makeProject(1);
     addNamedPageCalibration(project, pageIdFor(1), createManualCalibration(100), "Main");
-    expect(() => addNamedPageCalibration(project, pageIdFor(1), createManualCalibration(50), "main")).toThrow(/already exists/);
+    expect(() =>
+      addNamedPageCalibration(project, pageIdFor(1), createManualCalibration(50), "main"),
+    ).toThrow(/already exists/);
     expect(pageCalibrations(project, pageIdFor(1))).toHaveLength(1);
   });
 

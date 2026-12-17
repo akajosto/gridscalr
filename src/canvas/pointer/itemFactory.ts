@@ -77,7 +77,9 @@ export function createItemInStore(
   let layerId = "";
   let itemId = "";
   const selectedCalibration = pageCalibrationAtPoint(project, pageId, points[0] ?? { x: 0, y: 0 });
-  const scale = selectedCalibration ? calibrationScaleSnapshot(selectedCalibration.calibration) : null;
+  const scale = selectedCalibration
+    ? calibrationScaleSnapshot(selectedCalibration.calibration)
+    : null;
   store.mutate((project) => {
     const layer = ensureActiveLayer(project, layerKind, pageId);
     const now = new Date().toISOString();

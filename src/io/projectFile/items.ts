@@ -52,9 +52,7 @@ export function normalizeItem(
   const now = new Date().toISOString();
   const scale = raw.scale;
   const calibrationId =
-    isMeasurementKind(raw.kind) &&
-    typeof raw.calibrationId === "string" &&
-    raw.calibrationId.trim()
+    isMeasurementKind(raw.kind) && typeof raw.calibrationId === "string" && raw.calibrationId.trim()
       ? raw.calibrationId.trim().slice(0, 120)
       : undefined;
   const isMeasure = isMeasurementKind(raw.kind);

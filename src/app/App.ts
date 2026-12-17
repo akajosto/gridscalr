@@ -216,11 +216,14 @@ export class App {
       openPdf: () => void this.session.openPdfFlow(),
       openProject: () => void this.session.openProjectFlow(),
       importProjectPages: () => void importProjectPagesFlow(this.hosts.projectImportHost()),
-      importDrawingArchive: () => void importDrawingArchiveFlow({
-        ...this.hosts.projectImportHost(),
-        recommendSourceStorage: (path, name, kind) => this.sourceStorage.recommendImport(path, name, kind),
-        prepareSourceStorage: (path, name, sha256) => this.sourceStorage.prepareImportCopy(path, name, sha256),
-      }),
+      importDrawingArchive: () =>
+        void importDrawingArchiveFlow({
+          ...this.hosts.projectImportHost(),
+          recommendSourceStorage: (path, name, kind) =>
+            this.sourceStorage.recommendImport(path, name, kind),
+          prepareSourceStorage: (path, name, sha256) =>
+            this.sourceStorage.prepareImportCopy(path, name, sha256),
+        }),
       newProject: () => void this.session.newProjectFlow(),
       closeProject: () => void this.session.closeProjectFlow(),
       quit: () => void this.session.quitFlow(),

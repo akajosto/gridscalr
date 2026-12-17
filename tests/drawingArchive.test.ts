@@ -25,12 +25,7 @@ describe("drawing archive planning", () => {
     ]);
 
     expect(
-      plan.entries.map((item) => [
-        item.archivePath,
-        item.fileName,
-        item.format,
-        item.status,
-      ]),
+      plan.entries.map((item) => [item.archivePath, item.fileName, item.format, item.status]),
     ).toEqual([
       ["Architectural/Level 01.PDF", "Level 01.PDF", "pdf", "ready"],
       ["Structural/Level 01.tif", "Level 01.tif", "tiff", "ready"],
@@ -38,7 +33,9 @@ describe("drawing archive planning", () => {
       ["Scans/site plan.jpeg", "site plan.jpeg", "jpeg", "adapter-required"],
       ["CAD/site plan.dxf", "site plan.dxf", "dxf", "adapter-required"],
     ]);
-    expect(plan.skipped).toEqual([{ archivePath: "notes/readme.txt", reason: "unsupportedFormat" }]);
+    expect(plan.skipped).toEqual([
+      { archivePath: "notes/readme.txt", reason: "unsupportedFormat" },
+    ]);
     expect(plan.totalUncompressedBytes).toBe(5 * 1024);
   });
 
@@ -79,9 +76,9 @@ describe("drawing archive planning", () => {
   });
 
   it("rejects duplicate paths case-insensitively", () => {
-    expect(() =>
-      planDrawingArchive([entry("Plans/Plan.pdf"), entry("plans/plan.PDF")]),
-    ).toThrow(/more than once/i);
+    expect(() => planDrawingArchive([entry("Plans/Plan.pdf"), entry("plans/plan.PDF")])).toThrow(
+      /more than once/i,
+    );
   });
 
   it("rejects symbolic links and encrypted entries", () => {
@@ -117,14 +114,12 @@ describe("drawing archive planning", () => {
   });
 
   it("rejects suspicious compression ratios before import", () => {
-    expect(() =>
-      planDrawingArchive([entry("Plans/large.pdf", 64 * 1024 * 1024, 1024)]),
-    ).toThrow(/compressed too aggressively/i);
+    expect(() => planDrawingArchive([entry("Plans/large.pdf", 64 * 1024 * 1024, 1024)])).toThrow(
+      /compressed too aggressively/i,
+    );
   });
 
   it("rejects an archive with no supported drawing entries", () => {
-    expect(() => planDrawingArchive([entry("notes.txt")])).toThrow(
-      /no supported drawing files/i,
-    );
+    expect(() => planDrawingArchive([entry("notes.txt")])).toThrow(/no supported drawing files/i);
   });
 });

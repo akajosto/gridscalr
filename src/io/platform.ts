@@ -84,7 +84,8 @@ export interface ExtractedDrawingArchive {
 
 /** Picks a ZIP containing drawing sheets; archive bytes stay out of WebView memory. */
 export async function pickDrawingArchive(): Promise<PickedDrawingArchive | null> {
-  if (!isTauri) throw new Error("Drawing ZIP import is currently available in the desktop app only.");
+  if (!isTauri)
+    throw new Error("Drawing ZIP import is currently available in the desktop app only.");
   const { open } = await import("@tauri-apps/plugin-dialog");
   const path = await open({
     multiple: false,

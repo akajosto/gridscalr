@@ -105,13 +105,14 @@ export function validateDrawingArchivePath(name: string): void {
   ]);
   const segments = name.split("/");
   if (
-    segments.some((segment) =>
-      !segment ||
-      segment === "." ||
-      segment === ".." ||
-      /[<>:"|?*]/.test(segment) ||
-      /[. ]$/.test(segment) ||
-      reservedNames.has(segment.split(".")[0].toLowerCase())
+    segments.some(
+      (segment) =>
+        !segment ||
+        segment === "." ||
+        segment === ".." ||
+        /[<>:"|?*]/.test(segment) ||
+        /[. ]$/.test(segment) ||
+        reservedNames.has(segment.split(".")[0].toLowerCase()),
     )
   ) {
     throw new Error(`Unsafe archive entry name: ${name}`);

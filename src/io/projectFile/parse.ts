@@ -90,8 +90,7 @@ function normalizePageState(value: unknown): PageState | undefined {
     (entry, index) =>
       calibrations.findIndex((candidate) => candidate.id === entry.id) === index &&
       calibrations.findIndex(
-        (candidate) =>
-          candidate.name.toLocaleLowerCase() === entry.name.toLocaleLowerCase(),
+        (candidate) => candidate.name.toLocaleLowerCase() === entry.name.toLocaleLowerCase(),
       ) === index,
   );
   const activeCalibrationId =

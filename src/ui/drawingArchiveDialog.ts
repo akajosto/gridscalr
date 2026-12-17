@@ -12,7 +12,9 @@ export async function drawingArchiveDialog(
   entries: readonly PlannedDrawingEntry[],
   skippedCount: number,
 ): Promise<DrawingArchiveDialogResult | null> {
-  const ordered = entries.filter((entry) => entry.status === "ready").map((entry) => ({ ...entry }));
+  const ordered = entries
+    .filter((entry) => entry.status === "ready")
+    .map((entry) => ({ ...entry }));
   if (!ordered.length) return null;
 
   const body = el("div", "form-stack drawing-archive-import");
