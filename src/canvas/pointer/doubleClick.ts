@@ -127,20 +127,30 @@ export function handleDoubleClick(screen: Point, context: DoubleClickContext): v
     return;
   }
 
+  if (hit.item.kind === "area" && areaShapeOf(hit.item) === "polygon") {
+    const segment = nearestAreaContourSegment(hit.item, page, 7 / context.viewZoom());
+    if (segment) {
+      store.mutate((project) => {
+        insertItemPoint(
+          project,
+          hit.item.id,
+          segment.afterIndex,
+          segment.point,
+          segment.contourIndex,
+        );
+      }, "change");
+    }
+    return;
+  }
   const segment = findSegment(
     hit.item,
     page,
     7 / context.viewZoom(),
-    hit.item.kind === "area" ||
-      hit.item.kind === "rect" ||
+    hit.item.kind === "rect" ||
       hit.item.kind === "ellipse" ||
       (hit.item.kind === "highlight" && hit.item.highlightShape === "polygon"),
   );
-  if (
-    segment &&
-    ["length", "area", "pen"].includes(hit.item.kind) &&
-    (hit.item.kind !== "area" || areaShapeOf(hit.item) === "polygon")
-  ) {
+  if (segment && ["length", "pen"].includes(hit.item.kind)) {
     const insert = nearestPointOnSegment(
       pointToItemLocal(hit.item, page),
       hit.item.points[segment.index],
