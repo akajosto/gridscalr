@@ -25,6 +25,12 @@ function scalePoint(point: Point, anchor: Point, scale: number): Point {
 export function scaleItemAround(item: MarkupItem, scale: number, anchor: Point): void {
   if (!Number.isFinite(scale) || scale <= 0) return;
   item.points = item.points.map((point) => scalePoint(point, anchor, scale));
+  if (item.areaContours?.length) {
+    item.areaContours = item.areaContours.map((contour) => ({
+      ...contour,
+      points: contour.points.map((point) => scalePoint(point, anchor, scale)),
+    }));
+  }
   if (item.symbolSize !== undefined) item.symbolSize = clampSymbolSize(item.symbolSize * scale);
   if (item.fontSize !== undefined) item.fontSize = clampTextSize(item.fontSize * scale);
   if (item.labelSize !== undefined) {
