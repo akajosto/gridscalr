@@ -55,6 +55,6 @@ describe("schema 30 → 31 migration", () => {
       .flatMap((layer) => layer.items)
       .find((item) => item.id === area.id);
     expect(roundTrip.schemaVersion).toBe(31);
-    expect(restored?.areaContours).toEqual(area.areaContours);
+    expect(restored?.kind === "area" ? restored.areaContours : undefined).toEqual(area.areaContours);
   });
 });
