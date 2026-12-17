@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 /**
  * Archive metadata returned by the desktop ZIP inspector. Names are archive
  * paths, not filesystem paths; they are retained verbatim for sheet identity.
@@ -76,7 +77,7 @@ export function validateDrawingArchivePath(name: string): void {
       return code < 32 || (code >= 127 && code <= 159);
     })
   ) {
-    throw new Error(`Unsafe archive entry name: ${name || "(empty)"}`);
+    throw new Error(t("drawingArchive.unsafeEntryName", { name: name || "(empty)" }));
   }
 
   const reservedNames = new Set([
@@ -115,7 +116,7 @@ export function validateDrawingArchivePath(name: string): void {
         reservedNames.has(segment.split(".")[0].toLowerCase()),
     )
   ) {
-    throw new Error(`Unsafe archive entry name: ${name}`);
+    throw new Error(t("drawingArchive.unsafeEntryName", { name }));
   }
 }
 
