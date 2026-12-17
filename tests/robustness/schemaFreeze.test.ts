@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { SCHEMA_VERSION } from "../../src/model/types";
 
 /**
- * Schema 30 is the current project-file format. Schema 28 was the frozen 1.0
- * format (issue #430); schema 30 supersedes it additively (issue #546) with a
- * deterministic migration from 28, so a 28 project still loads unchanged in
- * behaviour. Changing this constant is a format decision, not a routine bump.
+ * Schema 30 is the current project-file format. Schema 28 remains the frozen
+ * 1.0 format (issue #430); schema 29 added takeoff templates and schema 30
+ * adds named page calibrations with a deterministic migration from 29.
+ * Changing this constant is a format decision, not a routine bump.
  * It requires a deterministic migration from the previous schema, a committed
  * fixture for the new schema, round-trip and determinism tests, the extended
  * corpus, and the schema status lines in docs/project-file.md, README.md,
