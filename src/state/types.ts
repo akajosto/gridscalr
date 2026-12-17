@@ -16,6 +16,7 @@ export type ToolId =
   | "calibrate"
   | "length"
   | "area"
+  | "magic-fill"
   | "count"
   | "radius"
   | "diameter"
