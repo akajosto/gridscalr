@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { PlannedDrawingEntry } from "../features/drawingArchive";
 import { el } from "./dom";
 import { showModal } from "./dialogs";
@@ -24,13 +25,13 @@ export async function drawingArchiveDialog(
     "p",
     "export-note",
     skippedCount
-      ? `${skippedCount} unsupported non-drawing file(s) will be skipped. Review and reorder the drawing sheets before importing.`
-      : "Review and reorder the drawing sheets before importing.",
+      ? t("drawingArchive.skippedEntries", { count: skippedCount })
+      : t("drawingArchive.reviewOrder"),
   );
   body.append(summary, list, note);
 
   const render = () => {
-    summary.textContent = `${ordered.length} drawing file(s) selected`;
+    summary.textContent = t("drawingArchive.selectedCount", { count: ordered.length });
     list.replaceChildren();
     ordered.forEach((entry, index) => {
       const row = el("li", "drawing-archive-row");
@@ -68,13 +69,13 @@ export async function drawingArchiveDialog(
   render();
 
   const result = await showModal({
-    title: "Import drawing archive",
+    title: t("drawingArchive.importTitle"),
     subtitle: fileName,
     body,
     wide: true,
     actions: [
-      { label: "Cancel", value: "__cancel__", ghost: true },
-      { label: "Import drawings", value: "import", primary: true },
+      { label: t("common.cancel"), value: "__cancel__", ghost: true },
+      { label: t("drawingArchive.importButton"), value: "import", primary: true },
     ],
   });
   return result === "import" ? { entries: [...ordered] } : null;
