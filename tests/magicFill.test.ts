@@ -106,12 +106,11 @@ describe("magic fill raster boundary detection", () => {
       grayInk(rgba, width, 4, y, 190);
       grayInk(rgba, width, 18, y, 190);
     }
-    expect(
-      detectMagicFill(rgba, width, height, { x: 10, y: 10 }, 1, { threshold: 205 }).ok,
-    ).toBe(true);
-    expect(
-      detectMagicFill(rgba, width, height, { x: 10, y: 10 }, 1, { threshold: 180 }).ok,
-    ).toBe(false);
+    expect(detectMagicFill(rgba, width, height, { x: 10, y: 10 }, 1, { threshold: 205 }).ok).toBe(
+      true,
+    );
+    expect(detectMagicFill(rgba, width, height, { x: 10, y: 10 }, 1, { threshold: 180 }).ok).toBe(
+      false,
+    );
   });
-
 });

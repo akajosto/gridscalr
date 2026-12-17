@@ -101,13 +101,12 @@ export function addAreaContour(
   if (role === "hole") {
     if (!points.every((point) => pointInAreaItem(point, item))) return false;
     if (
-      existing.some(
-        (contour) =>
-          contour.points.some(
-            (point) =>
-              pointInPolygon(point, points) &&
-              (contour.role === "hole" || pointInAreaItem(point, item)),
-          ),
+      existing.some((contour) =>
+        contour.points.some(
+          (point) =>
+            pointInPolygon(point, points) &&
+            (contour.role === "hole" || pointInAreaItem(point, item)),
+        ),
       )
     )
       return false;

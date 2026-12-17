@@ -23,10 +23,9 @@ function detectMagicFillInWorker(
       worker.terminate();
       reject(event.error ?? new Error(event.message));
     };
-    worker.postMessage(
-      { rgba, width, height, seed, pageScale, options },
-      [rgba.buffer as ArrayBuffer],
-    );
+    worker.postMessage({ rgba, width, height, seed, pageScale, options }, [
+      rgba.buffer as ArrayBuffer,
+    ]);
   });
 }
 
