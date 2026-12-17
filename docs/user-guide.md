@@ -445,6 +445,7 @@ Choose **Area** (`A`) and click **Polygon**, **Rectangle**, or **Ellipse** in th
 - Hold `Shift` while dragging a quick area to make a square or circle.
 - Choose **Add** or **Deduct** under **Area mode** in the measurement flyout before drawing. Deductions are subtracted inside the same category and room.
 - The context bar shows the current shape and area mode in its compact summary; click it to change them.
+- **Magic fill** is in the measurement tools. Click inside a closed room or other bounded region to detect its outline from the current PDF page. The preview includes enclosed obstacles as holes; double-click to accept it as one area measurement, or press `Esc` to cancel. A one-pixel gap-closing pass helps with small breaks in linework. If the region reaches an open boundary or appears too large, GridScalr warns instead of accepting an unreliable quantity.
 
 ### Count
 
