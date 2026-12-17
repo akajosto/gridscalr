@@ -1,4 +1,7 @@
 import { arcGeometry, constrainAngle, distance } from "../../model/geometry";
+import { areaShapeOf } from "../../model/area";
+import { findItem, itemIsLocked } from "../../model/layers";
+import { currentPageId } from "../../model/pages";
 import { constrainSquare } from "../geometry";
 import type { AreaShape, InspectionStatus, ItemKind, MarkupItem, Point } from "../../model/types";
 import { store, type ToolId } from "../../state/store";
@@ -166,6 +169,51 @@ export function handleCreationDown(
     return;
   }
 
+  if (tool === "area" && store.ui.areaContourMode) {
+    const mode = store.ui.areaContourMode;
+    const project = store.project;
+    const found = project ? findItem(project, mode.itemId) : undefined;
+    if (
+      !project ||
+      !found ||
+      found.item.kind !== "area" ||
+      areaShapeOf(found.item) !== "polygon" ||
+      found.item.pageId !== currentPageId(project, store.ui.page) ||
+      itemIsLocked(found.item, found.layer)
+    ) {
+      toast(t("selection.areaContourTargetInvalid"), "warning");
+      store.session.clearAreaContourMode();
+      store.setTool("select");
+      return;
+    }
+    if (event.detail > 1) {
+      context.finishDraft();
+      return;
+    }
+    let snapped = event.altKey ? page : context.snapPoint(page, mode.itemId);
+    const draft = context.getDraft();
+    if (draft && draft.kind === "area-contour" && draft.itemId === mode.itemId) {
+      const last = draft.points[draft.points.length - 1];
+      if (event.altKey) snapped = context.constrainAxis(last, page);
+      else if (event.shiftKey) snapped = constrainAngle(last, snapped);
+      if (draft.points.length >= 3 && distance(snapped, draft.points[0]) < 10 / context.viewZoom()) {
+        context.finishDraft();
+        return;
+      }
+      if (distance(last, snapped) > 0.001) draft.points.push(snapped);
+      draft.cursor = snapped;
+    } else {
+      context.setDraft({
+        kind: "area-contour",
+        itemId: mode.itemId,
+        role: mode.role,
+        points: [snapped],
+        cursor: snapped,
+      });
+    }
+    context.drawInteraction();
+    return;
+  }
   if (tool === "area" && store.ui.measureAreaShape !== "polygon") {
     if (event.detail > 1) return;
     const snapped = context.snapPoint(page);
@@ -316,6 +364,7 @@ export function handleCreationDown(
 const AXIS_CONSTRAINED_DRAFTS: ReadonlySet<string> = new Set([
   "length",
   "area",
+  "area-contour",
   "volume",
   "cloud",
   "highlight-polygon",
