@@ -53,7 +53,8 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   Review and reorder PDF, TIFF, PNG, JPEG and ASCII DXF sheets before import.
   Raster and common 2D ASCII DXF drawings are converted to PDF; unsafe archive
   paths, duplicate entries, encrypted files, symlinks and oversized archives
-  are rejected. Unsupported DXF entities are reported rather than guessed.
+  are rejected. Unsupported DXF entities are reported rather than guessed;
+  DXF conversion is monochrome and does not preserve CAD layer colours or lineweights.
 - Keep multiple named calibrations on one page. Each new measurement retains
   the calibration active when it was created, so changing the page's active
   scale does not silently recalculate existing quantities.
