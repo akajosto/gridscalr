@@ -446,13 +446,16 @@ export function updateDraftFromPointer(
     draft.cursor = page;
   } else {
     const axisConstrained = event.altKey && AXIS_CONSTRAINED_DRAFTS.has(draft.kind);
-    let snapped = axisConstrained ? page : context.snapPoint(page);
+    let snapped = axisConstrained
+      ? page
+      : context.snapPoint(page, draft.kind === "area-contour" ? draft.itemId : undefined);
     if (axisConstrained && draft.points.length) {
       snapped = context.constrainAxis(draft.points[draft.points.length - 1], page);
     } else if (
       event.shiftKey &&
       (draft.kind === "length" ||
         draft.kind === "area" ||
+        draft.kind === "area-contour" ||
         draft.kind === "cloud" ||
         draft.kind === "highlight-polygon") &&
       draft.points.length
