@@ -286,6 +286,26 @@ export async function readFileBytes(path: string): Promise<Uint8Array> {
   throw new Error(t("platform.unexpectedResponse"));
 }
 
+/** Writes generated binary data to an existing app-managed staging path. */
+export async function writeBinaryFile(
+  path: string,
+  bytes: Uint8Array,
+  options: SaveOptions = {},
+): Promise<void> {
+  if (!isTauri) throw new Error(t("platform.noDirectAccess"));
+  assertWritablePath(path, options.forbiddenPaths ?? []);
+  let binary = "";
+  const chunk = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
+  }
+  await tauriInvoke("write_binary_base64", {
+    path,
+    data: btoa(binary),
+    protectedPaths: options.forbiddenPaths ?? [],
+  });
+}
+
 export async function readFileText(path: string): Promise<string> {
   if (!isTauri) throw new Error(t("platform.noDirectAccess"));
   return tauriInvoke<string>("read_text", { path });
