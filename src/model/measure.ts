@@ -165,7 +165,8 @@ export function itemScaleWarning(item: MarkupItem, project: Project): string | n
     if (selected) {
       const expected = calibrationScaleSnapshot(selected.calibration);
       const relative =
-        Math.abs(item.scale.pointsPerMeter - expected.pointsPerMeter) / expected.pointsPerMeter;
+        Math.abs(item.scale.pointsPerMeter - expected.pointsPerMeter) /
+        expected.pointsPerMeter;
       if (relative <= 0.0005 && item.scale.sourceUnit === expected.sourceUnit) return null;
     }
   }
