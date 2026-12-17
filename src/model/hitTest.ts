@@ -1,4 +1,4 @@
-import { distanceToAreaShape, areaShapeOf, ellipseOutline, pointInAreaShape } from "./area";
+import { distanceToAreaItem, pointInAreaItem } from "./area";
 import { layerLockedOnPage, layerVisibleOnPage } from "./layers";
 import { buildLayerHierarchy } from "./layerHierarchy";
 import {
@@ -192,9 +192,8 @@ function hitItem(
   }
 
   if (item.kind === "area" || item.kind === "volume") {
-    const shape = areaShapeOf(item);
-    const inside = pointInAreaShape(localPoint, item.points, shape);
-    const edgeDistance = distanceToAreaShape(localPoint, item.points, shape);
+    const inside = pointInAreaItem(localPoint, item);
+    const edgeDistance = distanceToAreaItem(localPoint, item);
     if (inside || edgeDistance <= tolerance) {
       return { distance: inside ? 0 : edgeDistance, vertexIndex: -1, segmentIndex: -1 };
     }
