@@ -193,10 +193,7 @@ export function planDrawingArchive(
       sizeBytes,
       compressedSizeBytes,
       format,
-      status:
-      format === "pdf" || format === "tiff" || format === "png" || format === "jpeg"
-        ? "ready"
-        : "adapter-required",
+      status: "ready",
     });
   }
 
