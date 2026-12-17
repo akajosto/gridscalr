@@ -1,5 +1,11 @@
-import { areaOutline, areaShapeOf } from "../../model/area";
-import { angleArcPolyline, arcPolyline, itemLocalToPage, radiusCircle } from "../../model/geometry";
+import { areaItemOutlines, areaShapeOf } from "../../model/area";
+import {
+  angleArcPolyline,
+  arcPolyline,
+  itemLocalToPage,
+  polygonSignedArea,
+  radiusCircle,
+} from "../../model/geometry";
 import type { MarkupItem } from "../../model/types";
 import { drawEndpoints } from "../annotationDraw";
 import type { ItemRenderState } from "./context";
@@ -111,21 +117,34 @@ export function drawMeasurementItem(
     case "area":
     case "volume": {
       const shape = areaShapeOf(item);
-      const outline = areaOutline(item.points, shape).map((point) =>
-        context.toScreen(itemLocalToPage(item, point)),
-      );
+      const contours = areaItemOutlines(item);
+      const outerSign = Math.sign(polygonSignedArea(contours[0]?.points ?? [])) || 1;
+      const outlines = contours.map((contour) => {
+        const points = [...contour.points];
+        const targetSign = contour.role === "hole" ? -outerSign : outerSign;
+        if (Math.sign(polygonSignedArea(points)) !== targetSign) points.reverse();
+        return points.map((point) => context.toScreen(itemLocalToPage(item, point)));
+      });
       ctx.save();
       ctx.globalAlpha *= 0.14;
       ctx.beginPath();
-      outline.forEach((p, index) => (index === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-      ctx.closePath();
-      ctx.fill();
+      for (const outline of outlines) {
+        outline.forEach((p, index) =>
+          index === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y),
+        );
+        ctx.closePath();
+      }
+      ctx.fill("nonzero");
       ctx.restore();
       ctx.beginPath();
-      outline.forEach((p, index) => (index === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-      ctx.closePath();
+      for (const outline of outlines) {
+        outline.forEach((p, index) =>
+          index === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y),
+        );
+        ctx.closePath();
+      }
       ctx.stroke();
-      if (shape !== "ellipse") drawEndpoints(ctx, outline, color, lineWidth);
+      if (shape !== "ellipse") drawEndpoints(ctx, outlines.flat(), color, lineWidth);
       break;
     }
     default:
