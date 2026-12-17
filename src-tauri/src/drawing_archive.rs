@@ -193,7 +193,14 @@ fn extract_selected_entries(
 ) -> Result<Vec<ExtractedDrawingEntry>, String> {
     let file = File::open(source).map_err(|error| error.to_string())?;
     let mut archive = ZipArchive::new(BufReader::new(file)).map_err(|error| error.to_string())?;
+    if fs::metadata(source).map_err(|error| error.to_string())?.len() > MAX_ARCHIVE_BYTES
+        || archive.len() > MAX_ENTRIES
+    {
+        return Err(invalid("The ZIP archive exceeds its compressed-size or entry-count limit."));
+    }
     let mut extracted = Vec::new();
+    let mut seen = HashSet::new();
+    let mut total_size = 0_u64;
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index).map_err(|error| error.to_string())?;
         if entry.is_dir() {
@@ -204,8 +211,26 @@ fn extract_selected_entries(
             continue;
         }
         validate_archive_name(&name, false)?;
+        if !seen.insert(name.to_lowercase()) {
+            return Err(invalid(format!("The ZIP archive contains “{name}” more than once.")));
+        }
         if entry.is_symlink() || entry.encrypted() {
             return Err(invalid(format!("Unsafe or encrypted ZIP entry: {name}")));
+        }
+        if entry.size() == 0 || entry.size() > MAX_ENTRY_BYTES {
+            return Err(invalid(format!("“{name}” is empty or exceeds the per-file limit.")));
+        }
+        total_size = total_size
+            .checked_add(entry.size())
+            .ok_or_else(|| invalid("ZIP size overflow."))?;
+        if total_size > MAX_TOTAL_BYTES {
+            return Err(invalid("The ZIP archive exceeds the uncompressed-size limit."));
+        }
+        if entry.size() > RATIO_CHECK_BYTES
+            && entry.compressed_size() > 0
+            && entry.size() > entry.compressed_size().saturating_mul(MAX_COMPRESSION_RATIO)
+        {
+            return Err(invalid(format!("“{name}” has a suspicious compression ratio.")));
         }
         let destination = root.join(&name);
         let parent = destination
