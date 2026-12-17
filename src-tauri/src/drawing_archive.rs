@@ -283,7 +283,39 @@ pub fn drawing_archive_cleanup(app: tauri::AppHandle, extraction_id: String) -> 
 
 #[cfg(test)]
 mod tests {
-    use super::{drawing_format, validate_archive_name};
+    use std::fs::{self, File};
+    use std::io::Write;
+    use std::path::{Path, PathBuf};
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    use zip::write::SimpleFileOptions;
+    use zip::{CompressionMethod, ZipWriter};
+
+    use super::{drawing_format, inspect_path, validate_archive_name};
+
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+
+    fn temp_file(name: &str) -> PathBuf {
+        let id = COUNTER.fetch_add(1, Ordering::Relaxed);
+        std::env::temp_dir().join(format!(
+            "gridscalr-drawing-archive-{}-{id}-{name}",
+            std::process::id()
+        ))
+    }
+
+    fn write_archive(path: &Path, entries: &[(&str, &[u8])]) {
+        let file = File::create(path).expect("create archive");
+        let mut zip = ZipWriter::new(file);
+        for (name, bytes) in entries {
+            zip.start_file(
+                *name,
+                SimpleFileOptions::default().compression_method(CompressionMethod::Deflated),
+            )
+            .expect("start ZIP entry");
+            zip.write_all(bytes).expect("write ZIP entry");
+        }
+        zip.finish().expect("finish archive");
+    }
 
     #[test]
     fn accepts_nested_drawing_names_and_recognises_formats() {
@@ -294,8 +326,59 @@ mod tests {
 
     #[test]
     fn rejects_traversal_and_windows_aliases() {
-        for name in ["../plan.pdf", "A/../../plan.pdf", "C:/plan.pdf", "A\\plan.pdf", "Plans/CON.pdf"] {
+        for name in [
+            "../plan.pdf",
+            "A/../../plan.pdf",
+            "C:/plan.pdf",
+            "A\\plan.pdf",
+            "Plans/CON.pdf",
+        ] {
             assert!(validate_archive_name(name, false).is_err(), "{name}");
         }
+    }
+
+    #[test]
+    fn inspects_mixed_nested_drawing_files_and_skips_other_formats() {
+        let path = temp_file("mixed.zip");
+        write_archive(
+            &path,
+            &[
+                ("Architectural/Plan.pdf", b"%PDF-1.7"),
+                ("Scans/site.png", b"PNGDATA"),
+                ("Notes/readme.txt", b"notes"),
+            ],
+        );
+        let inspection = inspect_path(&path).expect("inspect mixed archive");
+        assert_eq!(inspection.entries.len(), 2);
+        assert_eq!(
+            inspection.entries[0].archive_path,
+            "Architectural/Plan.pdf"
+        );
+        assert_eq!(inspection.entries[1].format, "png");
+        assert!(!inspection.entries[1].supported);
+        assert_eq!(inspection.skipped, vec!["Notes/readme.txt"]);
+        let _ = fs::remove_file(path);
+    }
+
+    #[test]
+    fn rejects_traversal_entries_before_extraction() {
+        let path = temp_file("unsafe.zip");
+        write_archive(&path, &[("../outside.pdf", b"%PDF-1.7")]);
+        assert!(inspect_path(&path).is_err());
+        let _ = fs::remove_file(path);
+    }
+
+    #[test]
+    fn rejects_duplicate_case_insensitive_archive_paths() {
+        let path = temp_file("duplicate.zip");
+        write_archive(
+            &path,
+            &[
+                ("Plans/Plan.pdf", b"%PDF-1.7"),
+                ("plans/plan.PDF", b"%PDF-1.7"),
+            ],
+        );
+        assert!(inspect_path(&path).is_err());
+        let _ = fs::remove_file(path);
     }
 }
