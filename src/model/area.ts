@@ -142,7 +142,8 @@ export function distanceToAreaShape(point: Point, points: Point[], shape: AreaSh
 /** Corners/outline points used by snap and vector export. */
 export function areaSnapOutline(item: MarkupItem): Point[] {
   if (item.kind !== "area") return item.points;
-  return areaOutline(item.points, areaShapeOf(item));
+  if (areaShapeOf(item) !== "polygon") return areaOutline(item.points, areaShapeOf(item));
+  return areaContoursOf(item).flatMap((contour) => contour.points);
 }
 
 /** Primary legacy boundary plus the additional contours of a compound area. */

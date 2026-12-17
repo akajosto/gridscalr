@@ -1,5 +1,5 @@
-import { areaShapeOf } from "../../model/area";
-import { nearestPointOnSegment, pointToItemLocal } from "../../model/geometry";
+import { areaItemOutlines, areaShapeOf } from "../../model/area";
+import { distance, nearestPointOnSegment, pointToItemLocal } from "../../model/geometry";
 import { findSegment, hitTest } from "../../model/hitTest";
 import { insertItemPoint } from "../../model/commands/editorItems";
 import type { Layer, MarkupItem, PageId, Point } from "../../model/types";
@@ -30,6 +30,31 @@ export interface DoubleClickContext {
   startCloudTextEdit(item: MarkupItem, layer: Layer): void;
   startCalloutTextEdit(item: MarkupItem, layer: Layer): void;
   editItemText(item: MarkupItem): Promise<void> | void;
+}
+
+function nearestAreaContourSegment(
+  item: MarkupItem,
+  page: Point,
+  tolerance: number,
+): { contourIndex: number; afterIndex: number; point: Point } | null {
+  const local = pointToItemLocal(item, page);
+  let bestDistance = tolerance;
+  let best: { contourIndex: number; afterIndex: number; point: Point } | null = null;
+  areaItemOutlines(item).forEach((contour, contourIndex) => {
+    for (let index = 0; index < contour.points.length; index += 1) {
+      const point = nearestPointOnSegment(
+        local,
+        contour.points[index],
+        contour.points[(index + 1) % contour.points.length],
+      );
+      const candidateDistance = distance(local, point);
+      if (candidateDistance <= bestDistance) {
+        bestDistance = candidateDistance;
+        best = { contourIndex, afterIndex: index, point };
+      }
+    }
+  });
+  return best;
 }
 
 /** Double-click target resolution and edit dispatch for the select and text tools. */
