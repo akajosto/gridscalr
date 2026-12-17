@@ -173,8 +173,7 @@ export function itemScaleWarning(item: MarkupItem, project: Project): string | n
   if (!page) {
     return t("measure.scaleCleared");
   }
-  const relative =
-    Math.abs(item.scale.pointsPerMeter - page.pointsPerMeter) / page.pointsPerMeter;
+  const relative = Math.abs(item.scale.pointsPerMeter - page.pointsPerMeter) / page.pointsPerMeter;
   if (relative <= 0.0005) return null;
   return t("measure.scaleChanged", {
     original: formatScaleRatio(scaleRatio(item.scale)),
