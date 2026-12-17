@@ -16,12 +16,17 @@ export interface DragState {
   itemId: string;
   layerId: string;
   vertexIndex: number;
+  contourIndex?: number;
   last: Point;
   moved: boolean;
   handle?: BoxHandleRole;
   startPage?: Point;
   startPoints?: Point[];
-  startSelection?: Array<{ ref: SelectionRef; points: Point[] }>;
+  startSelection?: Array<{
+    ref: SelectionRef;
+    points: Point[];
+    areaContours?: MarkupItem["areaContours"];
+  }>;
   startFontSize?: number;
   startSymbolSize?: number;
   startRotation?: number;
