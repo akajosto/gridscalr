@@ -21,6 +21,20 @@ fn temp_file(name: &str) -> PathBuf {
     ))
 }
 
+fn mark_last_entry_as_unix_symlink(path: &Path) {
+    let mut bytes = fs::read(path).expect("read ZIP archive");
+    let signature = b"PK\x01\x02";
+    let offset = bytes
+        .windows(signature.len())
+        .rposition(|window| window == signature)
+        .expect("find central directory entry");
+    // ZIP's version-made-by host byte is 3 for Unix. The upper 16 bits of
+    // external attributes then carry the Unix file type and permission bits.
+    bytes[offset + 5] = 3;
+    bytes[offset + 38..offset + 42].copy_from_slice(&0xA1FF_0000_u32.to_le_bytes());
+    fs::write(path, bytes).expect("write Unix symlink metadata");
+}
+
 fn write_archive(path: &Path, entries: &[(&str, &[u8])]) {
     let file = File::create(path).expect("create archive");
     let mut zip = ZipWriter::new(file);
@@ -144,6 +158,7 @@ fn rejects_symlink_entries() {
     .expect("start symlink entry");
     zip.write_all(b"../outside.pdf").expect("write symlink target");
     zip.finish().expect("finish archive");
+    mark_last_entry_as_unix_symlink(&path);
     assert!(inspect_path(&path).is_err());
     let _ = fs::remove_file(path);
 }
