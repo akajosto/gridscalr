@@ -958,7 +958,6 @@ export class App {
    * forwarded. Only the first supported path opens; GridScalr keeps one project
    * per window.
    */
-
   addPageFlow(): void {
     void addPageFlowModule(this.hosts.sheetFlowHost());
   }
