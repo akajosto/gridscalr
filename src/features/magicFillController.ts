@@ -1,5 +1,5 @@
 import type { Point } from "../model/types";
-import type { MagicFillResult } from "./magicFill";
+import type { MagicFillOptions, MagicFillResult } from "./magicFill";
 import type { PdfRenderer } from "../pdf/pdfRenderer";
 import { detectMagicFill, type MagicFillOutcome } from "./magicFill";
 
@@ -8,6 +8,7 @@ export async function detectPageMagicFill(
   renderer: PdfRenderer | null,
   pageNumber: number,
   page: Point,
+  options: MagicFillOptions,
 ): Promise<MagicFillOutcome> {
   if (!renderer) return { ok: false, reason: "invalid-image" };
   const size = await renderer.getPageSize(pageNumber);
@@ -26,7 +27,7 @@ export async function detectPageMagicFill(
     raster.canvas.height,
     { x: page.x * raster.scale, y: page.y * raster.scale },
     raster.scale,
-    { threshold: 205, gapTolerance: 1 },
+    options,
   );
 }
 
@@ -43,13 +44,14 @@ export class MagicFillController {
     renderer: PdfRenderer | null,
     pageNumber: number,
     page: Point,
+    options: MagicFillOptions,
     onPreview: (contours: MagicFillResult["contours"]) => void,
     onMessage: (key: MagicFillMessageKey, level: "info" | "warning") => void,
   ): Promise<void> {
     if (this.pending) return;
     this.pending = true;
     try {
-      const outcome = await detectPageMagicFill(renderer, pageNumber, page);
+      const outcome = await detectPageMagicFill(renderer, pageNumber, page, options);
       if (!outcome.ok) {
         const key =
           outcome.reason === "open-boundary"
