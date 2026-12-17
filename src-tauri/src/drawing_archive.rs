@@ -62,7 +62,11 @@ fn invalid(message: impl Into<String>) -> String {
 }
 
 fn validate_archive_name(name: &str, directory: bool) -> Result<(), String> {
-    let candidate = if directory { name.trim_end_matches('/') } else { name };
+    let candidate = if directory {
+        name.strip_suffix('/').unwrap_or(name)
+    } else {
+        name
+    };
     if candidate.is_empty()
         || candidate.len() > 1024
         || candidate.starts_with('/')
@@ -123,15 +127,15 @@ fn inspect_path(path: &Path) -> Result<DrawingArchiveInspection, String> {
         let name = entry.name().to_string();
         let directory = entry.is_dir();
         validate_archive_name(&name, directory)?;
+        if entry.is_symlink() {
+            return Err(invalid(format!("Symbolic links are not supported: {name}")));
+        }
         let normalized = name.trim_end_matches('/').to_lowercase();
         if !seen.insert(normalized.clone()) {
             return Err(invalid(format!("The ZIP archive contains “{name}” more than once.")));
         }
         kinds.insert(normalized, directory);
         if !directory {
-            if entry.is_symlink() {
-                return Err(invalid(format!("Symbolic links are not supported: {name}")));
-            }
             if entry.encrypted() {
                 return Err(invalid("Encrypted ZIP archives are not supported."));
             }
