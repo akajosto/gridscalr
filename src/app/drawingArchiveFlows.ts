@@ -60,7 +60,7 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
       const before = store.project?.pages.length ?? 0;
       await importDroppedDrawing(
         host,
-        { name: entry.fileName, path: source.path, file: null },
+        { name: entry.fileName, path: source.path },
         before,
       );
       const after = store.project?.pages.length ?? before;
