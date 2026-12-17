@@ -1,4 +1,4 @@
-import { areaShapeOf, rectangleCorners } from "./area";
+import { areaContoursOf, areaShapeOf, rectangleCorners } from "./area";
 import { isReferenceCalibration, pageCalibration } from "./calibration";
 import {
   arcPolyline,
@@ -105,6 +105,14 @@ function endpointCandidates(item: MarkupItem): Point[] {
       ),
     ];
   }
+  if (item.kind === "area" && item.areaContours?.length) {
+    return [
+      ...points,
+      ...areaContoursOf(item).slice(1).flatMap((contour) =>
+        contour.points.map((point) => itemLocalToPage(item, point)),
+      ),
+    ];
+  }
   return points;
 }
 
@@ -156,9 +164,11 @@ function straightsForItem(item: MarkupItem): Segment[] {
       const corners = rectangleCorners(item.points).map((point) => itemLocalToPage(item, point));
       return closedSegments(item, corners);
     }
-    return closedSegments(
-      item,
-      item.points.map((point) => itemLocalToPage(item, point)),
+    return areaContoursOf(item).flatMap((contour) =>
+      closedSegments(
+        item,
+        contour.points.map((point) => itemLocalToPage(item, point)),
+      ),
     );
   }
   if (item.kind === "cloud") {
