@@ -6,8 +6,8 @@ on:
       - integration/zoom-preserving-rebase-2026-12-16
     paths:
       - ".github/workflows/zoom-trial.yml"
-      - "src/canvas/**"
-      - "src/ui/splitView.ts"
+      - "src/**"
+      - "tests/**"
       - "tests/canvasPointerNavigation.test.ts"
       - "tests/rasterController.test.ts"
       - "tests/viewport.test.ts"
