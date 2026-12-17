@@ -99,7 +99,13 @@ export function pageCalibrations(
   if (!state) return [];
   if (state.calibrations?.length) return state.calibrations.map(clonePageCalibration);
   if (!state.calibration) return [];
-  return [{ id: state.calibration.id, name: "Default scale", calibration: cloneCalibration(state.calibration) }];
+  return [
+    {
+      id: state.calibration.id,
+      name: "Default scale",
+      calibration: cloneCalibration(state.calibration),
+    },
+  ];
 }
 
 export function activePageCalibration(
@@ -159,7 +165,10 @@ export function pageCalibrationAtPoint(
   const entries = pageCalibrations(project, pageId);
   const regional = entries
     .filter((entry) => entry.region && pointInCalibrationRegion(point, entry.region))
-    .sort((left, right) => calibrationRegionArea(left.region!) - calibrationRegionArea(right.region!));
+    .sort(
+      (left, right) =>
+        calibrationRegionArea(left.region!) - calibrationRegionArea(right.region!),
+    );
   if (regional.length) return regional[0];
   const active = activePageCalibration(project, pageId);
   if (active && !active.region) return active;
@@ -188,7 +197,9 @@ export function itemScale(item: MarkupItem, project: Project | null): ScaleSnaps
   if (item.scale === null) return null;
   if (item.scale) return item.scale;
   if (item.calibrationId) {
-    const selected = pageCalibrations(project, item.pageId).find((entry) => entry.id === item.calibrationId);
+    const selected = pageCalibrations(project, item.pageId).find(
+      (entry) => entry.id === item.calibrationId,
+    );
     if (selected) return calibrationScaleSnapshot(selected.calibration);
   }
   return pageScale(project, item.pageId);
@@ -226,7 +237,17 @@ export function setPageCalibration(
     // calibration to all pages.
     if (state.scaleLocked) continue;
     const cloned = cloneCalibration(calibration);
-    const existing = state.calibrations ?? (state.calibration ? [{ id: state.calibration.id, name: "Default scale", calibration: cloneCalibration(state.calibration) }] : []);
+    const existing =
+      state.calibrations ??
+      (state.calibration
+        ? [
+            {
+              id: state.calibration.id,
+              name: "Default scale",
+              calibration: cloneCalibration(state.calibration),
+            },
+          ]
+        : []);
     const match = existing.find((entry) => entry.id === cloned.id);
     const entry: PageCalibration = {
       id: cloned.id,
@@ -235,7 +256,7 @@ export function setPageCalibration(
       ...(match?.region ? { region: match.region.map((point) => ({ ...point })) } : {}),
     };
     state.calibrations = match
-      ? existing.map((candidate) => candidate.id === entry.id ? entry : candidate)
+      ? existing.map((candidate) => (candidate.id === entry.id ? entry : candidate))
       : [...existing, entry];
     state.activeCalibrationId = entry.id;
     state.calibration = cloneCalibration(cloned);
@@ -269,8 +290,24 @@ export function addNamedPageCalibration(
   if (!state || state.scaleLocked) return null;
   const cleanName = name.trim().slice(0, 80);
   if (!cleanName) throw new Error("A calibration name is required.");
-  const current = state.calibrations ?? (state.calibration ? [{ id: state.calibration.id, name: "Default scale", calibration: cloneCalibration(state.calibration) }] : []);
-  if (current.some((entry) => entry.name.toLocaleLowerCase() === cleanName.toLocaleLowerCase() && entry.id !== calibration.id)) {
+  const current =
+    state.calibrations ??
+    (state.calibration
+      ? [
+          {
+            id: state.calibration.id,
+            name: "Default scale",
+            calibration: cloneCalibration(state.calibration),
+          },
+        ]
+      : []);
+  if (
+    current.some(
+      (entry) =>
+        entry.name.toLocaleLowerCase() === cleanName.toLocaleLowerCase() &&
+        entry.id !== calibration.id,
+    )
+  ) {
     throw new Error("A calibration with that name already exists on this page.");
   }
   const entry: PageCalibration = {
@@ -285,7 +322,11 @@ export function addNamedPageCalibration(
   return clonePageCalibration(entry);
 }
 
-export function setActivePageCalibration(project: Project, pageId: PageId, calibrationId: string): boolean {
+export function setActivePageCalibration(
+  project: Project,
+  pageId: PageId,
+  calibrationId: string,
+): boolean {
   const state = ensurePageState(project, pageId);
   const entry = state?.calibrations?.find((candidate) => candidate.id === calibrationId);
   if (!state || !entry) return false;
