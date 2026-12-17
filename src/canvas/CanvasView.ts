@@ -58,16 +58,8 @@ import {
   pageScaleLocked,
   setPageCalibration,
 } from "../model/calibration";
-import {
-  collectSnapCandidates,
-  excludeOwnSnapTargets,
-  findSnap,
-  orthoPoint,
-  snapAlongAxis,
-  type SnapCandidate,
-  type SnapKind,
-  type SnapResult,
-} from "../model/snap";
+import { type SnapKind, type SnapResult } from "../model/snap";
+import { CanvasSnapController } from "./snapController";
 import { TEXT_FONT_STACK } from "../model/text";
 import {
   SHEET_FIELD,
@@ -179,8 +171,7 @@ export class CanvasView {
   private drafts: DraftLifecycle;
   private pointers: PointerController;
   private snap: SnapResult | null = null;
-  private snapCache: { revision: number; pageId: string; candidates: SnapCandidate[] } | null =
-    null;
+  private readonly snapController = new CanvasSnapController();
   private searchHits: {
     page: number;
     rects: Array<{ x: number; y: number; width: number; height: number }>;
@@ -302,7 +293,6 @@ export class CanvasView {
         this.pointers.cancelPanAndMarquee();
         this.pointers.clearHover();
         this.snap = null;
-        this.snapCache = null;
         store.clearSelection();
         this.fitPage();
         this.interaction.focus({ preventScroll: true });
@@ -820,39 +810,17 @@ export class CanvasView {
     capturePointer(this.interaction, pointerId);
   }
 
-  private snapCandidates(): readonly SnapCandidate[] {
-    const project = store.project;
-    if (!project) return [];
-    if (
-      !this.snapCache ||
-      this.snapCache.revision !== store.revision ||
-      this.snapCache.pageId !== this.viewPageId
-    ) {
-      this.snapCache = {
-        revision: store.revision,
-        pageId: this.viewPageId ?? "",
-        candidates: this.viewPageId ? collectSnapCandidates(project, this.viewPageId) : [],
-      };
-    }
-    return this.snapCache.candidates;
-  }
-
   private snapPoint(point: Point, excludeItemId?: string): Point {
-    const project = store.project;
-    this.snap = null;
-    if (!project || !project.settings.snapToGeometry) return point;
-    const candidates = excludeItemId
-      ? excludeOwnSnapTargets(this.snapCandidates(), excludeItemId)
-      : this.snapCandidates();
-    const result = findSnap(
+    const result = this.snapController.snapPoint(
       point,
-      candidates,
-      project.settings.snapTolerancePx ?? 8,
+      store.project,
+      this.viewPageId,
+      store.revision,
       this.viewZoom,
+      excludeItemId,
     );
-    if (!result) return point;
-    this.snap = result;
-    return { ...result.point };
+    this.snap = result.snap;
+    return result.point;
   }
 
   private snapPolylinePoint(point: Point): Point {
@@ -860,47 +828,30 @@ export class CanvasView {
   }
 
   private constrainPolyline(last: Point, point: Point, free: boolean): Point {
-    this.snap = null;
-    if (free) return point;
-    const project = store.project;
-    if (project?.settings.snapToGeometry) {
-      const candidates = this.snapCandidates();
-      const tolerance = project.settings.snapTolerancePx ?? 8;
-      // A target on the orthogonal guide keeps the straight line. An explicit
-      // target off the guide still wins at any angle, so a diagonal cable to a
-      // port is unchanged.
-      const along = snapAlongAxis(last, point, candidates, tolerance, this.viewZoom);
-      if (along) {
-        this.snap = along;
-        return { ...along.point };
-      }
-      const anyAngle = findSnap(point, candidates, tolerance, this.viewZoom);
-      if (anyAngle) {
-        this.snap = anyAngle;
-        return { ...anyAngle.point };
-      }
-    }
-    return orthoPoint(last, point);
+    const result = this.snapController.constrainPolyline(
+      last,
+      point,
+      free,
+      store.project,
+      this.viewPageId,
+      store.revision,
+      this.viewZoom,
+    );
+    this.snap = result.snap;
+    return result.point;
   }
 
-  /** Strict orthogonal constraint: off-axis snaps are deliberately ignored. */
   private constrainAxis(last: Point, point: Point): Point {
-    this.snap = null;
-    const project = store.project;
-    if (project?.settings.snapToGeometry) {
-      const result = snapAlongAxis(
-        last,
-        point,
-        this.snapCandidates(),
-        project.settings.snapTolerancePx ?? 8,
-        this.viewZoom,
-      );
-      if (result) {
-        this.snap = result;
-        return { ...result.point };
-      }
-    }
-    return orthoPoint(last, point);
+    const result = this.snapController.constrainAxis(
+      last,
+      point,
+      store.project,
+      this.viewPageId,
+      store.revision,
+      this.viewZoom,
+    );
+    this.snap = result.snap;
+    return result.point;
   }
 
   private runCalibration = async (p1: Point, p2: Point): Promise<void> => {
