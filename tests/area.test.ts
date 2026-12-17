@@ -2,12 +2,17 @@ import { describe, expect, it } from "vitest";
 import { pageIdFor } from "./helpers/pages";
 import {
   areaCentroid,
+  areaItemOutlines,
+  areaItemPerimeter,
+  areaItemValue,
   areaOutline,
   areaPerimeter,
   areaShapeOf,
   areaValue,
   distanceToAreaShape,
+  pointInAreaItem,
   pointInAreaShape,
+  distanceToAreaItem,
   rectangleCorners,
 } from "../src/model/area";
 import type { MarkupItem, Point } from "../src/model/types";
@@ -80,4 +85,57 @@ describe("quick area geometry", () => {
       "polygon",
     );
   });
+  it("calculates net area and all boundary lengths for additive contours and holes", () => {
+    const item = areaItem({
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 100, y: 100 },
+        { x: 0, y: 100 },
+      ],
+      areaContours: [
+        {
+          id: "hole-1",
+          role: "hole",
+          points: [
+            { x: 40, y: 40 },
+            { x: 60, y: 40 },
+            { x: 60, y: 60 },
+            { x: 40, y: 60 },
+          ],
+        },
+        {
+          id: "add-1",
+          role: "add",
+          points: [
+            { x: 120, y: 120 },
+            { x: 130, y: 120 },
+            { x: 130, y: 130 },
+            { x: 120, y: 130 },
+          ],
+        },
+      ],
+    });
+    expect(areaItemValue(item)).toBe(9700);
+    expect(areaItemPerimeter(item)).toBe(520);
+    expect(areaItemOutlines(item)).toHaveLength(3);
+    expect(pointInAreaItem({ x: 20, y: 20 }, item)).toBe(true);
+    expect(pointInAreaItem({ x: 50, y: 50 }, item)).toBe(false);
+    expect(pointInAreaItem({ x: 125, y: 125 }, item)).toBe(true);
+    expect(distanceToAreaItem({ x: 50, y: 50 }, item)).toBe(10);
+  });
+
+  it("keeps legacy area geometry unchanged when no extra contours exist", () => {
+    const item = areaItem({
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 100, y: 100 },
+        { x: 0, y: 100 },
+      ],
+    });
+    expect(areaItemValue(item)).toBe(10000);
+    expect(areaItemPerimeter(item)).toBe(400);
+  });
+
 });
