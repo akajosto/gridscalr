@@ -340,7 +340,7 @@ mod tests {
             "Architectural/Plan.pdf"
         );
         assert_eq!(inspection.entries[1].format, "png");
-        assert!(!inspection.entries[1].supported);
+        assert!(inspection.entries[1].supported);
         assert_eq!(inspection.skipped, vec!["Notes/readme.txt"]);
         let _ = fs::remove_file(path);
     }
