@@ -4037,5 +4037,11 @@
   "selection.addAreaRegion": "Lägg till område i denna yta",
   "selection.punchAreaHole": "Skapa hål i denna yta",
   "selection.areaContourTargetInvalid": "Välj först ett olåst polygonområde på den aktuella sidan.",
-  "selection.areaContourFailed": "Konturen kunde inte läggas till. Kontrollera att den ligger inom området (för ett hål) eller utanför det (för ett tillagt område)."
+  "selection.areaContourFailed": "Konturen kunde inte läggas till. Kontrollera att den ligger inom området (för ett hål) eller utanför det (för ett tillagt område).",
+  "tool.magicFill": "Magisk fyllning",
+  "tool.magicFill.hint": "Klicka inuti ett slutet område för att hitta dess gräns. Dubbelklicka för att godkänna; Esc för att avbryta.",
+  "magicFill.previewHint": "Gränsen har hittats. Dubbelklicka för att godkänna eller tryck Esc för att avbryta.",
+  "magicFill.openBoundary": "Gränsen verkar öppen eller det upptäckta området är för stort. Kontrollera glipor och försök igen.",
+  "magicFill.seedBoundary": "Klicka inuti området, en bit från gränslinjen.",
+  "magicFill.failed": "Det gick inte att hitta ett tillförlitligt slutet område. Justera ritningen eller mät manuellt."
 }
