@@ -239,4 +239,33 @@ describe("quick area geometry", () => {
     expect(item.areaContours).toHaveLength(2);
     expect(areaItemValue(item)).toBe(9700);
   });
+  it("rejects contours that cross the existing measured boundary", () => {
+    const item = areaItem({
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 100, y: 100 },
+        { x: 0, y: 100 },
+      ],
+    });
+    const project = { layers: [{ id: "layer", items: [item] }] } as unknown as Project;
+    expect(
+      addAreaContour(project, item.id, "add", [
+        { x: 40, y: -10 },
+        { x: 60, y: -10 },
+        { x: 60, y: 110 },
+        { x: 40, y: 110 },
+      ]),
+    ).toBe(false);
+    expect(
+      addAreaContour(project, item.id, "hole", [
+        { x: -10, y: 40 },
+        { x: 20, y: 40 },
+        { x: 20, y: 60 },
+        { x: -10, y: 60 },
+      ]),
+    ).toBe(false);
+    expect(item.areaContours).toBeUndefined();
+  });
+
 });
