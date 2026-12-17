@@ -5,7 +5,7 @@ import {
   pageScale,
   scaleRatio,
 } from "./calibration";
-import { areaPerimeter, areaShapeOf, areaValue } from "./area";
+import { areaItemPerimeter, areaItemValue, areaShapeOf } from "./area";
 import { countQuantityOf, countTypeLabel } from "./countTypes";
 import { symbolName } from "./symbols";
 import {
@@ -80,8 +80,8 @@ export function itemMetrics(item: MarkupItem, project: Project): ItemMetrics | n
   }
   if (item.kind === "area") {
     const shape = areaShapeOf(item);
-    const area = areaValue(item.points, shape);
-    const perimeter = areaPerimeter(item.points, shape);
+    const area = areaItemValue(item);
+    const perimeter = areaItemPerimeter(item);
     const deduction = item.areaMode === "subtract" ? t("measure.deductionPrefix") : "";
     const smart = project.settings.smartLengthUnits;
     return {
@@ -130,7 +130,7 @@ export function itemMetrics(item: MarkupItem, project: Project): ItemMetrics | n
     const depth = item.depth ?? 1;
     const volume = scale
       ? volumeInUnit(
-          areaValue(item.points, "polygon"),
+          areaItemValue(item),
           scale.pointsPerMeter,
           project.settings.areaUnit,
           depth,
