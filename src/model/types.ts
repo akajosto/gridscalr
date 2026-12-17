@@ -87,6 +87,14 @@ export type SymbolCategory = SignSymbolCategory | SchematicSymbolCategory;
 export type SymbolSet = "sign" | "schematic";
 export type InspectionStatus = "approved" | "not-approved" | "action-required" | "missing";
 export type AreaMode = "add" | "subtract";
+export type AreaContourRole = "add" | "hole";
+
+/** An additional closed boundary attached to one area takeoff item. */
+export interface AreaContour {
+  id: string;
+  role: AreaContourRole;
+  points: Point[];
+}
 /** Polygon is the original click-by-click area. Rectangle and ellipse use two opposite points. */
 export type AreaShape = "polygon" | "rectangle" | "ellipse";
 export type HighlightShape = "stroke" | "rectangle" | "polygon";
@@ -265,6 +273,8 @@ export interface MarkupItem {
   showTotals?: boolean;
   /** Areas only. Defaults to add. */
   areaMode?: AreaMode;
+  /** Additional polygon contours; the legacy `points` array remains the primary outer boundary. */
+  areaContours?: AreaContour[];
   /** Areas and volumes. Missing means polygon. */
   areaShape?: AreaShape;
   /** Volumes only. Depth in the project length unit. */
