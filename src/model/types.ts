@@ -59,7 +59,6 @@ export const SCHEMA_VERSION = 30 as const;
  */
 export type DocumentStorageMode = "reference" | "managed";
 
-/** Stable page identity. Display page numbers are derived from the page order. */
 export type PageId = string;
 
 export type LengthUnit = "mm" | "cm" | "m" | "in" | "ft" | "yd";
