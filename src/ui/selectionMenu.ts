@@ -1,4 +1,5 @@
 import { hasClipboard } from "../model/clipboard";
+import { areaShapeOf } from "../model/area";
 import { setItemsStatus } from "../model/commands";
 import {
   isMeasurementKind,
@@ -102,6 +103,26 @@ export function showSelectionMenuAt(
   );
   if (editableText) {
     items.push({ label: t("selection.editText"), icon: "text", action: actions.editSelectedText });
+  }
+  const editableArea =
+    resolved.length === 1 &&
+    resolved[0].item.kind === "area" &&
+    areaShapeOf(resolved[0].item) === "polygon" &&
+    !resolved[0].locked;
+  if (editableArea) {
+    const area = resolved[0].item;
+    items.push(
+      {
+        label: t("selection.addAreaRegion"),
+        icon: "plus",
+        action: () => store.session.startAreaContour(area.id, "add"),
+      },
+      {
+        label: t("selection.punchAreaHole"),
+        icon: "minus-circle",
+        action: () => store.session.startAreaContour(area.id, "hole"),
+      },
+    );
   }
   if (pagePoint && resolved.length === 1 && !resolved[0].locked && isWireKind(resolved[0].item)) {
     const wire = resolved[0];
