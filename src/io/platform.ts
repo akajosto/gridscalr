@@ -117,7 +117,7 @@ export async function cleanupDrawingArchive(extractionId: string): Promise<void>
   await tauriInvoke("drawing_archive_cleanup", { extractionId });
 }
 
-/** Picks a drawing: PDF or a scanned TIF. */
+/** Picks one drawing source: PDF, TIFF, PNG, JPEG or ASCII DXF. */
 export async function pickDrawing(): Promise<PickedPdf | null> {
   if (isTauri) {
     const { open } = await import("@tauri-apps/plugin-dialog");
@@ -125,16 +125,19 @@ export async function pickDrawing(): Promise<PickedPdf | null> {
       multiple: false,
       directory: false,
       filters: [
-        { name: t("platform.drawingFilter"), extensions: ["pdf", "tif", "tiff"] },
-        { name: "PDF", extensions: ["pdf"] },
-        { name: t("platform.tiffFilter"), extensions: ["tif", "tiff"] },
+        {
+          name: t("platform.drawingFilter"),
+          extensions: ["pdf", "tif", "tiff", "png", "jpg", "jpeg", "dxf"],
+        },
       ],
     });
     if (!path || Array.isArray(path)) return null;
     const bytes = await readFileBytes(path);
-    return { name: path.split(/[\\/]/).pop() ?? "Drawing.pdf", path, bytes };
+    return { name: path.split(/[\\/]/).pop() ?? "Drawing", path, bytes };
   }
-  const file = await browserFilePicker("application/pdf,.pdf,image/tiff,.tif,.tiff");
+  const file = await browserFilePicker(
+    "application/pdf,.pdf,image/tiff,.tif,.tiff,image/png,.png,image/jpeg,.jpg,.jpeg,.dxf",
+  );
   if (!file) return null;
   if (file.size > MAX_SOURCE_BYTES) {
     throw new Error(t("platform.drawingTooLarge", { size: formatBytes(MAX_SOURCE_BYTES) }));
