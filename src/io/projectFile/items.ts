@@ -83,6 +83,29 @@ export function normalizeItem(
       mode: normalizeImageMode(raw.image.mode),
     };
   }
+  const areaContours =
+    raw.kind === "area" && normalizeAreaShape(raw.areaShape) === "polygon" &&
+    Array.isArray(raw.areaContours)
+      ? raw.areaContours
+          .slice(0, 32)
+          .flatMap((entry, index) => {
+            if (typeof entry !== "object" || entry === null) return [];
+            const contour = entry as { id?: unknown; role?: unknown; points?: unknown };
+            if (
+              !Array.isArray(contour.points) ||
+              contour.points.length < 3 ||
+              contour.points.length > 500 ||
+              !contour.points.every(isPoint)
+            ) return [];
+            return [{
+              id: typeof contour.id === "string" && contour.id.trim()
+                ? contour.id.trim().slice(0, 120)
+                : `contour_${index + 1}`,
+              role: contour.role === "hole" ? "hole" as const : "add" as const,
+              points: contour.points.map((point) => ({ x: point.x, y: point.y })),
+            }];
+          })
+      : undefined;
   const areaShape = raw.kind === "area" ? normalizeAreaShape(raw.areaShape) : undefined;
   if (areaShape === "rectangle" || areaShape === "ellipse") {
     // Quick areas are defined by exactly two opposite points. Trim malformed
@@ -378,6 +401,7 @@ export function normalizeItem(
           : "add"
         : undefined,
     areaShape,
+    areaContours,
     highlightShape,
     arrowHeads,
     textOffset,
