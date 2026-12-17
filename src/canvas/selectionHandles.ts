@@ -1,4 +1,5 @@
 import { cloudLabelLayout } from "../model/annotations";
+import { areaItemOutlines } from "../model/area";
 import {
   distance,
   itemLocalBounds,
@@ -18,6 +19,8 @@ export interface Handle {
   index: number;
   point: Point;
   cursor: string;
+  /** 0 is the legacy primary boundary; 1..N address additional contours. */
+  contourIndex?: number;
 }
 
 type ToScreen = (point: Point) => Point;
@@ -55,12 +58,23 @@ export function selectionHandles(item: MarkupItem, toScreen: ToScreen): Handle[]
     item.kind === "cloud" ||
     (item.kind === "highlight" && item.highlightShape !== "stroke")
   ) {
-    const handles: Handle[] = item.points.slice(0, 80).map((point, index) => ({
-      role: "vertex" as const,
-      index,
-      point: toScreen(itemLocalToPage(item, point)),
-      cursor: "crosshair",
-    }));
+    const handles: Handle[] =
+      item.kind === "area"
+        ? areaItemOutlines(item).flatMap((contour, contourIndex) =>
+            contour.points.slice(0, 80).map((point, index) => ({
+              role: "vertex" as const,
+              index,
+              contourIndex,
+              point: toScreen(itemLocalToPage(item, point)),
+              cursor: "crosshair",
+            })),
+          )
+        : item.points.slice(0, 80).map((point, index) => ({
+            role: "vertex" as const,
+            index,
+            point: toScreen(itemLocalToPage(item, point)),
+            cursor: "crosshair",
+          }));
     if (item.kind === "cloud") {
       const label = cloudLabelLayout(item);
       if (label) {
