@@ -139,4 +139,66 @@ describe("quick area geometry", () => {
     expect(areaItemValue(item)).toBe(10000);
     expect(areaItemPerimeter(item)).toBe(400);
   });
+  it("supports additive islands inside holes", () => {
+    const item = areaItem({
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 100, y: 100 },
+        { x: 0, y: 100 },
+      ],
+      areaContours: [
+        {
+          id: "hole",
+          role: "hole",
+          points: [
+            { x: 40, y: 40 },
+            { x: 60, y: 40 },
+            { x: 60, y: 60 },
+            { x: 40, y: 60 },
+          ],
+        },
+        {
+          id: "island",
+          role: "add",
+          points: [
+            { x: 45, y: 45 },
+            { x: 55, y: 45 },
+            { x: 55, y: 55 },
+            { x: 45, y: 55 },
+          ],
+        },
+      ],
+    });
+    expect(areaItemValue(item)).toBe(9700);
+    expect(pointInAreaItem({ x: 50, y: 50 }, item)).toBe(true);
+    expect(pointInAreaItem({ x: 42, y: 42 }, item)).toBe(false);
+  });
+
+  it("does not count a shared edge twice in compound perimeter", () => {
+    const item = areaItem({
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 100, y: 100 },
+        { x: 0, y: 100 },
+      ],
+      areaContours: [
+        {
+          id: "adjacent",
+          role: "add",
+          points: [
+            { x: 100, y: 0 },
+            { x: 150, y: 0 },
+            { x: 150, y: 100 },
+            { x: 100, y: 100 },
+          ],
+        },
+      ],
+    });
+    expect(areaItemValue(item)).toBe(15000);
+    expect(areaItemPerimeter(item)).toBe(500);
+    expect(pointInAreaItem({ x: 125, y: 50 }, item)).toBe(true);
+  });
+
 });
