@@ -25,7 +25,10 @@ export function managedDrawingArchiveHost(
     ...host,
     recommendSourceStorage: async () => true,
     prepareSourceStorage: async (sourcePath, name, sha256) => {
-      const copy = await sourceStorage.prepareImportCopy(sourcePath, name, sha256);
+      const storageName = sourcePath.endsWith(".gridscalr.pdf")
+        ? name.replace(/\.(png|jpe?g|dxf)$/i, ".pdf")
+        : name;
+      const copy = await sourceStorage.prepareImportCopy(sourcePath, storageName, sha256);
       if (!copy) throw new Error(`Could not store “${name}” inside the project.`);
       return copy;
     },
@@ -80,20 +83,18 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
         throw new Error(`The extracted archive is missing “${entry.archivePath}”.`);
       }
       let sourcePath = source.path;
-      let importName = entry.archivePath.replace(/\//g, " — ");
+      const importName = entry.fileName;
 
       if (entry.format === "png" || entry.format === "jpeg") {
         const rasterBytes = await readFileBytes(source.path);
         const pdfBytes = await rasterDrawingToPdf(rasterBytes, entry.format);
         sourcePath = `${source.path}.gridscalr.pdf`;
         await writeBinaryFile(sourcePath, pdfBytes);
-        importName = `${importName} (converted).pdf`;
       } else if (entry.format === "dxf") {
         const dxfBytes = await readFileBytes(source.path);
         const conversion = await dxfDrawingToPdf(dxfBytes);
         sourcePath = `${source.path}.gridscalr.pdf`;
         await writeBinaryFile(sourcePath, conversion.bytes);
-        importName = `${importName} (converted).pdf`;
         if (conversion.skippedEntityTypes.length) {
           dxfWarnings.push(`${entry.fileName}: ${conversion.skippedEntityTypes.join(", ")}`);
         }
