@@ -1,4 +1,5 @@
 import type { Point } from "../model/types";
+import { store } from "../state/store";
 import type { MagicFillOptions, MagicFillResult } from "./magicFill";
 import type { PdfRenderer } from "../pdf/pdfRenderer";
 import type { MagicFillOutcome } from "./magicFill";
@@ -78,6 +79,7 @@ export class MagicFillController {
     this.pending = true;
     try {
       const outcome = await detectPageMagicFill(renderer, pageNumber, page, options);
+      if (store.ui.activeTool !== "magic-fill") return;
       if (!outcome.ok) {
         const key =
           outcome.reason === "open-boundary"
