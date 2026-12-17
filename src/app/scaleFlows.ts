@@ -36,7 +36,8 @@ export async function openManualScaleFlow(): Promise<void> {
   }
   const current = pageCalibration(project, pageId);
   const hasMeasurements = project.layers.some(
-    (layer) => layer.kind === "measure" && layer.items.length > 0,
+    (layer) =>
+      layer.kind === "measure" && layer.items.some((item) => item.pageId === pageId),
   );
   const result = await manualScaleDialog({
     currentPage: page,
