@@ -197,6 +197,10 @@ The same start argument accepts a PDF or TIF drawing: with no project open it st
 
 The portable executable and the AppImage do not register file types. Use the installer (`.msi`, NSIS setup, `.deb` or `.dmg`), or open the file from inside GridScalr. GridScalr does not claim `.pdf`, so double-clicking a PDF only opens it here after **Open with…**.
 
+### Import a drawing ZIP archive
+
+On the desktop app, choose **File → Import drawing ZIP archive…** while a project is open. The archive is inspected before extraction; unsafe paths, duplicate entries, encrypted files, symbolic links and archives that exceed the import limits are rejected. Review and reorder the drawing sheets before importing. PDF and TIFF sheets use their native import path; PNG and JPEG sheets are wrapped in a single-page PDF, and supported ASCII DXF geometry is converted to a vector PDF. Unsupported non-drawing files are skipped. The original leaf filename is retained in the project, and converted raster/DXF sources are stored as PDF files. DXF blocks, hatches, dimensions and other unsupported entities may be omitted with a warning; binary DXF is not supported and must be saved as ASCII DXF first.
+
 ### Recent files
 
 **File → Open recent** lists the ten most recent projects and drawings. The welcome screen shows the same list and marks entries whose file is missing. Remove single entries or clear the whole list under **Settings → Preferences… → Data**. Recent files require the desktop app; the browser preview cannot reopen local paths.
@@ -371,7 +375,7 @@ A project may have zero pages. An empty project is valid, and you can open a dra
 
 ## Set the page scale
 
-A page scale is required for real-world length and area values. The scale is stored per page.
+A page scale is required for real-world length and area values. Each page can keep multiple named calibrations. Calibrate again or enter another manual scale to add one, then choose the active scale in **Settings → Measurements**. New measurements retain the calibration that was active when they were created, so switching the page scale does not silently change earlier quantities.
 
 ### Calibrate against a known dimension
 
