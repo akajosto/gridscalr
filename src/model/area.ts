@@ -217,7 +217,7 @@ function sharedBoundaryLength(first: Point[], second: Point[]): number {
   return total;
 }
 
-/** True only in an additive region and outside every subtractive hole. */
+/** The last containing contour determines whether a point is in the measured compound area. */
 export function pointInAreaItem(point: Point, item: MarkupItem): boolean {
   const shape = areaShapeOf(item);
   if (shape !== "polygon") return pointInAreaShape(point, item.points, shape);
