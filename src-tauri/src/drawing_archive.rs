@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::SystemTime;
 
 use serde::Serialize;
@@ -265,21 +265,6 @@ pub fn drawing_archive_extract(
     }
 }
 
-#[tauri::command]
-pub fn drawing_archive_cleanup(app: tauri::AppHandle, extraction_id: String) -> Result<(), String> {
-    if extraction_id.is_empty()
-        || extraction_id.len() > 100
-        || !extraction_id.chars().all(|character| character.is_ascii_digit() || character == '-')
-    {
-        return Err(invalid("Invalid drawing archive extraction identifier."));
-    }
-    let cache = app.path().app_cache_dir().map_err(|error| error.to_string())?;
-    let root: PathBuf = cache.join("drawing-archives").join(extraction_id);
-    if root.exists() {
-        fs::remove_dir_all(root).map_err(|error| error.to_string())?;
-    }
-    Ok(())
-}
 
 #[cfg(test)]
 mod tests {
