@@ -19,7 +19,7 @@ describe("schema 29 → 30 migration", () => {
   it("preserves existing page calibrations and upgrades the project version", () => {
     const { project, report } = parseProjectWithReport(SCHEMA_29);
     expect(report.migratedFrom).toBe(29);
-    expect(project.schemaVersion).toBe(30);
+    expect(project.schemaVersion).toBe(31);
     expect(project.pages[0].state.calibration?.id).toBe("cal_fixture");
     expect(project.pages[0].state.calibrations).toBeUndefined();
   });
@@ -60,7 +60,7 @@ describe("schema 30 round trip", () => {
   it("round-trips named page calibrations, active selection and measurement references", () => {
     const first = parseProjectWithReport(SCHEMA_30).project;
     const roundTrip = parseProjectWithReport(serializeProject(first)).project;
-    expect(roundTrip.schemaVersion).toBe(30);
+    expect(roundTrip.schemaVersion).toBe(31);
     expect(roundTrip.pages[0].state.calibrations).toEqual(first.pages[0].state.calibrations);
     expect(roundTrip.pages[0].state.activeCalibrationId).toBe("cal_schema30_overall");
     expect(
