@@ -180,24 +180,55 @@ export function areaItemValue(item: MarkupItem): number {
 export function areaItemPerimeter(item: MarkupItem): number {
   const shape = areaShapeOf(item);
   if (shape !== "polygon") return areaPerimeter(item.points, shape);
-  return areaContoursOf(item).reduce(
-    (total, contour) => total + polygonPerimeter(contour.points),
+  const contours = areaContoursOf(item);
+  const total = contours.reduce(
+    (sum, contour) => sum + polygonPerimeter(contour.points),
     0,
   );
+  let shared = 0;
+  const additive = contours.filter((contour) => contour.role === "add");
+  for (let i = 0; i < additive.length; i += 1) {
+    for (let j = i + 1; j < additive.length; j += 1) {
+      shared += sharedBoundaryLength(additive[i].points, additive[j].points);
+    }
+  }
+  return Math.max(0, total - shared * 2);
+}
+
+function sharedBoundaryLength(first: Point[], second: Point[]): number {
+  let total = 0;
+  for (let i = 0; i < first.length; i += 1) {
+    const a = first[i];
+    const b = first[(i + 1) % first.length];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const length = Math.hypot(dx, dy);
+    if (length <= 1e-9) continue;
+    for (let j = 0; j < second.length; j += 1) {
+      const c = second[j];
+      const d = second[(j + 1) % second.length];
+      const crossC = dx * (c.y - a.y) - dy * (c.x - a.x);
+      const crossD = dx * (d.y - a.y) - dy * (d.x - a.x);
+      if (Math.abs(crossC) > 1e-7 * length || Math.abs(crossD) > 1e-7 * length) continue;
+      const projectC = ((c.x - a.x) * dx + (c.y - a.y) * dy) / length;
+      const projectD = ((d.x - a.x) * dx + (d.y - a.y) * dy) / length;
+      const overlap = Math.min(length, Math.max(projectC, projectD)) -
+        Math.max(0, Math.min(projectC, projectD));
+      if (overlap > 1e-7) total += overlap;
+    }
+  }
+  return total;
 }
 
 /** True only in an additive region and outside every subtractive hole. */
 export function pointInAreaItem(point: Point, item: MarkupItem): boolean {
   const shape = areaShapeOf(item);
   if (shape !== "polygon") return pointInAreaShape(point, item.points, shape);
-  const contours = areaContoursOf(item);
-  const inAdd = contours.some(
-    (contour) => contour.role === "add" && pointInPolygon(point, contour.points),
-  );
-  const inHole = contours.some(
-    (contour) => contour.role === "hole" && pointInPolygon(point, contour.points),
-  );
-  return inAdd && !inHole;
+  let containingRole: "add" | "hole" | null = null;
+  for (const contour of areaContoursOf(item)) {
+    if (pointInPolygon(point, contour.points)) containingRole = contour.role;
+  }
+  return containingRole === "add";
 }
 
 /** Closest distance to any outer, additive or hole boundary. */
