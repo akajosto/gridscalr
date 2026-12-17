@@ -28,6 +28,7 @@ import { previewLabelLayout, type LabelLayout } from "../model/labelLayout";
 import { measurementLayerColor } from "../model/layers";
 import { TEXT_FONT_STACK } from "../model/text";
 import type {
+  AreaContourRole,
   AreaShape,
   ArrowHeads,
   MarkupItem,
@@ -56,6 +57,7 @@ export type Draft =
   | { kind: "arc" | "angle"; points: Point[]; cursor: Point }
   | { kind: "volume"; points: Point[]; cursor: Point }
   | { kind: "area"; points: Point[]; cursor: Point }
+  | { kind: "area-contour"; itemId: string; role: AreaContourRole; points: Point[]; cursor: Point }
   | { kind: "pen"; points: Point[]; cursor: Point }
   | {
       kind: "polyline";
@@ -202,6 +204,7 @@ export function drawDraft(ctx: CanvasRenderingContext2D, scene: DraftScene): voi
     draft.kind === "calibrate" ||
     draft.kind === "length" ||
     draft.kind === "area" ||
+    draft.kind === "area-contour" ||
     draft.kind === "volume" ||
     draft.kind === "polyline" ||
     draft.kind === "cloud" ||
@@ -236,7 +239,7 @@ export function drawDraft(ctx: CanvasRenderingContext2D, scene: DraftScene): voi
     ctx.setLineDash([]);
 
     if (
-      (draft.kind === "area" || draft.kind === "volume" || draft.kind === "highlight-polygon") &&
+      (draft.kind === "area" || draft.kind === "area-contour" || draft.kind === "volume" || draft.kind === "highlight-polygon") &&
       points.length >= 2
     ) {
       const pagePoints = draft.points;
