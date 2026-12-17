@@ -365,6 +365,10 @@ export function updateDraftFromPointer(
 ): boolean {
   const draft = context.getDraft();
   if (!draft) return false;
+  if (draft.kind === "magic-fill") {
+    context.drawInteraction();
+    return true;
+  }
   if (draft.kind === "area-rect" || draft.kind === "area-ellipse") {
     let current = context.snapPoint(page);
     if (event.shiftKey) {
