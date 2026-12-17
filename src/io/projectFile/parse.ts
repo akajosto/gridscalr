@@ -56,24 +56,46 @@ function normalizePageState(value: unknown): PageState | undefined {
   const rawCalibrations = Array.isArray(rawPage.calibrations) ? rawPage.calibrations : [];
   const calibrations = rawCalibrations.flatMap((value) => {
     if (typeof value !== "object" || value === null) return [];
-    const raw = value as { id?: unknown; name?: unknown; calibration?: unknown; region?: unknown };
+    const raw = value as {
+      id?: unknown;
+      name?: unknown;
+      calibration?: unknown;
+      region?: unknown;
+    };
     const calibration = normalizeCalibration(raw.calibration);
     const id = typeof raw.id === "string" && raw.id ? raw.id : calibration?.id;
     const label = typeof raw.name === "string" ? raw.name.trim().slice(0, 80) : "";
     if (!calibration || !id || !label || id !== calibration.id) return [];
-    const region = Array.isArray(raw.region) && raw.region.length >= 3 && raw.region.length <= 500 &&
-      raw.region.every((point) => typeof point === "object" && point !== null &&
-        typeof (point as { x?: unknown }).x === "number" && Number.isFinite((point as { x: number }).x) &&
-        typeof (point as { y?: unknown }).y === "number" && Number.isFinite((point as { y: number }).y))
-      ? raw.region.map((point) => ({ x: (point as { x: number }).x, y: (point as { y: number }).y }))
-      : undefined;
+    const region =
+      Array.isArray(raw.region) &&
+      raw.region.length >= 3 &&
+      raw.region.length <= 500 &&
+      raw.region.every(
+        (point) =>
+          typeof point === "object" &&
+          point !== null &&
+          typeof (point as { x?: unknown }).x === "number" &&
+          Number.isFinite((point as { x: number }).x) &&
+          typeof (point as { y?: unknown }).y === "number" &&
+          Number.isFinite((point as { y: number }).y),
+      )
+        ? raw.region.map((point) => ({
+            x: (point as { x: number }).x,
+            y: (point as { y: number }).y,
+          }))
+        : undefined;
     return [{ id, name: label, calibration, ...(region ? { region } : {}) }];
   });
-  const uniqueCalibrations = calibrations.filter((entry, index) =>
-    calibrations.findIndex((candidate) => candidate.id === entry.id) === index &&
-    calibrations.findIndex((candidate) => candidate.name.toLocaleLowerCase() === entry.name.toLocaleLowerCase()) === index
+  const uniqueCalibrations = calibrations.filter(
+    (entry, index) =>
+      calibrations.findIndex((candidate) => candidate.id === entry.id) === index &&
+      calibrations.findIndex(
+        (candidate) =>
+          candidate.name.toLocaleLowerCase() === entry.name.toLocaleLowerCase(),
+      ) === index,
   );
-  const activeCalibrationId = typeof rawPage.activeCalibrationId === "string" &&
+  const activeCalibrationId =
+    typeof rawPage.activeCalibrationId === "string" &&
     uniqueCalibrations.some((entry) => entry.id === rawPage.activeCalibrationId)
       ? rawPage.activeCalibrationId
       : uniqueCalibrations[0]?.id;
@@ -86,7 +108,9 @@ function normalizePageState(value: unknown): PageState | undefined {
   if (uniqueCalibrations.length) {
     state.calibrations = uniqueCalibrations;
     state.activeCalibrationId = activeCalibrationId;
-    state.calibration = uniqueCalibrations.find((entry) => entry.id === activeCalibrationId)?.calibration ?? uniqueCalibrations[0].calibration;
+    state.calibration =
+      uniqueCalibrations.find((entry) => entry.id === activeCalibrationId)?.calibration ??
+      uniqueCalibrations[0].calibration;
     if (rawPage.scaleLocked === true) state.scaleLocked = true;
   } else if (cal) {
     state.calibration = cal;
