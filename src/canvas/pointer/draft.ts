@@ -367,10 +367,9 @@ export class DraftLifecycle {
       return;
     }
     if (!this.current) {
-      if (store.ui.areaContourMode) store.session.clearAreaContourMode();
-      if (store.ui.activeTool === "magic-fill" || store.ui.areaContourMode) {
-        store.setTool("select");
-      }
+      const wasAreaContour = Boolean(store.ui.areaContourMode);
+      if (wasAreaContour) store.session.clearAreaContourMode();
+      if (store.ui.activeTool === "magic-fill" || wasAreaContour) store.setTool("select");
       return;
     }
     const wasAreaContour =
