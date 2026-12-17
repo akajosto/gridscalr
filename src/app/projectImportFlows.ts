@@ -47,8 +47,16 @@ export interface ProjectImportHost {
   renderAll(): void;
   addImportedDocuments(entries: readonly ImportedRendererDocument[]): void;
   closeSearch(): void;
-  recommendSourceStorage(path: string | null, name: string, kind: DocumentRef["kind"]): Promise<boolean>;
-  prepareSourceStorage(path: string, name: string, sha256: string): Promise<ManagedCopyInfo | null>;
+  recommendSourceStorage(
+    path: string | null,
+    name: string,
+    kind: DocumentRef["kind"],
+  ): Promise<boolean>;
+  prepareSourceStorage(
+    path: string,
+    name: string,
+    sha256: string,
+  ): Promise<ManagedCopyInfo | null>;
 }
 
 function errorMessage(error: unknown): string {
