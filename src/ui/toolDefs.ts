@@ -61,6 +61,13 @@ export const TOOLS: ToolDef[] = [
     group: "measure",
   },
   {
+    id: "magic-fill",
+    label: "tool.magicFill",
+    icon: "wand-sparkles",
+    hint: "tool.magicFill.hint",
+    group: "measure",
+  },
+  {
     id: "count",
     label: "tool.count",
     icon: "count",
