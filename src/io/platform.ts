@@ -100,9 +100,15 @@ export async function inspectDrawingArchive(path: string): Promise<DrawingArchiv
   return tauriInvoke<DrawingArchiveInspection>("drawing_archive_inspect", { archivePath: path });
 }
 
-export async function extractDrawingArchive(path: string): Promise<ExtractedDrawingArchive> {
+export async function extractDrawingArchive(
+  path: string,
+  entryPaths: readonly string[],
+): Promise<ExtractedDrawingArchive> {
   if (!isTauri) throw new Error(t("platform.noDirectAccess"));
-  return tauriInvoke<ExtractedDrawingArchive>("drawing_archive_extract", { archivePath: path });
+  return tauriInvoke<ExtractedDrawingArchive>("drawing_archive_extract", {
+    archivePath: path,
+    entryPaths: [...entryPaths],
+  });
 }
 
 export async function cleanupDrawingArchive(extractionId: string): Promise<void> {
