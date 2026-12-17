@@ -4,7 +4,10 @@ import {
   extractDrawingArchive,
   inspectDrawingArchive,
   pickDrawingArchive,
+  readFileBytes,
+  writeBinaryFile,
 } from "../io/platform";
+import { rasterDrawingToPdf } from "../io/rasterDrawing";
 import { store } from "../state/store";
 import { messageDialog } from "../ui/dialogs";
 import { toast } from "../ui/toast";
@@ -59,7 +62,7 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
       if (!plan.entries.some((entry) => entry.status === "ready")) {
         await messageDialog(
           "No importable drawing sheets",
-          "This archive contains PNG, JPEG or DXF files, but those drawing adapters are not ready yet. PDF and TIFF are currently supported for drawing-sheet import.",
+          "This archive contains DXF drawings, but the DXF adapter is not ready yet. PDF, TIFF, PNG and JPEG are currently supported for drawing-sheet import.",
           "warning",
         );
       }
