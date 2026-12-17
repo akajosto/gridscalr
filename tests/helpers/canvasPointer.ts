@@ -130,6 +130,7 @@ export function makeCanvasHarness(options: HarnessOptions = {}): CanvasHarness {
     createItem: () => null,
     runCalibration: () => Promise.resolve(),
     startTextTool: vi.fn(),
+    magicFill: vi.fn(),
     commitEditors: vi.fn(),
     focusCanvas: vi.fn(),
     cropPointerDown: vi.fn(),
