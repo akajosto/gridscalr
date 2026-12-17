@@ -25,7 +25,8 @@ import { parseProject } from "../io/projectFile";
 import { sameFilePath } from "../io/writeGuard";
 import { includedLocalPages } from "../model/documents";
 import { pageNumber } from "../model/pages";
-import type { PageSize, Project } from "../model/types";
+import type { DocumentRef, PageSize, Project } from "../model/types";
+import type { ManagedCopyInfo } from "../features/sourceStorage";
 import type { PdfRenderer } from "../pdf/pdfRenderer";
 import { store } from "../state/store";
 import { messageDialog } from "../ui/dialogs";
@@ -46,6 +47,8 @@ export interface ProjectImportHost {
   renderAll(): void;
   addImportedDocuments(entries: readonly ImportedRendererDocument[]): void;
   closeSearch(): void;
+  recommendSourceStorage(path: string | null, name: string, kind: DocumentRef["kind"]): Promise<boolean>;
+  prepareSourceStorage(path: string, name: string, sha256: string): Promise<ManagedCopyInfo | null>;
 }
 
 function errorMessage(error: unknown): string {
