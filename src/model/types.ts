@@ -1,3 +1,4 @@
+import type { AreaContour, AreaMode, AreaShape, HighlightShape } from "./areaTypes";
 import type {
   Category,
   CustomSummaryCard,
@@ -10,6 +11,8 @@ import type {
   SummarySettings,
   TakeoffTemplate,
 } from "./driftTypes";
+
+export type { AreaContour, AreaMode, AreaShape, HighlightShape } from "./areaTypes";
 
 export type {
   Category,
@@ -86,18 +89,6 @@ export type SchematicSymbolCategory =
 export type SymbolCategory = SignSymbolCategory | SchematicSymbolCategory;
 export type SymbolSet = "sign" | "schematic";
 export type InspectionStatus = "approved" | "not-approved" | "action-required" | "missing";
-export type AreaMode = "add" | "subtract";
-export type AreaContourRole = "add" | "hole";
-
-/** An additional closed boundary attached to one area takeoff item. */
-export interface AreaContour {
-  id: string;
-  role: AreaContourRole;
-  points: Point[];
-}
-/** Polygon is the original click-by-click area. Rectangle and ellipse use two opposite points. */
-export type AreaShape = "polygon" | "rectangle" | "ellipse";
-export type HighlightShape = "stroke" | "rectangle" | "polygon";
 export type ArrowHeads = "end" | "both";
 export type TextAlign = "left" | "center" | "right";
 /** Where an area label is locked inside its measured area. */
