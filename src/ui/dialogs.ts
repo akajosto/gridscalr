@@ -98,7 +98,7 @@ export function calibrationDialog(options: {
 
   const updateCheck = el("input");
   updateCheck.type = "checkbox";
-  updateCheck.checked = true;
+  updateCheck.checked = editing || !options.hasMeasurements;
   if (options.hasMeasurements) {
     const updateLabel = el("label", "check-row");
     updateLabel.append(updateCheck, el("span", "", t("dialogs.calibration.updateMeasurements")));
@@ -208,7 +208,7 @@ export function manualScaleDialog(options: {
 
   const updateCheck = el("input");
   updateCheck.type = "checkbox";
-  updateCheck.checked = true;
+  updateCheck.checked = !options.hasMeasurements;
   if (options.hasMeasurements) {
     const updateLabel = el("label", "check-row");
     updateLabel.append(updateCheck, el("span", "", t("dialogs.calibration.updateMeasurements")));
