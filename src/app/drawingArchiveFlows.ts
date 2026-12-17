@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { planDrawingArchive } from "../features/drawingArchive";
 import type { SourceStorageController } from "../features/sourceStorage";
 import {
@@ -60,8 +61,8 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
     if (!selection) {
       if (!plan.entries.some((entry) => entry.status === "ready")) {
         await messageDialog(
-          "No importable drawing sheets",
-          "This archive contains no supported drawing sheets. PDF, TIFF, PNG, JPEG and ASCII DXF are supported; other file types are skipped.",
+          t("drawingArchive.noImportableSheets"),
+          t("drawingArchive.noSupportedSheets"),
           "warning",
         );
       }
@@ -88,7 +89,7 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
       if (entry.format === "png" || entry.format === "jpeg") {
         if (entry.sizeBytes > MAX_RASTER_DRAWING_BYTES) {
           throw new Error(
-            `“${entry.fileName}” exceeds the ${MAX_RASTER_DRAWING_BYTES / (1024 * 1024)} MiB raster import limit.`,
+            t("drawingArchive.rasterEntryTooLarge", { fileName: entry.fileName, limitMiB: MAX_RASTER_DRAWING_BYTES / (1024 * 1024) }),
           );
         }
         const rasterBytes = await readFileBytes(source.path);
@@ -98,7 +99,7 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
       } else if (entry.format === "dxf") {
         if (entry.sizeBytes > MAX_DXF_DRAWING_BYTES) {
           throw new Error(
-            `“${entry.fileName}” exceeds the ${MAX_DXF_DRAWING_BYTES / (1024 * 1024)} MiB DXF import limit.`,
+            t("drawingArchive.dxfEntryTooLarge", { fileName: entry.fileName, limitMiB: MAX_DXF_DRAWING_BYTES / (1024 * 1024) }),
           );
         }
         const dxfBytes = await readFileBytes(source.path);
@@ -122,13 +123,13 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
       ]
         .filter(Boolean)
         .join(". ");
-      toast(`Imported ${imported} drawing file(s). ${details}`, "warning");
+      toast(t("drawingArchive.importedWithWarnings", { imported, details }), "warning");
     } else if (imported) {
-      toast(`Imported ${imported} drawing file(s) from ${picked.name}.`, "success");
+      toast(t("drawingArchive.imported", { imported, fileName: picked.name }), "success");
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    await messageDialog("Drawing archive import failed", message, "warning");
+    await messageDialog(t("drawingArchive.importFailed"), message, "warning");
   } finally {
     if (extractionId) {
       await cleanupDrawingArchive(extractionId).catch(() => undefined);
