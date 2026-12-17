@@ -1524,10 +1524,6 @@ export type MessageKey =
   | "selection.editText"
   | "selection.connectToChannel"
   | "selection.continueLine"
-  | "selection.areaContourFailed"
-  | "selection.areaContourTargetInvalid"
-  | "selection.punchAreaHole"
-  | "selection.addAreaRegion"
   | "selection.moveToLayer"
   | "selection.setCategory"
   | "selection.setRoomEllipsis"
@@ -4039,6 +4035,10 @@ export type MessageKey =
   | "openPages.pageMenuPin"
   | "openPages.pinCard"
   | "openPages.unpinCard"
-  | "openPages.reordered";
+  | "openPages.reordered"
+  | "selection.addAreaRegion"
+  | "selection.punchAreaHole"
+  | "selection.areaContourTargetInvalid"
+  | "selection.areaContourFailed";
 
 export type MessageCatalog = Record<MessageKey, string>;
