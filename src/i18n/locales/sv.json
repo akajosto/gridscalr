@@ -4043,5 +4043,11 @@
   "magicFill.previewHint": "Gränsen har hittats. Dubbelklicka för att godkänna eller tryck Esc för att avbryta.",
   "magicFill.openBoundary": "Gränsen verkar öppen eller det upptäckta området är för stort. Kontrollera glipor och försök igen.",
   "magicFill.seedBoundary": "Klicka inuti området, en bit från gränslinjen.",
-  "magicFill.failed": "Det gick inte att hitta ett tillförlitligt slutet område. Justera ritningen eller mät manuellt."
+  "magicFill.failed": "Det gick inte att hitta ett tillförlitligt slutet område. Justera ritningen eller mät manuellt.",
+  "context.magicFillSensitivity": "Gränskänslighet",
+  "context.magicFillSensitivityHint": "Högre värden behandlar ljusare grå pixlar som gränslinjer.",
+  "context.magicFillGapTolerance": "Gliptolerans",
+  "context.magicFillGapToleranceHint": "Att stänga enpixelglipor kan även stänga mycket smala öppningar.",
+  "context.magicFillGapOff": "Av",
+  "context.magicFillGapOne": "Stäng 1 px-glipor"
 }
