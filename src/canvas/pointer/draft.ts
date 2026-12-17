@@ -194,6 +194,30 @@ export class DraftLifecycle {
       return;
     }
     if (!this.current) return;
+    if (this.current.kind === "magic-fill") {
+      const draft = this.current;
+      this.current = null;
+      this.host.clearSnap();
+      const outer = draft.contours.find((contour) => contour.role === "add");
+      const holes = draft.contours
+        .filter((contour) => contour.role === "hole")
+        .map((contour, index) => ({
+          id: "magic-hole-" + (index + 1),
+          role: "hole" as const,
+          points: contour.points,
+        }));
+      const created =
+        outer &&
+        this.host.createItem("area", outer.points, {
+          areaShape: "polygon",
+          areaContours: holes,
+        });
+      store.setTool("select");
+      if (!created) toast(t("magicFill.failed"), "warning");
+      this.host.drawInteraction();
+      return;
+    }
+
     if (this.current.kind === "area-contour") {
       const draft = this.current;
       const points = dedupeLast(draft.points);
@@ -348,7 +372,7 @@ export class DraftLifecycle {
       }
       return;
     }
-    const wasAreaContour = this.current.kind === "area-contour";
+    const wasAreaContour = this.current.kind === "area-contour" || this.current.kind === "magic-fill";
     this.current = null;
     this.host.clearSnap();
     if (wasAreaContour) {
