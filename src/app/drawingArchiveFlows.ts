@@ -65,7 +65,6 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
       return;
     }
 
-    const archiveHost = managedDrawingArchiveHost(host, sourceStorageFromHost(host));
     const extracted = await extractDrawingArchive(
       picked.path,
       selection.entries.map((entry) => entry.archivePath),
@@ -102,7 +101,7 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
 
       const before = store.project?.pages.length ?? 0;
       await importDroppedDrawing(
-        archiveHost,
+        host,
         { name: importName, path: sourcePath },
         before,
       );
