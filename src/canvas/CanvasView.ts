@@ -1097,6 +1097,10 @@ export class CanvasView {
       this.hooks.getRenderer(),
       this.viewPage,
       page,
+      {
+        threshold: store.ui.magicFillThreshold,
+        gapTolerance: store.ui.magicFillGapTolerance,
+      },
       (contours) => {
         const outer = contours.find((contour) => contour.role === "add");
         if (!outer) return;
