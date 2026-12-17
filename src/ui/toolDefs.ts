@@ -268,6 +268,7 @@ export function hasToolVariants(toolId: string): boolean {
 const MEASUREMENT_TOOL_IDS: ReadonlySet<ToolId> = new Set([
   "length",
   "area",
+  "magic-fill",
   "count",
   "radius",
   "diameter",
