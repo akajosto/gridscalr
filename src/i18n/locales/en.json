@@ -4043,5 +4043,11 @@
   "magicFill.previewHint": "Boundary detected. Double-click to accept or press Esc to cancel.",
   "magicFill.openBoundary": "The boundary appears open or the detected region is too large. Check for gaps and try again.",
   "magicFill.seedBoundary": "Click inside the region, away from the boundary line.",
-  "magicFill.failed": "Could not detect a reliable closed region. Try adjusting the drawing or tracing it manually."
+  "magicFill.failed": "Could not detect a reliable closed region. Try adjusting the drawing or tracing it manually.",
+  "context.magicFillSensitivity": "Boundary sensitivity",
+  "context.magicFillSensitivityHint": "Higher values treat lighter gray pixels as boundary ink.",
+  "context.magicFillGapTolerance": "Gap tolerance",
+  "context.magicFillGapToleranceHint": "Closing one-pixel gaps can also close very narrow openings.",
+  "context.magicFillGapOff": "Off",
+  "context.magicFillGapOne": "Close 1 px gaps"
 }
