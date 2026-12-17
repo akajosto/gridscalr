@@ -26,6 +26,7 @@ export interface CreationContext {
   snapPoint(point: Point, excludeItemId?: string): Point;
   snapPolylinePoint(point: Point): Point;
   constrainPolyline(last: Point, point: Point, free: boolean): Point;
+  constrainAxis(last: Point, point: Point): Point;
   clearSnap(): void;
   viewZoom(): number;
   drawInteraction(): void;
@@ -143,16 +144,15 @@ export function handleCreationDown(
     }
     const draft = context.getDraft();
     const existing = draft?.kind === "polyline" ? draft : null;
-    if (event.shiftKey) context.clearSnap();
-    let snapped = event.shiftKey || existing ? page : context.snapPolylinePoint(page);
+    if (event.shiftKey || event.altKey) context.clearSnap();
+    let snapped = event.shiftKey || event.altKey || existing ? page : context.snapPolylinePoint(page);
     if (existing && existing.points.length) {
-      // The helper chooses the axis from the raw pointer, so a rail row near
-      // the pointer cannot pull the vertex off the straight guide.
-      snapped = context.constrainPolyline(
-        existing.points[existing.points.length - 1],
-        page,
-        event.shiftKey,
-      );
+      const last = existing.points[existing.points.length - 1];
+      // Alt enforces a strict horizontal/vertical guide; Shift keeps the
+      // existing free-angle mode for unconstrained routing.
+      snapped = event.altKey
+        ? context.constrainAxis(last, page)
+        : context.constrainPolyline(last, page, event.shiftKey);
     }
     if (!existing) {
       context.setDraft({ kind: "polyline", points: [snapped], cursor: snapped });
@@ -195,11 +195,14 @@ export function handleCreationDown(
       context.finishDraft();
       return;
     }
-    let snapped = context.snapPoint(page);
+    let snapped = event.altKey ? page : context.snapPoint(page);
     const draft = context.getDraft();
     if (draft && draft.kind === polygonKind && draft.points.length) {
-      if (event.shiftKey) {
-        const constrained = constrainAngle(draft.points[draft.points.length - 1], snapped);
+      const last = draft.points[draft.points.length - 1];
+      if (event.altKey) {
+        snapped = context.constrainAxis(last, page);
+      } else if (event.shiftKey) {
+        const constrained = constrainAngle(last, snapped);
         if (distance(constrained, snapped) > 1e-6) context.clearSnap();
         snapped = constrained;
       }
@@ -371,8 +374,10 @@ export function updateDraftFromPointer(
     draft.current = event.shiftKey ? constrainSquare(draft.start, page) : page;
   } else if (draft.kind === "polyline") {
     const last = draft.points[draft.points.length - 1];
-    // The raw pointer lets constrainPolyline choose the guide axis itself.
-    draft.cursor = context.constrainPolyline(last, page, event.shiftKey);
+    // Alt enforces an axis even when a nearby off-axis endpoint is present.
+    draft.cursor = event.altKey
+      ? context.constrainAxis(last, page)
+      : context.constrainPolyline(last, page, event.shiftKey);
   } else if (draft.kind === "pen" || draft.kind === "highlight") {
     const last = draft.points[draft.points.length - 1];
     if (distance(last, page) > 1.4 / context.viewZoom()) {
@@ -380,8 +385,12 @@ export function updateDraftFromPointer(
     }
     draft.cursor = page;
   } else {
-    let snapped = context.snapPoint(page);
-    if (
+    const axisConstrainedKinds = new Set(["length", "area", "volume", "cloud", "highlight-polygon"]);
+    const axisConstrained = event.altKey && axisConstrainedKinds.has(draft.kind);
+    let snapped = axisConstrained ? page : context.snapPoint(page);
+    if (axisConstrained && draft.points.length) {
+      snapped = context.constrainAxis(draft.points[draft.points.length - 1], page);
+    } else if (
       event.shiftKey &&
       (draft.kind === "length" ||
         draft.kind === "area" ||
