@@ -59,7 +59,10 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
         return copy;
       },
     };
-    const extracted = await extractDrawingArchive(picked.path);
+    const extracted = await extractDrawingArchive(
+      picked.path,
+      selection.entries.map((entry) => entry.archivePath),
+    );
     extractionId = extracted.extractionId;
     const extractedByName = new Map(extracted.entries.map((entry) => [entry.archivePath, entry]));
     let imported = 0;
