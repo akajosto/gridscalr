@@ -165,6 +165,10 @@ export function createFlowHosts(ports: FlowHostPorts): FlowHosts {
       renderAll: () => ports.renderAll(),
       addImportedDocuments: (entries) => void rendererSync.addImported(entries),
       closeSearch: () => ports.search().close(),
+      recommendSourceStorage: (path, name, kind) =>
+        ports.sourceStorage().recommendImport(path, name, kind),
+      prepareSourceStorage: (path, name, sha256) =>
+        ports.sourceStorage().prepareImportCopy(path, name, sha256),
     }),
     sheetFlowHost: () => ({
       renderer: () => ports.renderer(),
