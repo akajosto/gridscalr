@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { dxfDrawingToPdf } from "../src/io/dxfDrawing";
+
+const SIMPLE_DXF = [
+  "0", "SECTION", "2", "ENTITIES",
+  "0", "LINE", "10", "0", "20", "0", "11", "100", "21", "0",
+  "0", "CIRCLE", "10", "50", "20", "50", "40", "10",
+  "0", "LWPOLYLINE", "90", "4", "70", "1",
+  "10", "0", "20", "0", "10", "100", "20", "0",
+  "10", "100", "20", "100", "10", "0", "20", "100",
+  "0", "TEXT", "10", "10", "20", "10", "40", "2.5", "1", "PLAN",
+  "0", "ENDSEC", "0", "EOF",
+].join("\n");
+
+describe("DXF drawing conversion", () => {
+  it("converts common ASCII DXF entities into a vector PDF", async () => {
+    const result = await dxfDrawingToPdf(new TextEncoder().encode(SIMPLE_DXF));
+    expect(new TextDecoder().decode(result.bytes.subarray(0, 5))).toBe("%PDF-");
+    expect(result.entityCount).toBe(4);
+    expect(result.skippedEntityTypes).toEqual([]);
+  });
+
+  it("reports unsupported entity types when no supported geometry is present", async () => {
+    const unsupported = [
+      "0", "SECTION", "2", "ENTITIES",
+      "0", "INSERT", "2", "DOOR_BLOCK", "10", "0", "20", "0",
+      "0", "ENDSEC", "0", "EOF",
+    ].join("\n");
+    await expect(dxfDrawingToPdf(new TextEncoder().encode(unsupported))).rejects.toThrow(
+      /INSERT/,
+    );
+  });
+
+  it("rejects binary DXF files with a clear conversion requirement", async () => {
+    const binary = new TextEncoder().encode("AutoCAD Binary DXF");
+    await expect(dxfDrawingToPdf(binary)).rejects.toThrow(/ASCII DXF/);
+  });
+});
