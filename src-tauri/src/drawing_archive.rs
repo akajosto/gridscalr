@@ -373,6 +373,20 @@ mod tests {
     }
 
     #[test]
+    fn rejects_file_directory_prefix_collisions() {
+        let path = temp_file("prefix-conflict.zip");
+        write_archive(
+            &path,
+            &[
+                ("Plans", b"not a folder"),
+                ("Plans/Plan.pdf", b"%PDF-1.7"),
+            ],
+        );
+        assert!(inspect_path(&path).is_err());
+        let _ = fs::remove_file(path);
+    }
+
+    #[test]
     fn rejects_duplicate_case_insensitive_archive_paths() {
         let path = temp_file("duplicate.zip");
         write_archive(
