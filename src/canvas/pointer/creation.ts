@@ -312,6 +312,14 @@ export function handleCreationDown(
   }
 }
 
+const AXIS_CONSTRAINED_DRAFTS: ReadonlySet<string> = new Set([
+  "length",
+  "area",
+  "volume",
+  "cloud",
+  "highlight-polygon",
+]);
+
 const SNAP_TOOLS: ReadonlySet<ToolId> = new Set([
   "calibrate",
   "length",
@@ -385,8 +393,7 @@ export function updateDraftFromPointer(
     }
     draft.cursor = page;
   } else {
-    const axisConstrainedKinds = new Set(["length", "area", "volume", "cloud", "highlight-polygon"]);
-    const axisConstrained = event.altKey && axisConstrainedKinds.has(draft.kind);
+    const axisConstrained = event.altKey && AXIS_CONSTRAINED_DRAFTS.has(draft.kind);
     let snapped = axisConstrained ? page : context.snapPoint(page);
     if (axisConstrained && draft.points.length) {
       snapped = context.constrainAxis(draft.points[draft.points.length - 1], page);
