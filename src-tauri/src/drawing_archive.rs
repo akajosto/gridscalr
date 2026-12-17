@@ -81,7 +81,7 @@ fn validate_archive_name(name: &str, directory: bool) -> Result<(), String> {
             || part == ".."
             || part.ends_with('.')
             || part.ends_with(' ')
-            || part.chars().any(|c| "<>\\"|?*".contains(c))
+            || part.chars().any(|c| matches!(c, '<' | '>' | '"' | '|' | '?' | '*'))
             || reserved.contains(&stem.as_str())
         {
             return Err(invalid(format!("Unsafe ZIP entry name: {name}")));
@@ -124,8 +124,11 @@ fn inspect_path(path: &Path) -> Result<DrawingArchiveInspection, String> {
         let directory = entry.is_dir();
         validate_archive_name(&name, directory)?;
         let normalized = name.trim_end_matches('/').to_lowercase();
+        if !seen.insert(normalized.clone()) {
+            return Err(invalid(format!("The ZIP archive contains “{name}” more than once.")));
+        }
         if !directory {
-            if !seen.insert(normalized.clone()) {
+            if false {
                 return Err(invalid(format!("The ZIP archive contains “{name}” more than once.")));
             }
             if entry.is_symlink() {
@@ -168,16 +171,15 @@ fn inspect_path(path: &Path) -> Result<DrawingArchiveInspection, String> {
 
     // Reject file/directory prefix collisions before any filesystem writes.
     for (name, is_directory) in &kinds {
-        let mut parent = Path::new(name.as_str()).parent();
-        while let Some(path) = parent {
-            let key = path.to_string_lossy().replace('\\', "/").to_lowercase();
-            if kinds.get(&key) == Some(&false) {
-                return Err(invalid(format!("ZIP path conflicts with a file: {key}")));
+        let segments: Vec<&str> = name.split('/').collect();
+        for index in 1..segments.len() {
+            let parent = segments[..index].join("/");
+            if kinds.get(&parent) == Some(&false) {
+                return Err(invalid(format!("ZIP path conflicts with a file: {parent}")));
             }
-            parent = path.parent();
         }
-        if !is_directory && kinds.get(&format!("{name}/")) == Some(&false) {
-            return Err(invalid(format!("ZIP path conflict: {name}")));
+        if !is_directory && kinds.keys().any(|candidate| candidate.starts_with(&format!("{name}/"))) {
+            return Err(invalid(format!("ZIP path conflicts with a directory: {name}")));
         }
     }
     if entries.is_empty() {
