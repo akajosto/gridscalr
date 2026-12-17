@@ -51,9 +51,12 @@ export function normalizeItem(
   if (raw.points.length === 0) return null;
   const now = new Date().toISOString();
   const scale = raw.scale;
-  const calibrationId = isMeasurementKind(raw.kind) && typeof raw.calibrationId === "string" && raw.calibrationId.trim()
-    ? raw.calibrationId.trim().slice(0, 120)
-    : undefined;
+  const calibrationId =
+    isMeasurementKind(raw.kind) &&
+    typeof raw.calibrationId === "string" &&
+    raw.calibrationId.trim()
+      ? raw.calibrationId.trim().slice(0, 120)
+      : undefined;
   const isMeasure = isMeasurementKind(raw.kind);
   const room = typeof raw.room === "string" ? raw.room.trim() : "";
   const points =
