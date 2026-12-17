@@ -8,6 +8,7 @@ import {
   writeBinaryFile,
 } from "../io/platform";
 import { rasterDrawingToPdf } from "../io/rasterDrawing";
+import { dxfDrawingToPdf } from "../io/dxfDrawing";
 import { store } from "../state/store";
 import { messageDialog } from "../ui/dialogs";
 import { toast } from "../ui/toast";
@@ -52,7 +53,6 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
         compressedSizeBytes: entry.compressedSizeBytes,
       })),
     );
-    const adapterRequired = plan.entries.filter((entry) => entry.status === "adapter-required");
     const selection = await drawingArchiveDialog(
       picked.name,
       plan.entries,
@@ -62,7 +62,7 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
       if (!plan.entries.some((entry) => entry.status === "ready")) {
         await messageDialog(
           "No importable drawing sheets",
-          "This archive contains DXF drawings, but the DXF adapter is not ready yet. PDF, TIFF, PNG and JPEG are currently supported for drawing-sheet import.",
+          "This archive contains no supported drawing sheets. PDF, TIFF, PNG, JPEG and ASCII DXF are supported; other file types are skipped.",
           "warning",
         );
       }
@@ -76,6 +76,7 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
     extractionId = extracted.extractionId;
     const extractedByName = new Map(extracted.entries.map((entry) => [entry.archivePath, entry]));
     let imported = 0;
+    const dxfWarnings: string[] = [];
     for (const entry of selection.entries) {
       const source = extractedByName.get(entry.archivePath);
       if (!source) {
