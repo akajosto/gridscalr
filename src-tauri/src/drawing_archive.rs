@@ -135,8 +135,11 @@ fn inspect_path(path: &Path) -> Result<DrawingArchiveInspection, String> {
             if entry.encrypted() {
                 return Err(invalid("Encrypted ZIP archives are not supported."));
             }
-            if entry.size() == 0 || entry.size() > MAX_ENTRY_BYTES {
-                return Err(invalid(format!("“{name}” is empty or exceeds the 1 GiB drawing limit.")));
+            if entry.size() > MAX_ENTRY_BYTES {
+                return Err(invalid(format!("“{name}” exceeds the 1 GiB per-file limit.")));
+            }
+            if entry.size() == 0 && drawing_format(&name).is_some() {
+                return Err(invalid(format!("“{name}” is an empty drawing file.")));
             }
             total = total.checked_add(entry.size()).ok_or_else(|| invalid("ZIP size overflow."))?;
             if total > MAX_TOTAL_BYTES {
