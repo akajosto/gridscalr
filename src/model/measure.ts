@@ -154,6 +154,10 @@ export function itemScaleWarning(item: MarkupItem, project: Project): string | n
   }
   // Items without a snapshot predate the field and follow the page.
   if (item.scale === undefined) return null;
+  const page = pageScale(project, item.pageId);
+  if (!item.scale) {
+    return page ? t("measure.beforeCalibration") : null;
+  }
   if (item.calibrationId) {
     const selected = pageCalibrations(project, item.pageId).find(
       (entry) => entry.id === item.calibrationId,
@@ -165,10 +169,6 @@ export function itemScaleWarning(item: MarkupItem, project: Project): string | n
         expected.pointsPerMeter;
       if (relative <= 0.0005 && item.scale.sourceUnit === expected.sourceUnit) return null;
     }
-  }
-  const page = pageScale(project, item.pageId);
-  if (!item.scale) {
-    return page ? t("measure.beforeCalibration") : null;
   }
   if (!page) {
     return t("measure.scaleCleared");
