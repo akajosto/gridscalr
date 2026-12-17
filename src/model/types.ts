@@ -396,7 +396,6 @@ export interface OcrPage {
 export interface PageState {
   /** Legacy active calibration, retained for older project files and callers. */
   calibration?: Calibration;
-  /** Named calibrations available on this page. */
   calibrations?: PageCalibration[];
   /** The calibration selected for new measurements. */
   activeCalibrationId?: string;
