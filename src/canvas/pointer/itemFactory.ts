@@ -1,5 +1,5 @@
 import { measurementCategory, normalizeRoom } from "../../model/categories";
-import { pageScale, makeId } from "../../model/calibration";
+import { calibrationScaleSnapshot, makeId, pageCalibrationAtPoint } from "../../model/calibration";
 import { CLOUD_FILL_OPACITY, cloudFillColor } from "../../model/cloud";
 import { normalizeColor } from "../../model/color";
 import {
@@ -76,7 +76,8 @@ export function createItemInStore(
   }
   let layerId = "";
   let itemId = "";
-  const scale = pageScale(project, pageId);
+  const selectedCalibration = pageCalibrationAtPoint(project, pageId, points[0] ?? { x: 0, y: 0 });
+  const scale = selectedCalibration ? calibrationScaleSnapshot(selectedCalibration.calibration) : null;
   store.mutate((project) => {
     const layer = ensureActiveLayer(project, layerKind, pageId);
     const now = new Date().toISOString();
@@ -160,6 +161,7 @@ export function createItemInStore(
       highlightShape,
       arrowHeads: kind === "arrow" ? store.ui.arrowHeads : undefined,
       scale: isMeasure && scale ? { ...scale } : null,
+      calibrationId: isMeasure ? selectedCalibration?.id : undefined,
       categoryId: category?.id,
       room: isMeasure ? normalizeRoom(store.ui.measureRoom) : undefined,
       depth: kind === "volume" ? 1 : undefined,
