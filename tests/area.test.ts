@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pageIdFor } from "./helpers/pages";
+import { addAreaContour } from "../src/model/commands/editorItems";
 import {
   areaCentroid,
   areaItemOutlines,
@@ -16,7 +17,7 @@ import {
   distanceToAreaItem,
   rectangleCorners,
 } from "../src/model/area";
-import type { MarkupItem, Point } from "../src/model/types";
+import type { MarkupItem, Point, Project } from "../src/model/types";
 
 const RECT: Point[] = [
   { x: 10, y: 20 },
@@ -199,6 +200,44 @@ describe("quick area geometry", () => {
     expect(areaItemValue(item)).toBe(15000);
     expect(areaItemPerimeter(item)).toBe(500);
     expect(pointInAreaItem({ x: 125, y: 50 }, item)).toBe(true);
+  });
+
+  it("adds holes and disjoint regions to the existing measurement only", () => {
+    const item = areaItem({
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 100, y: 100 },
+        { x: 0, y: 100 },
+      ],
+    });
+    const project = { layers: [{ id: "layer", items: [item] }] } as unknown as Project;
+    expect(
+      addAreaContour(project, item.id, "hole", [
+        { x: 40, y: 40 },
+        { x: 60, y: 40 },
+        { x: 60, y: 60 },
+        { x: 40, y: 60 },
+      ]),
+    ).toBe(true);
+    expect(
+      addAreaContour(project, item.id, "add", [
+        { x: 120, y: 120 },
+        { x: 130, y: 120 },
+        { x: 130, y: 130 },
+        { x: 120, y: 130 },
+      ]),
+    ).toBe(true);
+    expect(
+      addAreaContour(project, item.id, "add", [
+        { x: 10, y: 10 },
+        { x: 20, y: 10 },
+        { x: 20, y: 20 },
+        { x: 10, y: 20 },
+      ]),
+    ).toBe(false);
+    expect(item.areaContours).toHaveLength(2);
+    expect(areaItemValue(item)).toBe(9700);
   });
 
 });
