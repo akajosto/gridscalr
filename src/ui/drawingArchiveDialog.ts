@@ -24,8 +24,8 @@ export async function drawingArchiveDialog(
     "p",
     "export-note",
     skippedCount
-      ? `${skippedCount} unsupported archive file(s) will be skipped. Review and reorder the supported sheets before importing.`
-      : "Review and reorder the sheets before importing.",
+      ? `${skippedCount} unsupported non-drawing file(s) will be skipped. Review and reorder the drawing sheets before importing.`
+      : "Review and reorder the drawing sheets before importing.",
   );
   body.append(summary, list, note);
 
