@@ -10,6 +10,7 @@ import type { Draft } from "../draftRenderer";
 export interface CreationItemOptions {
   text?: string;
   areaShape?: AreaShape;
+  areaContours?: import("../../model/types").AreaContour[];
   highlightShape?: "stroke" | "rectangle" | "polygon";
   symbolId?: string;
   status?: InspectionStatus;
@@ -37,6 +38,7 @@ export interface CreationContext {
   createItem(kind: ItemKind, points: Point[], options?: CreationItemOptions): CreatedItemRef | null;
   runCalibration(p1: Point, p2: Point): Promise<void>;
   startTextTool(page: Point): void;
+  magicFill(page: Point): void;
 }
 
 /**
@@ -49,6 +51,13 @@ export function handleCreationDown(
   tool: ToolId,
   context: CreationContext,
 ): void {
+  if (tool === "magic-fill") {
+    const draft = context.getDraft();
+    if (draft?.kind === "magic-fill" && event.detail > 1) context.finishDraft();
+    else if (draft?.kind !== "magic-fill") context.magicFill(page);
+    return;
+  }
+
   if (tool === "calibrate") {
     if (event.detail > 1) return;
     const snapped = context.snapPoint(page);
