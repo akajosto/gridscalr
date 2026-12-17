@@ -34,7 +34,9 @@ describe("schema 29 → 30 migration", () => {
     ];
     state.activeCalibrationId = "cal_future_b";
     const layers = raw.layers as Array<Record<string, unknown>>;
-    const measureLayer = layers.find((layer) => layer.kind === "measure")!;
+    const measureLayer = layers.find(
+      (layer) => layer.kind === "measure" && Array.isArray(layer.items) && layer.items.length > 0,
+    )!;
     const items = measureLayer.items as Array<Record<string, unknown>>;
     items[0].calibrationId = "cal_future_a";
 
@@ -42,7 +44,8 @@ describe("schema 29 → 30 migration", () => {
     expect(project.pages[0].state.calibrations).toBeUndefined();
     expect(project.pages[0].state.activeCalibrationId).toBeUndefined();
     expect(
-      project.layers.find((layer) => layer.kind === "measure")!.items[0].calibrationId,
+      project.layers.find((layer) => layer.kind === "measure" && layer.items.length > 0)!.items[0]
+        .calibrationId,
     ).toBeUndefined();
     expect(report.dropped).toContainEqual({ code: "droppedPageCalibration", count: 2 });
     expect(report.dropped).toContainEqual({
@@ -61,7 +64,8 @@ describe("schema 30 round trip", () => {
     expect(roundTrip.pages[0].state.calibrations).toEqual(first.pages[0].state.calibrations);
     expect(roundTrip.pages[0].state.activeCalibrationId).toBe("cal_schema30_overall");
     expect(
-      roundTrip.layers.find((layer) => layer.kind === "measure")!.items[0].calibrationId,
+      roundTrip.layers.find((layer) => layer.kind === "measure" && layer.items.length > 0)!.items[0]
+        .calibrationId,
     ).toBe("cal_schema30_overall");
   });
 });
