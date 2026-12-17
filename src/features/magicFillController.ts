@@ -3,6 +3,33 @@ import type { MagicFillOptions, MagicFillResult } from "./magicFill";
 import type { PdfRenderer } from "../pdf/pdfRenderer";
 import { detectMagicFill, type MagicFillOutcome } from "./magicFill";
 
+function detectMagicFillInWorker(
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number,
+  seed: Point,
+  pageScale: number,
+  options: MagicFillOptions,
+): Promise<MagicFillOutcome> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL("./magicFill.worker.ts", import.meta.url), {
+      type: "module",
+    });
+    worker.onmessage = (event: MessageEvent<MagicFillOutcome>) => {
+      worker.terminate();
+      resolve(event.data);
+    };
+    worker.onerror = (event) => {
+      worker.terminate();
+      reject(event.error ?? new Error(event.message));
+    };
+    worker.postMessage(
+      { rgba, width, height, seed, pageScale, options },
+      [rgba.buffer],
+    );
+  });
+}
+
 /** Renders the active PDF page at a bounded density and detects the clicked region. */
 export async function detectPageMagicFill(
   renderer: PdfRenderer | null,
@@ -21,7 +48,7 @@ export async function detectPageMagicFill(
   const rasterContext = raster.canvas.getContext("2d", { willReadFrequently: true });
   if (!rasterContext) return { ok: false, reason: "invalid-image" };
   const pixels = rasterContext.getImageData(0, 0, raster.canvas.width, raster.canvas.height);
-  return detectMagicFill(
+  return detectMagicFillInWorker(
     pixels.data,
     raster.canvas.width,
     raster.canvas.height,
