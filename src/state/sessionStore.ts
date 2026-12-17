@@ -40,6 +40,7 @@ export function toolLayerKind(tool: ToolId): LayerKind | null {
   switch (tool) {
     case "length":
     case "area":
+    case "magic-fill":
     case "count":
     case "radius":
     case "diameter":
