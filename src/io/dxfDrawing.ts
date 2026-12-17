@@ -91,9 +91,7 @@ function entityRecords(pairs: readonly DxfPair[]): DxfEntity[] {
     }
     entities.push({ type, pairs: values });
     if (entities.length > MAX_DXF_ENTITIES) {
-      throw new Error(
-        t("dxf.entityLimitExceeded", { count: MAX_DXF_ENTITIES.toLocaleString() }),
-      );
+      throw new Error(t("dxf.entityLimitExceeded", { count: MAX_DXF_ENTITIES.toLocaleString() }));
     }
   }
   if (!foundEntities) throw new Error(t("dxf.noEntitiesSection"));

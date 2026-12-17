@@ -98,7 +98,9 @@ async function preparePickedDrawing(picked: {
     pdfBytes = conversion.bytes;
     if (conversion.skippedEntityTypes.length) {
       toast(
-        t("projectSession.skippedDxfEntities", { entities: conversion.skippedEntityTypes.join(", ") }),
+        t("projectSession.skippedDxfEntities", {
+          entities: conversion.skippedEntityTypes.join(", "),
+        }),
         "warning",
       );
     }

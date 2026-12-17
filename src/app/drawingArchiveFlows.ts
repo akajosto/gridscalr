@@ -89,7 +89,10 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
       if (entry.format === "png" || entry.format === "jpeg") {
         if (entry.sizeBytes > MAX_RASTER_DRAWING_BYTES) {
           throw new Error(
-            t("drawingArchive.rasterEntryTooLarge", { fileName: entry.fileName, limitMiB: MAX_RASTER_DRAWING_BYTES / (1024 * 1024) }),
+            t("drawingArchive.rasterEntryTooLarge", {
+              fileName: entry.fileName,
+              limitMiB: MAX_RASTER_DRAWING_BYTES / (1024 * 1024),
+            }),
           );
         }
         const rasterBytes = await readFileBytes(source.path);
@@ -99,7 +102,10 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
       } else if (entry.format === "dxf") {
         if (entry.sizeBytes > MAX_DXF_DRAWING_BYTES) {
           throw new Error(
-            t("drawingArchive.dxfEntryTooLarge", { fileName: entry.fileName, limitMiB: MAX_DXF_DRAWING_BYTES / (1024 * 1024) }),
+            t("drawingArchive.dxfEntryTooLarge", {
+              fileName: entry.fileName,
+              limitMiB: MAX_DXF_DRAWING_BYTES / (1024 * 1024),
+            }),
           );
         }
         const dxfBytes = await readFileBytes(source.path);
