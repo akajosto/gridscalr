@@ -23,7 +23,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Format and regenerate message types
+      - name: Format all implementation and migration changes
         run: |
           npx prettier --write \
             src/canvas/CanvasView.ts \
@@ -36,16 +36,24 @@ jobs:
             src/canvas/pointer/contexts.ts \
             src/features/magicFill.ts \
             src/features/magicFillController.ts \
+            src/io/projectFile/parse.ts \
+            src/io/projectFile/schema31.ts \
             src/model/area.ts \
             src/model/commands/editorItems.ts \
             src/model/hitTest.ts \
             src/model/measure.ts \
+            src/model/types.ts \
             src/state/sessionStore.ts \
             src/state/types.ts \
+            src/ui/contextBar.ts \
             src/ui/selectionMenu.ts \
             src/ui/toolDefs.ts \
+            docs/user-guide.md \
             tests/area.test.ts \
-            tests/magicFill.test.ts
+            tests/magicFill.test.ts \
+            tests/schema29.test.ts \
+            tests/schema30.test.ts \
+            tests/schema31.test.ts
           node scripts/i18n-types.mjs
           npx prettier --write src/i18n/types.generated.ts
       - name: Commit formatted source and remove temporary workflow
@@ -53,8 +61,8 @@ jobs:
           git rm .github/workflows/format-once.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src tests
+          git add src tests docs
           if ! git diff --cached --quiet; then
-            git commit -m "[format-bot] format magic fill and compound areas"
+            git commit -m "[format-bot] format compound areas and magic fill"
             git push origin integration/zoom-preserving-rebase-2026-12-16
           fi
