@@ -1,4 +1,5 @@
 import type {
+  AreaContour,
   AreaShape,
   InspectionStatus,
   ItemKind,
@@ -53,6 +54,7 @@ export interface PointerHost {
     options?: {
       text?: string;
       areaShape?: AreaShape;
+      areaContours?: AreaContour[];
       highlightShape?: "stroke" | "rectangle" | "polygon";
       symbolId?: string;
       status?: InspectionStatus;
@@ -60,6 +62,7 @@ export interface PointerHost {
   ): { layerId: string; itemId: string } | null;
   runCalibration(p1: Point, p2: Point): Promise<void>;
   startTextTool(page: Point): void;
+  magicFill(page: Point): void;
   commitEditors(): void;
   focusCanvas(): void;
   cropPointerDown(page: Point, event: PointerEvent): void;
