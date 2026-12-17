@@ -28,6 +28,8 @@ import { previewLabelLayout, type LabelLayout } from "../model/labelLayout";
 import { measurementLayerColor } from "../model/layers";
 import { TEXT_FONT_STACK } from "../model/text";
 import type { AreaContourRole } from "../model/areaTypes";
+import { polygonSignedArea } from "../model/geometry";
+import type { MagicFillContour } from "../features/magicFill";
 import type {
   AreaShape,
   ArrowHeads,
@@ -58,6 +60,7 @@ export type Draft =
   | { kind: "volume"; points: Point[]; cursor: Point }
   | { kind: "area"; points: Point[]; cursor: Point }
   | { kind: "area-contour"; itemId: string; role: AreaContourRole; points: Point[]; cursor: Point }
+  | { kind: "magic-fill"; contours: MagicFillContour[]; points: Point[]; cursor: Point }
   | { kind: "pen"; points: Point[]; cursor: Point }
   | {
       kind: "polyline";
@@ -199,6 +202,33 @@ export function drawDraft(ctx: CanvasRenderingContext2D, scene: DraftScene): voi
     cloudFill: scene.cloudFill,
     styleColor: scene.style.color,
   });
+
+  if (draft.kind === "magic-fill") {
+    const outerSign = Math.sign(polygonSignedArea(draft.contours[0]?.points ?? [])) || 1;
+    const outlines = draft.contours.map((contour) => {
+      const points = [...contour.points];
+      const targetSign = contour.role === "hole" ? -outerSign : outerSign;
+      if (Math.sign(polygonSignedArea(points)) !== targetSign) points.reverse();
+      return points.map((point) => scene.toScreen(point));
+    });
+    ctx.save();
+    ctx.strokeStyle = colors.stroke;
+    ctx.lineWidth = 1.6;
+    ctx.globalAlpha *= 0.18;
+    ctx.beginPath();
+    for (const outline of outlines) {
+      outline.forEach((point, index) =>
+        index === 0 ? ctx.moveTo(point.x, point.y) : ctx.lineTo(point.x, point.y),
+      );
+      ctx.closePath();
+    }
+    ctx.fillStyle = colors.fill;
+    ctx.fill("nonzero");
+    ctx.globalAlpha = 1;
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
 
   if (
     draft.kind === "calibrate" ||
