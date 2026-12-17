@@ -24,6 +24,17 @@ export function polylineLength(points: Point[], closed = false): number {
   return total;
 }
 
+export function polygonSignedArea(points: Point[]): number {
+  if (points.length < 3) return 0;
+  let sum = 0;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    sum += a.x * b.y - b.x * a.y;
+  }
+  return sum / 2;
+}
+
 export function polygonArea(points: Point[]): number {
   if (points.length < 3) return 0;
   let sum = 0;
@@ -513,6 +524,9 @@ export function itemLocalBounds(item: MarkupItem): Bounds {
   }
   if (item.kind === "arc") {
     return boundingBox(arcPolyline(item));
+  }
+  if (item.kind === "area" && item.areaContours?.length) {
+    return boundingBox([...item.points, ...item.areaContours.flatMap((contour) => contour.points)]);
   }
   if (item.kind === "cloud") {
     const bounds = boundingBox(item.points);
