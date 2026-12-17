@@ -6,6 +6,7 @@ import {
   createCalibration,
   createManualCalibration,
   pageCalibrations,
+  pageCalibrationAtPoint,
   setActivePageCalibration,
   itemScale,
   MANUAL_SCALE_POINTS_PER_METER,
@@ -43,6 +44,24 @@ function makeMeasurement(page: number): MarkupItem {
 }
 
 describe("calibration", () => {
+
+  it("selects a local calibration region for measurements and falls back to the page scale", () => {
+    const project = makeProject(1);
+    const pageId = pageIdFor(1);
+    const pageWide = createManualCalibration(100);
+    const local = createManualCalibration(50);
+    addNamedPageCalibration(project, pageId, pageWide, "Overall");
+    addNamedPageCalibration(project, pageId, local, "Detail", [
+      { x: 100, y: 100 },
+      { x: 300, y: 100 },
+      { x: 300, y: 300 },
+      { x: 100, y: 300 },
+    ]);
+    expect(pageCalibrationAtPoint(project, pageId, { x: 200, y: 200 })?.id).toBe(local.id);
+    expect(pageCalibrationAtPoint(project, pageId, { x: 500, y: 500 })?.id).toBe(pageWide.id);
+  });
+
+
   it("keeps multiple named calibrations on one page and switches the active scale", () => {
     const project = makeProject(1);
     const first = createManualCalibration(100);
