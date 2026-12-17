@@ -122,6 +122,7 @@ export function makeCanvasHarness(options: HarnessOptions = {}): CanvasHarness {
     snapPoint: (point) => point,
     snapPolylinePoint: (point) => point,
     constrainPolyline: (_last, point) => point,
+    constrainAxis: (_last, point) => point,
     clearSnap: vi.fn(),
     viewZoom: () => view.zoom,
     finishDraft: vi.fn(),
