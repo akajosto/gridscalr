@@ -74,6 +74,40 @@ describe("project files", () => {
     });
   });
 
+  it("round-trips multiple named page calibrations and measurement references", () => {
+    const project = makeProject();
+    const architectural = createManualCalibration(100);
+    const structural = createManualCalibration(50);
+    project.pages[0].state = {
+      calibration: structural,
+      calibrations: [
+        { id: architectural.id, name: "Architectural", calibration: architectural },
+        {
+          id: structural.id,
+          name: "Structural detail",
+          calibration: structural,
+          region: [
+            { x: 100, y: 100 },
+            { x: 300, y: 100 },
+            { x: 300, y: 300 },
+            { x: 100, y: 300 },
+          ],
+        },
+      ],
+      activeCalibrationId: structural.id,
+    };
+    const measure = project.layers.find((layer) => layer.kind === "measure")!;
+    measure.items[0].calibrationId = architectural.id;
+
+    const parsed = parseProject(serializeProject(project));
+    expect(parsed.pages[0].state.calibrations).toHaveLength(2);
+    expect(parsed.pages[0].state.activeCalibrationId).toBe(structural.id);
+    expect(parsed.pages[0].state.calibrations?.[1].region).toHaveLength(4);
+    expect(parsed.layers.find((layer) => layer.kind === "measure")!.items[0].calibrationId).toBe(
+      architectural.id,
+    );
+  });
+
   it("round-trips category waste and rounding overrides", () => {
     const project = makeProject();
     project.categories[0].wastePercent = 12.5;
