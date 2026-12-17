@@ -108,9 +108,9 @@ function endpointCandidates(item: MarkupItem): Point[] {
   if (item.kind === "area" && item.areaContours?.length) {
     return [
       ...points,
-      ...areaContoursOf(item).slice(1).flatMap((contour) =>
-        contour.points.map((point) => itemLocalToPage(item, point)),
-      ),
+      ...areaContoursOf(item)
+        .slice(1)
+        .flatMap((contour) => contour.points.map((point) => itemLocalToPage(item, point))),
     ];
   }
   return points;

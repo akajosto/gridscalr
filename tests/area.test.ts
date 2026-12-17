@@ -137,5 +137,4 @@ describe("quick area geometry", () => {
     expect(areaItemValue(item)).toBe(10000);
     expect(areaItemPerimeter(item)).toBe(400);
   });
-
 });

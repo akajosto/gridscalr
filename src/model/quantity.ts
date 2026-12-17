@@ -325,11 +325,7 @@ function forEachMeasuredItem(
             lengthUnit,
           );
         } else {
-          const area = areaInUnit(
-            areaItemValue(item),
-            scale.pointsPerMeter,
-            areaUnit,
-          );
+          const area = areaInUnit(areaItemValue(item), scale.pointsPerMeter, areaUnit);
           if (item.areaMode === "subtract") deduction = area;
           else gross = area;
         }

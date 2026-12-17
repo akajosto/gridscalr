@@ -145,7 +145,8 @@ export function handleCreationDown(
     const draft = context.getDraft();
     const existing = draft?.kind === "polyline" ? draft : null;
     if (event.shiftKey || event.altKey) context.clearSnap();
-    let snapped = event.shiftKey || event.altKey || existing ? page : context.snapPolylinePoint(page);
+    let snapped =
+      event.shiftKey || event.altKey || existing ? page : context.snapPolylinePoint(page);
     if (existing && existing.points.length) {
       const last = existing.points[existing.points.length - 1];
       // Alt enforces a strict horizontal/vertical guide; Shift keeps the

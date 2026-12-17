@@ -11,7 +11,12 @@ import type { PageId, Point, Project } from "../model/types";
 
 /** Owns the page/revision cache and geometric constraints for canvas input. */
 export class CanvasSnapController {
-  private cache: { project: Project; revision: number; pageId: PageId; candidates: SnapCandidate[] } | null = null;
+  private cache: {
+    project: Project;
+    revision: number;
+    pageId: PageId;
+    candidates: SnapCandidate[];
+  } | null = null;
 
   private candidates(
     project: Project | null,

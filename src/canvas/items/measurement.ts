@@ -132,18 +132,14 @@ export function drawMeasurementItem(
       ctx.globalAlpha *= 0.14;
       ctx.beginPath();
       for (const outline of outlines) {
-        outline.forEach((p, index) =>
-          index === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y),
-        );
+        outline.forEach((p, index) => (index === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
         ctx.closePath();
       }
       ctx.fill("nonzero");
       ctx.restore();
       ctx.beginPath();
       for (const outline of outlines) {
-        outline.forEach((p, index) =>
-          index === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y),
-        );
+        outline.forEach((p, index) => (index === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
         ctx.closePath();
       }
       ctx.stroke();

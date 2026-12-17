@@ -28,9 +28,7 @@ export function insertItemPoint(
   const item = findItem(project, itemId)?.item;
   if (!item) return false;
   const contour =
-    item.kind === "area" && contourIndex > 0
-      ? item.areaContours?.[contourIndex - 1]
-      : undefined;
+    item.kind === "area" && contourIndex > 0 ? item.areaContours?.[contourIndex - 1] : undefined;
   const points = contour?.points ?? item.points;
   if (afterIndex < 0 || afterIndex >= points.length) return false;
   points.splice(afterIndex + 1, 0, { ...point });

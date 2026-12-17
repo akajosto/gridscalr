@@ -78,16 +78,16 @@ function projectFilters() {
  * Converts individual raster/DXF sources to a reopenable PDF sidecar. The
  * original filename remains the sheet label; the managed source is the PDF.
  */
-async function preparePickedDrawing(
-  picked: { name: string; path: string | null; bytes: Uint8Array },
-): Promise<{ name: string; path: string | null; bytes: Uint8Array }> {
+async function preparePickedDrawing(picked: {
+  name: string;
+  path: string | null;
+  bytes: Uint8Array;
+}): Promise<{ name: string; path: string | null; bytes: Uint8Array }> {
   const extension = picked.name.split(".").pop()?.toLowerCase();
   let pdfBytes: Uint8Array | null = null;
   if (extension === "png" || extension === "jpg" || extension === "jpeg") {
     if (picked.bytes.byteLength > MAX_RASTER_DRAWING_BYTES) {
-      throw new Error(
-        "The selected raster drawing exceeds the 200 MiB import limit.",
-      );
+      throw new Error("The selected raster drawing exceeds the 200 MiB import limit.");
     }
     pdfBytes = await rasterDrawingToPdf(picked.bytes, extension === "png" ? "png" : "jpeg");
   } else if (extension === "dxf") {

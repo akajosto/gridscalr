@@ -170,8 +170,7 @@ export function areaItemValue(item: MarkupItem): number {
   const shape = areaShapeOf(item);
   if (shape !== "polygon") return areaValue(item.points, shape);
   const signed = areaContoursOf(item).reduce(
-    (total, contour) =>
-      total + (contour.role === "hole" ? -1 : 1) * polygonArea(contour.points),
+    (total, contour) => total + (contour.role === "hole" ? -1 : 1) * polygonArea(contour.points),
     0,
   );
   return Math.max(0, signed);

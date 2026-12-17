@@ -57,9 +57,10 @@ export function applyDragState(
     drag.moved = true;
   } else if (drag.mode === "vertex") {
     const index = drag.vertexIndex;
-    const contour = item.kind === "area" && (drag.contourIndex ?? 0) > 0
-      ? item.areaContours?.[(drag.contourIndex ?? 1) - 1]
-      : undefined;
+    const contour =
+      item.kind === "area" && (drag.contourIndex ?? 0) > 0
+        ? item.areaContours?.[(drag.contourIndex ?? 1) - 1]
+        : undefined;
     const points = contour?.points ?? item.points;
     if (index >= 0 && index < points.length) {
       const angleAnchor = shiftKey && !contour ? vertexAngleAnchor(item, index) : null;
