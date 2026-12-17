@@ -239,5 +239,4 @@ describe("quick area geometry", () => {
     expect(item.areaContours).toHaveLength(2);
     expect(areaItemValue(item)).toBe(9700);
   });
-
 });

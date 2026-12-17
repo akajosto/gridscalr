@@ -75,7 +75,8 @@ export function addAreaContour(
     points.length < 3 ||
     points.length > 500 ||
     (item.areaContours?.length ?? 0) >= 32
-  ) return false;
+  )
+    return false;
   if (polygonArea(points) <= 1e-7) return false;
   const existing = areaContoursOf(item);
   if (existing.some((contour) => contoursProperlyIntersect(contour.points, points))) return false;
@@ -86,7 +87,8 @@ export function addAreaContour(
         (contour) =>
           contour.role === "hole" && contour.points.some((point) => pointInPolygon(point, points)),
       )
-    ) return false;
+    )
+      return false;
   } else {
     if (points.some((point) => pointInAreaItem(point, item))) return false;
     if (
@@ -97,7 +99,8 @@ export function addAreaContour(
             (point) => pointInPolygon(point, points) && pointInAreaItem(point, item),
           ),
       )
-    ) return false;
+    )
+      return false;
   }
   const existingIds = new Set((item.areaContours ?? []).map((contour) => contour.id));
   const base = "contour-" + Date.now().toString(36);

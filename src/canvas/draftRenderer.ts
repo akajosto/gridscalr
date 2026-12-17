@@ -240,7 +240,10 @@ export function drawDraft(ctx: CanvasRenderingContext2D, scene: DraftScene): voi
     ctx.setLineDash([]);
 
     if (
-      (draft.kind === "area" || draft.kind === "area-contour" || draft.kind === "volume" || draft.kind === "highlight-polygon") &&
+      (draft.kind === "area" ||
+        draft.kind === "area-contour" ||
+        draft.kind === "volume" ||
+        draft.kind === "highlight-polygon") &&
       points.length >= 2
     ) {
       const pagePoints = draft.points;

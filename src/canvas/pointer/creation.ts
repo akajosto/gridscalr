@@ -196,7 +196,10 @@ export function handleCreationDown(
       const last = draft.points[draft.points.length - 1];
       if (event.altKey) snapped = context.constrainAxis(last, page);
       else if (event.shiftKey) snapped = constrainAngle(last, snapped);
-      if (draft.points.length >= 3 && distance(snapped, draft.points[0]) < 10 / context.viewZoom()) {
+      if (
+        draft.points.length >= 3 &&
+        distance(snapped, draft.points[0]) < 10 / context.viewZoom()
+      ) {
         context.finishDraft();
         return;
       }

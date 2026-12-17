@@ -181,10 +181,7 @@ export function areaItemPerimeter(item: MarkupItem): number {
   const shape = areaShapeOf(item);
   if (shape !== "polygon") return areaPerimeter(item.points, shape);
   const contours = areaContoursOf(item);
-  const total = contours.reduce(
-    (sum, contour) => sum + polygonPerimeter(contour.points),
-    0,
-  );
+  const total = contours.reduce((sum, contour) => sum + polygonPerimeter(contour.points), 0);
   let shared = 0;
   const additive = contours.filter((contour) => contour.role === "add");
   for (let i = 0; i < additive.length; i += 1) {
@@ -212,8 +209,8 @@ function sharedBoundaryLength(first: Point[], second: Point[]): number {
       if (Math.abs(crossC) > 1e-7 * length || Math.abs(crossD) > 1e-7 * length) continue;
       const projectC = ((c.x - a.x) * dx + (c.y - a.y) * dy) / length;
       const projectD = ((d.x - a.x) * dx + (d.y - a.y) * dy) / length;
-      const overlap = Math.min(length, Math.max(projectC, projectD)) -
-        Math.max(0, Math.min(projectC, projectD));
+      const overlap =
+        Math.min(length, Math.max(projectC, projectD)) - Math.max(0, Math.min(projectC, projectD));
       if (overlap > 1e-7) total += overlap;
     }
   }
