@@ -367,8 +367,8 @@ export class DraftLifecycle {
       return;
     }
     if (!this.current) {
-      if (store.ui.areaContourMode) {
-        store.session.clearAreaContourMode();
+      if (store.ui.areaContourMode) store.session.clearAreaContourMode();
+      if (store.ui.activeTool === "magic-fill" || store.ui.areaContourMode) {
         store.setTool("select");
       }
       return;
