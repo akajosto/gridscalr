@@ -43,7 +43,7 @@ and [macOS Gatekeeper](#macos-gatekeeper) before the first launch.
   CCITT G3/G4 and JPEG-in-TIFF passthrough plus greyscale and colour PackBits,
   LZW, Deflate and tiled scans, and **Replace source…** for a reissued scan with
   the same page mapping as a PDF. A colour scan's derived PDF is a rebuildable
-  cache beside the project (schema 30), so the project file stays small and a
+  cache beside the project (schema 31), so the project file stays small and a
   missing cache is rebuilt from the scan; one enforced budget warns before the
   256 MB project limit.
 - Open a project by double-clicking `.gridscalr` in Explorer or Finder in the
@@ -586,11 +586,13 @@ unverified until that changes.
 
 ## Project status
 
-<!-- schema-freeze: 30 -->
+<!-- schema-freeze: 31 -->
 
-GridScalr is pre-1.0 and uses schema 30 for project files. Schema 29 added
+GridScalr is pre-1.0 and uses schema 31 for project files. Schema 29 added
 stored takeoff templates and a per-item takeoff-exclusion flag; schema 30 adds
 multiple named scales per page and measurement-level calibration references.
+Schema 31 adds compound polygon contours for internal holes and additional
+regions within one area measurement.
 The 1.0 format (schema 28) and later 1.x projects migrate automatically, and
 every later schema bump ships a deterministic migration.
 Schema changes are migrated automatically when an older
