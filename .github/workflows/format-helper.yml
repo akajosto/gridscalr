@@ -21,30 +21,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Format changed TypeScript files
-        run: |
-          npx prettier --write \
-            src/app/App.ts \\
-            src/app/drawingArchiveFlows.ts \\
-            src/canvas/pointer/itemFactory.ts \\
-            src/features/drawingArchive/model.ts \\
-            src/io/dxfDrawing.ts \\
-            src/io/platform.ts \\
-            src/io/projectFile/items.ts \\
-            src/io/projectFile/parse.ts \\
-            src/io/projectFile/schema30.ts \\
-            src/io/rasterDrawing.ts \\
-            src/model/calibration.ts \\
-            src/model/types.ts \\
-            src/ui/drawingArchiveDialog.ts \\
-            src/ui/settings/scale.ts \\
-            tests/calibration.test.ts \\
-            tests/drawingArchive.test.ts \\
-            tests/dxfDrawing.test.ts \\
-            tests/projectFile.test.ts \\
-            tests/rasterDrawing.test.ts \\
-            tests/schema30.test.ts \\
-            tests/robustness/schemaFreeze.test.ts \\
-            tests/wheel.test.ts \\
+        run: npx prettier --write src/app/App.ts src/app/drawingArchiveFlows.ts src/canvas/pointer/itemFactory.ts src/features/drawingArchive/model.ts src/io/dxfDrawing.ts src/io/platform.ts src/io/projectFile/items.ts src/io/projectFile/parse.ts src/io/projectFile/schema30.ts src/io/rasterDrawing.ts src/model/calibration.ts src/model/types.ts src/ui/drawingArchiveDialog.ts src/ui/settings/scale.ts tests/calibration.test.ts tests/drawingArchive.test.ts tests/dxfDrawing.test.ts tests/projectFile.test.ts tests/rasterDrawing.test.ts tests/schema30.test.ts tests/robustness/schemaFreeze.test.ts tests/wheel.test.ts
       - name: Commit formatted sources
         run: |
           git config user.name "github-actions[bot]"
