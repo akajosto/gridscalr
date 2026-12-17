@@ -9,7 +9,25 @@ import { store } from "../state/store";
 import { messageDialog } from "../ui/dialogs";
 import { toast } from "../ui/toast";
 import { drawingArchiveDialog } from "../ui/drawingArchiveDialog";
+import type { SourceStorageController } from "../features/sourceStorage";
 import { importDroppedDrawing, type DroppedDrawingHost } from "./droppedDrawingFlows";
+
+
+/** Forces staged ZIP sources into managed project storage before cleanup. */
+export function managedDrawingArchiveHost(
+  host: DroppedDrawingHost,
+  sourceStorage: Pick<SourceStorageController, "prepareImportCopy">,
+): DroppedDrawingHost {
+  return {
+    ...host,
+    recommendSourceStorage: async () => true,
+    prepareSourceStorage: async (sourcePath, name, sha256) => {
+      const copy = await sourceStorage.prepareImportCopy(sourcePath, name, sha256);
+      if (!copy) throw new Error(`Could not store “${name}” inside the project.`);
+      return copy;
+    },
+  };
+}
 
 /**
  * Imports the PDF/TIFF portion of a reviewed drawing ZIP in archive order.
