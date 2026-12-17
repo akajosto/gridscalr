@@ -37,7 +37,7 @@ export interface FlowHostPorts {
   session(): Pick<ProjectSession, "confirmUnsavedChanges" | "openPdfFlow" | "saveProjectCopyOf">;
   sourceStorage(): Pick<
     SourceStorageController,
-    "recommendImport" | "applyImportChoice" | "relink" | "copyIntoProject"
+    "recommendImport" | "prepareImportCopy" | "applyImportChoice" | "relink" | "copyIntoProject"
   >;
   resetPageSizes(): void;
   enqueuePageSize(page: number): Promise<PageSize | undefined>;
