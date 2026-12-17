@@ -441,7 +441,11 @@ than silently dropped. The schema 29 load report adds `droppedTakeoffTemplate`,
 schedule and summary card codes. A reference that dangles inside a template
 snapshot is not dropped at parse: it is kept and reported by the validator.
 Migration from schema 28 reports anachronistic templates and exclusion flags
-in a pre-29 file as dropped.
+in a pre-29 file as dropped. The schema 30 load report adds
+`droppedPageCalibration`, `droppedActivePageCalibration` and
+`droppedItemCalibrationId` for schema-30 calibration fields found in an older
+project. Migration from schema 29 adds nothing and preserves the legacy page
+calibration and every measurement scale snapshot.
 Unknown or mistyped custom values are dropped with a code because no other
 rendering is safe. The doctor renames duplicate ids and clears only deterministic
 dangling links, unknown custom keys and invalid filter references; it never
