@@ -7,6 +7,7 @@ import type {
   PageId,
   Point,
   Project,
+  PageCalibration,
   ReferenceCalibration,
   ScaleSnapshot,
 } from "./types";
@@ -81,11 +82,41 @@ export function calibrationScaleSnapshot(cal: Calibration): ScaleSnapshot {
   };
 }
 
+function clonePageCalibration(entry: PageCalibration): PageCalibration {
+  return {
+    ...entry,
+    calibration: cloneCalibration(entry.calibration),
+    ...(entry.region ? { region: entry.region.map((point) => ({ ...point })) } : {}),
+  };
+}
+
+/** Named calibrations on a page, including a legacy single calibration if needed. */
+export function pageCalibrations(
+  project: Project | null,
+  pageId: PageId | null | undefined,
+): PageCalibration[] {
+  const state = pageStateOf(project, pageId);
+  if (!state) return [];
+  if (state.calibrations?.length) return state.calibrations.map(clonePageCalibration);
+  if (!state.calibration) return [];
+  return [{ id: state.calibration.id, name: "Default scale", calibration: cloneCalibration(state.calibration) }];
+}
+
+export function activePageCalibration(
+  project: Project | null,
+  pageId: PageId | null | undefined,
+): PageCalibration | undefined {
+  const state = pageStateOf(project, pageId);
+  if (!state) return undefined;
+  const entries = pageCalibrations(project, pageId);
+  return entries.find((entry) => entry.id === state.activeCalibrationId) ?? entries[0];
+}
+
 export function pageCalibration(
   project: Project | null,
   pageId: PageId | null | undefined,
 ): Calibration | undefined {
-  return pageStateOf(project, pageId)?.calibration;
+  return activePageCalibration(project, pageId)?.calibration ?? pageStateOf(project, pageId)?.calibration;
 }
 
 export function pageScaleLocked(
@@ -108,7 +139,12 @@ export function itemScale(item: MarkupItem, project: Project | null): ScaleSnaps
   // undefined means the item predates scale snapshots and follows the page;
   // null means it was explicitly created uncalibrated and should stay that way.
   if (item.scale === null) return null;
-  return item.scale ?? pageScale(project, item.pageId);
+  if (item.scale) return item.scale;
+  if (item.calibrationId) {
+    const selected = pageCalibrations(project, item.pageId).find((entry) => entry.id === item.calibrationId);
+    if (selected) return calibrationScaleSnapshot(selected.calibration);
+  }
+  return pageScale(project, item.pageId);
 }
 
 /** The drawing ratio (the N in 1:N) implied by a scale snapshot. */
@@ -142,7 +178,20 @@ export function setPageCalibration(
     // A locked page keeps its current scale even when another page applies a
     // calibration to all pages.
     if (state.scaleLocked) continue;
-    state.calibration = cloneCalibration(calibration);
+    const cloned = cloneCalibration(calibration);
+    const existing = state.calibrations ?? [];
+    const match = existing.find((entry) => entry.id === cloned.id);
+    const entry: PageCalibration = {
+      id: cloned.id,
+      name: match?.name ?? `Scale ${existing.length + 1}`,
+      calibration: cloned,
+      ...(match?.region ? { region: match.region.map((point) => ({ ...point })) } : {}),
+    };
+    state.calibrations = match
+      ? existing.map((candidate) => candidate.id === entry.id ? entry : candidate)
+      : [...existing, entry];
+    state.activeCalibrationId = entry.id;
+    state.calibration = cloneCalibration(cloned);
     changed.push(targetId);
   }
 
@@ -159,9 +208,45 @@ export function setPageCalibration(
   return changed;
 }
 
+export function addNamedPageCalibration(
+  project: Project,
+  pageId: PageId,
+  calibration: Calibration,
+  name: string,
+  region?: readonly Point[],
+): PageCalibration | null {
+  const state = ensurePageState(project, pageId);
+  if (!state || state.scaleLocked) return null;
+  const cleanName = name.trim().slice(0, 80);
+  if (!cleanName) throw new Error("A calibration name is required.");
+  const current = state.calibrations ?? [];
+  if (current.some((entry) => entry.name.toLocaleLowerCase() === cleanName.toLocaleLowerCase() && entry.id !== calibration.id)) {
+    throw new Error("A calibration with that name already exists on this page.");
+  }
+  const entry: PageCalibration = {
+    id: calibration.id,
+    name: cleanName,
+    calibration: cloneCalibration(calibration),
+    ...(region && region.length >= 3 ? { region: region.map((point) => ({ ...point })) } : {}),
+  };
+  state.calibrations = [...current.filter((candidate) => candidate.id !== entry.id), entry];
+  state.activeCalibrationId = entry.id;
+  state.calibration = cloneCalibration(calibration);
+  return clonePageCalibration(entry);
+}
+
+export function setActivePageCalibration(project: Project, pageId: PageId, calibrationId: string): boolean {
+  const state = ensurePageState(project, pageId);
+  const entry = state?.calibrations?.find((candidate) => candidate.id === calibrationId);
+  if (!state || !entry) return false;
+  state.activeCalibrationId = entry.id;
+  state.calibration = cloneCalibration(entry.calibration);
+  return true;
+}
+
 export function setPageScaleLocked(project: Project, pageId: PageId, locked: boolean): boolean {
   const state = pageStateOf(project, pageId);
-  if (!state?.calibration) return false;
+  if (!state || !pageCalibration(project, pageId)) return false;
   if (locked) state.scaleLocked = true;
   else delete state.scaleLocked;
   return true;
@@ -172,6 +257,8 @@ export function clearPageCalibration(project: Project, pageId: PageId): boolean 
   const state = pageStateOf(project, pageId);
   if (!state || state.scaleLocked) return false;
   delete state.calibration;
+  delete state.calibrations;
+  delete state.activeCalibrationId;
   delete state.scaleLocked;
   return true;
 }
