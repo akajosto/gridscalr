@@ -271,11 +271,25 @@ export function detectMagicFill(
     const x = index % width;
     const y = Math.floor(index / width);
     if (x <= 1 || y <= 1 || x >= width - 2 || y >= height - 2) touchesEdge = true;
-    const neighbours = [index - 1, index + 1, index - width, index + width];
-    for (const next of neighbours) {
-      if (filled[next] || boundary[next]) continue;
-      filled[next] = 1;
-      queue[write++] = next;
+    const left = index - 1;
+    const right = index + 1;
+    const above = index - width;
+    const below = index + width;
+    if (!filled[left] && !boundary[left]) {
+      filled[left] = 1;
+      queue[write++] = left;
+    }
+    if (!filled[right] && !boundary[right]) {
+      filled[right] = 1;
+      queue[write++] = right;
+    }
+    if (!filled[above] && !boundary[above]) {
+      filled[above] = 1;
+      queue[write++] = above;
+    }
+    if (!filled[below] && !boundary[below]) {
+      filled[below] = 1;
+      queue[write++] = below;
     }
     if (write > total * 0.7) return { ok: false, reason: "open-boundary" };
   }
