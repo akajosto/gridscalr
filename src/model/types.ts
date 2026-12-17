@@ -47,8 +47,8 @@ export type {
   TakeoffTemplateSnapshot,
 } from "./driftTypes";
 
-/** Schema 29 supersedes the frozen schema 28 format; a later bump needs a deterministic migration from 29. */
-export const SCHEMA_VERSION = 29 as const;
+/** Schema 30 adds named page calibrations and stable measurement calibration references. */
+export const SCHEMA_VERSION = 30 as const;
 
 /**
  * How a source drawing is stored. `reference` points at the original file.
