@@ -34,7 +34,7 @@ import { CanvasRasterController, backdropFor, drawLevelBitmap } from "./raster";
 import { CropController } from "./crop";
 import { PointerController } from "./pointer/PointerController";
 import { createItemInStore, type ItemOptions } from "./pointer/itemFactory";
-import { detectPageMagicFill } from "../features/magicFillController";
+import { MagicFillController } from "../features/magicFillController";
 import { DraftLifecycle } from "./pointer/draft";
 import { capturePointer, localFromClient } from "./pointer/primitives";
 import type { PointerHost } from "./pointer/PointerHost";
@@ -172,7 +172,7 @@ export class CanvasView {
   private drafts: DraftLifecycle;
   private pointers: PointerController;
   private snap: SnapResult | null = null;
-  private magicFillPending = false;
+  private readonly magicFillController = new MagicFillController();
   private readonly snapController = new CanvasSnapController();
   private searchHits: {
     page: number;
@@ -1093,38 +1093,23 @@ export class CanvasView {
   }
 
   public magicFill(page: Point): void {
-    if (this.magicFillPending) return;
-    this.magicFillPending = true;
-    void detectPageMagicFill(this.hooks.getRenderer(), this.viewPage, page)
-      .then((outcome) => {
-        if (!outcome.ok) {
-          const message =
-            outcome.reason === "open-boundary"
-              ? t("magicFill.openBoundary")
-              : outcome.reason === "seed-on-boundary"
-                ? t("magicFill.seedBoundary")
-                : t("magicFill.failed");
-          toast(message, "warning");
-          return;
-        }
-        const outer = outcome.result.contours.find((contour) => contour.role === "add");
-        if (!outer) {
-          toast(t("magicFill.failed"), "warning");
-          return;
-        }
+    void this.magicFillController.run(
+      this.hooks.getRenderer(),
+      this.viewPage,
+      page,
+      (contours) => {
+        const outer = contours.find((contour) => contour.role === "add");
+        if (!outer) return;
         this.drafts.setDraft({
           kind: "magic-fill",
-          contours: outcome.result.contours,
+          contours,
           points: outer.points,
           cursor: outer.points[0],
         });
-        toast(t("magicFill.previewHint"), "info");
         this.drawInteraction();
-      })
-      .catch(() => toast(t("magicFill.failed"), "warning"))
-      .finally(() => {
-        this.magicFillPending = false;
-      });
+      },
+      (key, level) => toast(t(key), level),
+    );
   }
 
   public finishDraft(): void {
