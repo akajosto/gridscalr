@@ -6,11 +6,13 @@ import {
   basename,
   chooseSavePath,
   isTauri,
+  pathExists,
   pickDrawing,
   pickProject,
   readFileBytes,
   readFileText,
   saveTextFile,
+  writeBinaryFile,
   writeTextFile,
 } from "../io/platform";
 import {
@@ -46,6 +48,8 @@ import type {
   RecoveryRecord,
 } from "../features/sessionRecovery";
 import type { DroppedFile } from "../features/pageFileDrop";
+import { dxfDrawingToPdf, MAX_DXF_DRAWING_BYTES } from "../io/dxfDrawing";
+import { rasterDrawingToPdf, MAX_RASTER_DRAWING_BYTES } from "../io/rasterDrawing";
 
 export interface ProjectSessionHost {
   resetProject(): Promise<void>;
@@ -68,6 +72,52 @@ export interface ProjectSessionHost {
 
 function projectFilters() {
   return [{ name: t("app.projectFilter"), extensions: ["gridscalr"] }];
+}
+
+/**
+ * Converts individual raster/DXF sources to a reopenable PDF sidecar. The
+ * original filename remains the sheet label; the managed source is the PDF.
+ */
+async function preparePickedDrawing(
+  picked: { name: string; path: string | null; bytes: Uint8Array },
+): Promise<{ name: string; path: string | null; bytes: Uint8Array }> {
+  const extension = picked.name.split(".").pop()?.toLowerCase();
+  let pdfBytes: Uint8Array | null = null;
+  if (extension === "png" || extension === "jpg" || extension === "jpeg") {
+    if (picked.bytes.byteLength > MAX_RASTER_DRAWING_BYTES) {
+      throw new Error(
+        "The selected raster drawing exceeds the 200 MiB import limit.",
+      );
+    }
+    pdfBytes = await rasterDrawingToPdf(picked.bytes, extension === "png" ? "png" : "jpeg");
+  } else if (extension === "dxf") {
+    if (picked.bytes.byteLength > MAX_DXF_DRAWING_BYTES) {
+      throw new Error("The selected DXF drawing exceeds the 100 MiB import limit.");
+    }
+    const conversion = await dxfDrawingToPdf(picked.bytes);
+    pdfBytes = conversion.bytes;
+    if (conversion.skippedEntityTypes.length) {
+      toast(
+        "Some DXF entities were not rendered: " + conversion.skippedEntityTypes.join(", ") + ".",
+        "warning",
+      );
+    }
+  }
+  if (!pdfBytes) return picked;
+
+  let path: string | null = null;
+  if (isTauri && picked.path) {
+    const base = picked.path + ".gridscalr.pdf";
+    path = base;
+    for (let suffix = 1; suffix <= 20 && (await pathExists(path)); suffix += 1) {
+      path = base.slice(0, -4) + "-" + suffix + ".pdf";
+    }
+    if (await pathExists(path)) {
+      throw new Error("Could not create a unique converted drawing file beside the source.");
+    }
+    await writeBinaryFile(path, pdfBytes);
+  }
+  return { name: picked.name, path, bytes: pdfBytes };
 }
 
 /**
@@ -111,9 +161,10 @@ export class ProjectSession {
         if (!(await this.confirmUnsavedChanges(t("app.newProjectReplace")))) {
           return;
         }
+        const drawing = await preparePickedDrawing(picked);
         await this.recovery?.discardOpenProject();
         await this.host.resetProject();
-        await this.host.loadNewPdf(picked.bytes, picked.name, picked.path);
+        await this.host.loadNewPdf(drawing.bytes, drawing.name, drawing.path);
         return;
       }
 
@@ -137,7 +188,8 @@ export class ProjectSession {
     try {
       const picked = await pickDrawing();
       if (!picked) return;
-      await this.host.loadNewPdf(picked.bytes, picked.name, picked.path);
+      const drawing = await preparePickedDrawing(picked);
+      await this.host.loadNewPdf(drawing.bytes, drawing.name, drawing.path);
     } catch (error) {
       logEvent("error", `open drawing failed: ${describeError(error)}`);
       await messageDialog(t("app.couldNotOpenDrawing"), describeError(error), "warning");
