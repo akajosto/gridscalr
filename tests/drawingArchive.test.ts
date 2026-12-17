@@ -31,7 +31,7 @@ describe("drawing archive planning", () => {
       ["Structural/Level 01.tif", "Level 01.tif", "tiff", "ready"],
       ["Scans/site plan.PNG", "site plan.PNG", "png", "ready"],
       ["Scans/site plan.jpeg", "site plan.jpeg", "jpeg", "ready"],
-      ["CAD/site plan.dxf", "site plan.dxf", "dxf", "adapter-required"],
+      ["CAD/site plan.dxf", "site plan.dxf", "dxf", "ready"],
     ]);
     expect(plan.skipped).toEqual([
       { archivePath: "notes/readme.txt", reason: "unsupportedFormat" },
