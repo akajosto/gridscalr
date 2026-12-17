@@ -25,19 +25,23 @@ PDF optional and adds the derived-PDF cache marker. Schema 28 starts the drift
 data foundation: custom fields, field sets, spaces, schedules, schedule
 placements and summary settings. Schema 29 adds stored takeoff templates and
 an optional per-item exclusion from takeoff quantities on top of schema 28.
-This document describes schema 30.
+This document describes schema 31.
 
 ## Schema status and migration promise
 
-<!-- schema-freeze: 30 -->
+<!-- schema-freeze: 31 -->
 
-Schema 30 is the current project-file format. It supersedes schema 29, which
-added stored takeoff templates and the optional per-item `excludedFromTakeoff`
-flag. Schema 30 adds named per-page calibrations, an active calibration
-selection, optional polygon regions for local scales, and a calibration ID on
-measurements. Each measurement also retains its scale snapshot so later scale
-changes cannot alter previously measured quantities. The promise is backward
-compatibility, not immutability:
+Schema 31 is the current project-file format. It supersedes schema 30, which
+added named per-page calibrations, an active calibration selection, optional
+polygon regions for local scales, and a calibration ID on measurements.
+Schema 31 adds optional `areaContours` to polygon area measurements. Each
+contour has a stable id, an `add` or `hole` role, and page-space points. The
+legacy `points` array remains the primary outer contour; additive contours
+extend the same takeoff row, while holes subtract from its net area. Shared
+edges between additive contours are excluded from the combined perimeter.
+Each measurement retains its scale snapshot so later scale changes cannot
+alter previously measured quantities. The promise is backward compatibility,
+not immutability:
 
 - a project written by 1.0, or by any later 1.x release, always loads in every
   later 1.x release;
@@ -445,7 +449,10 @@ in a pre-29 file as dropped. The schema 30 load report adds
 `droppedPageCalibration`, `droppedActivePageCalibration` and
 `droppedItemCalibrationId` for schema-30 calibration fields found in an older
 project. Migration from schema 29 adds nothing and preserves the legacy page
-calibration and every measurement scale snapshot.
+calibration and every measurement scale snapshot. The schema 31 load report
+adds `droppedItemAreaContour` for compound contour data found in a pre-31
+file. Migration from schema 30 adds nothing to existing area measurements;
+their original polygon and quantities remain unchanged.
 Unknown or mistyped custom values are dropped with a code because no other
 rendering is safe. The doctor renames duplicate ids and clears only deterministic
 dangling links, unknown custom keys and invalid filter references; it never
