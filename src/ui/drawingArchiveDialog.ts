@@ -35,7 +35,11 @@ export async function drawingArchiveDialog(
       const details = el("div", "drawing-archive-details");
       const name = el("strong", "drawing-archive-name", entry.fileName);
       const path = el("span", "drawing-archive-path", entry.archivePath);
-      const meta = el("span", "drawing-archive-meta", `${entry.format.toUpperCase()} · ${formatBytes(entry.sizeBytes)}`);
+      const meta = el(
+        "span",
+        "drawing-archive-meta",
+        `${entry.format.toUpperCase()} · ${formatBytes(entry.sizeBytes)}`,
+      );
       details.append(name, path, meta);
       const controls = el("div", "drawing-archive-order");
       const up = el("button", "btn btn-small btn-ghost", "↑") as HTMLButtonElement;
