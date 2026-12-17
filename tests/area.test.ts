@@ -3,6 +3,7 @@ import { pageIdFor } from "./helpers/pages";
 import {
   areaCentroid,
   areaItemOutlines,
+  areaSnapOutline,
   areaItemPerimeter,
   areaItemValue,
   areaOutline,
@@ -119,6 +120,7 @@ describe("quick area geometry", () => {
     expect(areaItemValue(item)).toBe(9700);
     expect(areaItemPerimeter(item)).toBe(520);
     expect(areaItemOutlines(item)).toHaveLength(3);
+    expect(areaSnapOutline(item)).toHaveLength(12);
     expect(pointInAreaItem({ x: 20, y: 20 }, item)).toBe(true);
     expect(pointInAreaItem({ x: 50, y: 50 }, item)).toBe(false);
     expect(pointInAreaItem({ x: 125, y: 125 }, item)).toBe(true);
