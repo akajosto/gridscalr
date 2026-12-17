@@ -104,6 +104,7 @@ function defaultUI(): UIState {
     measureCountQuantity: 1,
     measureAreaMode: "add",
     measureAreaShape: "polygon",
+    areaContourMode: null,
     symbolId: DEFAULT_SYMBOL_ID,
     symbolStatus: null,
     lineTypeId: DEFAULT_LINE_TYPE_ID,
@@ -138,6 +139,7 @@ export class SessionStore {
     this.ui.measureCountType = "other";
     this.ui.measureAreaMode = "add";
     this.ui.measureAreaShape = "polygon";
+    this.ui.areaContourMode = null;
     this.ui.symbolId = DEFAULT_SYMBOL_ID;
     this.ui.lineTypeId = project.lineTypes.some((entry) => entry.id === this.ui.lineTypeId)
       ? this.ui.lineTypeId
@@ -194,6 +196,7 @@ export class SessionStore {
   }
 
   setTool(tool: ToolId): void {
+    if (tool !== "area") this.ui.areaContourMode = null;
     const project = this.host.project();
     const readOnly = this.host.readOnly();
     const next = readOnly ? resolveViewOnlyTool(tool) : tool;
@@ -352,6 +355,17 @@ export class SessionStore {
     this.host.notify("cursor");
   }
 
+  startAreaContour(itemId: string, role: "add" | "hole"): void {
+    this.ui.areaContourMode = { itemId, role };
+    this.setTool("area");
+    this.host.notify("tool");
+  }
+
+  clearAreaContourMode(): void {
+    if (!this.ui.areaContourMode) return;
+    this.ui.areaContourMode = null;
+    this.host.notify("tool");
+  }
   setMeasureAreaShape(shape: AreaShape): void {
     if (this.ui.measureAreaShape === shape) return;
     this.ui.measureAreaShape = shape;
