@@ -120,7 +120,10 @@ fn inspect_path(path: &Path) -> Result<DrawingArchiveInspection, String> {
 
     for index in 0..archive.len() {
         let entry = archive.by_index_raw(index).map_err(|error| error.to_string())?;
-        let name = entry.name().to_string();
+        let name = entry
+            .name()
+            .map_err(|error| error.to_string())?
+            .into_owned();
         let directory = entry.is_dir();
         validate_archive_name(&name, directory)?;
         if entry.is_symlink() {
@@ -206,7 +209,10 @@ fn extract_selected_entries(
         if entry.is_dir() {
             continue;
         }
-        let name = entry.name().to_string();
+        let name = entry
+            .name()
+            .map_err(|error| error.to_string())?
+            .into_owned();
         if !requested.contains(&name) {
             continue;
         }
