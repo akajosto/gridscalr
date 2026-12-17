@@ -8,7 +8,13 @@ import {
 import { areaPerimeter, areaShapeOf, areaValue } from "./area";
 import { countQuantityOf, countTypeLabel } from "./countTypes";
 import { symbolName } from "./symbols";
-import { angleValue, measurementValue, polylineLength, slopeDegrees, slopeValue } from "./geometry";
+import {
+  angleValue,
+  measurementValue,
+  polylineLength,
+  slopeDegrees,
+  slopeValue,
+} from "./geometry";
 import type { MarkupItem, Project, ScaleSnapshot } from "./types";
 import {
   areaInUnit,
@@ -31,7 +37,10 @@ export interface ItemMetrics {
   unit: string;
 }
 
-export function itemScaleForDisplay(item: MarkupItem, project: Project): ScaleSnapshot | null {
+export function itemScaleForDisplay(
+  item: MarkupItem,
+  project: Project,
+): ScaleSnapshot | null {
   return itemScale(item, project);
 }
 
@@ -44,7 +53,8 @@ export function itemMetrics(item: MarkupItem, project: Project): ItemMetrics | n
     item.kind === "arc"
   ) {
     const points =
-      measurementValue(item) ?? (item.kind === "length" ? polylineLength(item.points) : 0);
+      measurementValue(item) ??
+      (item.kind === "length" ? polylineLength(item.points) : 0);
     const smart = project.settings.smartLengthUnits;
     const prefix =
       item.kind === "radius"
@@ -55,10 +65,17 @@ export function itemMetrics(item: MarkupItem, project: Project): ItemMetrics | n
             ? t("measure.arcPrefix")
             : "";
     return {
-      primary: `${prefix}${formatLength(points, scale, project.settings.lengthUnit, smart)}`,
+      primary: `${prefix}${formatLength(
+        points,
+        scale,
+        project.settings.lengthUnit,
+        smart,
+      )}`,
       rawPoints: points,
       scale,
-      unit: scale ? displayedLengthUnit(points, scale, project.settings.lengthUnit, smart) : "pt",
+      unit: scale
+        ? displayedLengthUnit(points, scale, project.settings.lengthUnit, smart)
+        : "pt",
     };
   }
   if (item.kind === "area") {
@@ -119,9 +136,15 @@ export function itemMetrics(item: MarkupItem, project: Project): ItemMetrics | n
           depth,
           project.settings.lengthUnit,
         )
-      : areaInUnit(areaValue(item.points, "polygon"), 1, project.settings.areaUnit) * depth;
+      : areaInUnit(
+          areaValue(item.points, "polygon"),
+          1,
+          project.settings.areaUnit,
+        ) * depth;
     return {
-      primary: `${formatNumber(volume, 2)} ${volumeUnitLabel(project.settings.areaUnit)}`,
+      primary: `${formatNumber(volume, 2)} ${volumeUnitLabel(
+        project.settings.areaUnit,
+      )}`,
       secondary: t("measure.depthSuffix", {
         depth: formatNumber(depth, 2),
         unit: project.settings.lengthUnit,
@@ -172,13 +195,18 @@ export function itemScaleWarning(item: MarkupItem, project: Project): string | n
       const relative =
         Math.abs(item.scale.pointsPerMeter - expected.pointsPerMeter) /
         expected.pointsPerMeter;
-      if (relative <= 0.0005 && item.scale.sourceUnit === expected.sourceUnit) return null;
+      if (
+        relative <= 0.0005 &&
+        item.scale.sourceUnit === expected.sourceUnit
+      )
+        return null;
     }
   }
   if (!page) {
     return t("measure.scaleCleared");
   }
-  const relative = Math.abs(item.scale.pointsPerMeter - page.pointsPerMeter) / page.pointsPerMeter;
+  const relative =
+    Math.abs(item.scale.pointsPerMeter - page.pointsPerMeter) / page.pointsPerMeter;
   if (relative <= 0.0005) return null;
   return t("measure.scaleChanged", {
     original: formatScaleRatio(scaleRatio(item.scale)),
