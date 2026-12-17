@@ -26,7 +26,10 @@ import { insertImageFlow as insertImageFlowModule } from "./imageFlows";
 import { packageHost as createPackageHost } from "./packageFlows";
 import { createFlowHosts, type FlowHosts } from "./flowHosts";
 import { importProjectPagesFlow } from "./projectImportFlows";
-import { importDrawingArchiveFlow } from "./drawingArchiveFlows";
+import {
+  importDrawingArchiveFlow,
+  managedDrawingArchiveHost,
+} from "./drawingArchiveFlows";
 import { installPageFileDrop } from "./pageDropSetup";
 import { openProjectDoctorFlow } from "./projectDoctorFlows";
 import { replaceSourceFlow } from "./replacementFlows";
