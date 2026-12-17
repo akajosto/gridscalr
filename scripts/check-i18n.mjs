@@ -32,7 +32,7 @@ const EL_TEXT = /el\(\s*"[a-z0-9]+"\s*,\s*"[^"]*"\s*,\s*"((?:\\.|[^"\\])*)"/g;
 const OPTION_TEXT = /option\(\s*"[^"]*"\s*,\s*"((?:\\.|[^"\\])*)"/g;
 const PLACEHOLDER = /\{\s*([A-Za-z_][\w]*)\s*(?:[,}])/g;
 /** Brand and symbol names that are intentionally not translated. */
-const UI_ALLOWLIST = new Set(["GridScalr", "pt"]);
+const UI_ALLOWLIST = new Set(["GridScalr", "pt", "AutoCAD Binary DXF"]);
 /**
  * Technical detail that is deliberately English: diagnostics reports, the
  * performance-monitor span names and unit formatting, package manifest
