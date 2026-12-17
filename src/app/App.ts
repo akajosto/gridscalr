@@ -26,6 +26,7 @@ import { insertImageFlow as insertImageFlowModule } from "./imageFlows";
 import { packageHost as createPackageHost } from "./packageFlows";
 import { createFlowHosts, type FlowHosts } from "./flowHosts";
 import { importProjectPagesFlow } from "./projectImportFlows";
+import { importDrawingArchiveFlow } from "./drawingArchiveFlows";
 import { installPageFileDrop } from "./pageDropSetup";
 import { openProjectDoctorFlow } from "./projectDoctorFlows";
 import { replaceSourceFlow } from "./replacementFlows";
@@ -215,6 +216,11 @@ export class App {
       openPdf: () => void this.session.openPdfFlow(),
       openProject: () => void this.session.openProjectFlow(),
       importProjectPages: () => void importProjectPagesFlow(this.hosts.projectImportHost()),
+      importDrawingArchive: () => void importDrawingArchiveFlow({
+        ...this.hosts.projectImportHost(),
+        recommendSourceStorage: (path, name, kind) => this.sourceStorage.recommendImport(path, name, kind),
+        prepareSourceStorage: (path, name, sha256) => this.sourceStorage.prepareImportCopy(path, name, sha256),
+      }),
       newProject: () => void this.session.newProjectFlow(),
       closeProject: () => void this.session.closeProjectFlow(),
       quit: () => void this.session.quitFlow(),
