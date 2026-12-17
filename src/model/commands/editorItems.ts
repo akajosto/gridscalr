@@ -1,5 +1,6 @@
 import { findItem } from "../layers";
-import { areaShapeOf, pointInAreaItem } from "../area";
+import { areaContoursOf, areaShapeOf, pointInAreaItem } from "../area";
+import { pointInPolygon, polygonArea } from "../geometry";
 import type { AreaContourRole } from "../areaTypes";
 import type { Point, Project } from "../types";
 
@@ -11,6 +12,27 @@ import type { Point, Project } from "../types";
  * changed. The caller keeps the one `store.mutate(...)` wrapper, so one action
  * stays one undo step. Pure model: no DOM, store or canvas import.
  */
+
+function cross(a: Point, b: Point, c: Point): number {
+  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+}
+
+function contoursProperlyIntersect(first: Point[], second: Point[]): boolean {
+  for (let i = 0; i < first.length; i += 1) {
+    const a = first[i];
+    const b = first[(i + 1) % first.length];
+    for (let j = 0; j < second.length; j += 1) {
+      const c = second[j];
+      const d = second[(j + 1) % second.length];
+      const abC = cross(a, b, c);
+      const abD = cross(a, b, d);
+      const cdA = cross(c, d, a);
+      const cdB = cross(c, d, b);
+      if (abC * abD < -1e-9 && cdA * cdB < -1e-9) return true;
+    }
+  }
+  return false;
+}
 
 function touch(item: { updatedAt: string }): void {
   item.updatedAt = new Date().toISOString();
@@ -54,8 +76,29 @@ export function addAreaContour(
     points.length > 500 ||
     (item.areaContours?.length ?? 0) >= 32
   ) return false;
-  if (role === "hole" && !points.every((point) => pointInAreaItem(point, item))) return false;
-  if (role === "add" && points.some((point) => pointInAreaItem(point, item))) return false;
+  if (polygonArea(points) <= 1e-7) return false;
+  const existing = areaContoursOf(item);
+  if (existing.some((contour) => contoursProperlyIntersect(contour.points, points))) return false;
+  if (role === "hole") {
+    if (!points.every((point) => pointInAreaItem(point, item))) return false;
+    if (
+      existing.some(
+        (contour) =>
+          contour.role === "hole" && contour.points.some((point) => pointInPolygon(point, points)),
+      )
+    ) return false;
+  } else {
+    if (points.some((point) => pointInAreaItem(point, item))) return false;
+    if (
+      existing.some(
+        (contour) =>
+          contour.role === "add" &&
+          contour.points.some(
+            (point) => pointInPolygon(point, points) && pointInAreaItem(point, item),
+          ),
+      )
+    ) return false;
+  }
   const existingIds = new Set((item.areaContours ?? []).map((contour) => contour.id));
   const base = "contour-" + Date.now().toString(36);
   let id = base;
