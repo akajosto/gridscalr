@@ -78,8 +78,22 @@ export function validateDrawingArchivePath(name: string): void {
     throw new Error(`Unsafe archive entry name: ${name || "(empty)"}`);
   }
 
+  const reservedNames = new Set([
+    "con", "prn", "aux", "nul",
+    "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",
+    "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+  ]);
   const segments = name.split("/");
-  if (segments.some((segment) => !segment || segment === "." || segment === "..")) {
+  if (
+    segments.some((segment) =>
+      !segment ||
+      segment === "." ||
+      segment === ".." ||
+      /[<>:"|?*]/.test(segment) ||
+      /[. ]$/.test(segment) ||
+      reservedNames.has(segment.split(".")[0].toLowerCase())
+    )
+  ) {
     throw new Error(`Unsafe archive entry name: ${name}`);
   }
 }
