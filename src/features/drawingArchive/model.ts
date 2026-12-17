@@ -21,8 +21,8 @@ export interface PlannedDrawingEntry {
   sizeBytes: number;
   compressedSizeBytes: number;
   format: DrawingArchiveFormat;
-  /** PDF/TIFF already have drawing adapters; the other formats still need one. */
-  status: "ready" | "adapter-required";
+  /** A supported drawing format with an available import/conversion adapter. */
+  status: "ready";
 }
 
 export interface SkippedDrawingArchiveEntry {
