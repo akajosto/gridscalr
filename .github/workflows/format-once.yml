@@ -1,0 +1,70 @@
+name: One-off integration formatting
+
+on:
+  push:
+    branches:
+      - integration/zoom-preserving-rebase-2026-12-16
+    paths:
+      - .github/workflows/format-once.yml
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: "!contains(github.event.head_commit.message, '[format-bot]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: integration/zoom-preserving-rebase-2026-12-16
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Format implementation and regenerate message types
+        run: |
+          npx prettier --write \
+            src/canvas/CanvasView.ts \
+            src/canvas/draftRenderer.ts \
+            src/canvas/pointer/areaContour.ts \
+            src/canvas/pointer/creation.ts \
+            src/canvas/pointer/draft.ts \
+            src/canvas/pointer/itemFactory.ts \
+            src/canvas/pointer/PointerHost.ts \
+            src/canvas/pointer/contexts.ts \
+            src/features/magicFill.ts \
+            src/features/magicFillController.ts \
+            src/features/magicFill.worker.ts \
+            src/io/projectFile/parse.ts \
+            src/io/projectFile/schema31.ts \
+            src/model/area.ts \
+            src/model/commands/editorItems.ts \
+            src/model/hitTest.ts \
+            src/model/measure.ts \
+            src/model/types.ts \
+            src/state/sessionStore.ts \
+            src/state/types.ts \
+            src/ui/contextBar.ts \
+            src/ui/selectionMenu.ts \
+            src/ui/toolDefs.ts \
+            docs/user-guide.md \
+            tests/area.test.ts \
+            tests/magicFill.test.ts \
+            tests/schema29.test.ts \
+            tests/schema30.test.ts \
+            tests/schema31.test.ts \
+            tests/helpers/canvasPointer.ts
+          node scripts/i18n-types.mjs
+          npx prettier --write src/i18n/types.generated.ts
+      - name: Commit formatted source and remove temporary workflow
+        run: |
+          git rm .github/workflows/format-once.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src tests docs
+          if ! git diff --cached --quiet; then
+            git commit -m "[format-bot] format magic fill and schema 31"
+            git push origin integration/zoom-preserving-rebase-2026-12-16
+          fi
