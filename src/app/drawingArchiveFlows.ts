@@ -80,7 +80,7 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
         throw new Error(`The extracted archive is missing “${entry.archivePath}”.`);
       }
       let sourcePath = source.path;
-      let importName = entry.archivePath.replace(/\\//g, " — ");
+      let importName = entry.archivePath.replace(/\//g, " — ");
 
       if (entry.format === "png" || entry.format === "jpeg") {
         const rasterBytes = await readFileBytes(source.path);
