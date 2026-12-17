@@ -24,8 +24,8 @@ export async function drawingArchiveDialog(
     "p",
     "export-note",
     skippedCount
-      ? `${skippedCount} unsupported archive file(s) will be skipped. PDF and TIFF sheets can be imported now; PNG, JPEG and DXF require their drawing adapters.`
-      : "Review the sheet order before importing.",
+      ? `${skippedCount} unsupported archive file(s) will be skipped. Review and reorder the supported sheets before importing.`
+      : "Review and reorder the sheets before importing.",
   );
   body.append(summary, list, note);
 
