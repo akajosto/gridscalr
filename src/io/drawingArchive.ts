@@ -100,8 +100,8 @@ export function validateDrawingArchivePath(name: string): void {
 
 /**
  * Validates archive metadata before any entry is extracted or decoded.
- * This deliberately does not decompress ZIP content: the desktop inspector
- * supplies bounded metadata from the existing Rust ZIP reader.
+ * This deliberately does not decompress ZIP content. It consumes metadata
+ * from the bounded desktop ZIP-inspection step before any file is extracted.
  */
 export function planDrawingArchive(
   archiveEntries: readonly DrawingArchiveEntry[],
