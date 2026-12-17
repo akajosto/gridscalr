@@ -44,6 +44,19 @@ function makeMeasurement(page: number): MarkupItem {
 }
 
 describe("calibration", () => {
+  it("does not switch the active calibration while the page scale is locked", () => {
+    const project = makeProject(1);
+    const pageId = pageIdFor(1);
+    const first = createManualCalibration(100);
+    const second = createManualCalibration(50);
+    addNamedPageCalibration(project, pageId, first, "Overall");
+    addNamedPageCalibration(project, pageId, second, "Detail");
+    setPageScaleLocked(project, pageId, true);
+
+    expect(setActivePageCalibration(project, pageId, first.id)).toBe(false);
+    expect(activePageCalibration(project, pageId)?.id).toBe(second.id);
+  });
+
   it("selects a local calibration region for measurements and falls back to the page scale", () => {
     const project = makeProject(1);
     const pageId = pageIdFor(1);
