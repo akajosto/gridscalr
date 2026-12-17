@@ -119,6 +119,7 @@ export interface PanelActions {
   requestPageThumbnail: (page: number) => Promise<string | null>;
   addPages: () => void;
   importProjectPages: () => void;
+  importDrawingArchive: () => void;
   editSheetFields: (page: number) => void;
   deletePage: (pageId: PageId) => void;
   duplicatePage: (pageId: PageId) => void;
