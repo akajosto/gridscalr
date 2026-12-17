@@ -127,10 +127,8 @@ fn inspect_path(path: &Path) -> Result<DrawingArchiveInspection, String> {
         if !seen.insert(normalized.clone()) {
             return Err(invalid(format!("The ZIP archive contains “{name}” more than once.")));
         }
+        kinds.insert(normalized, directory);
         if !directory {
-            if false {
-                return Err(invalid(format!("The ZIP archive contains “{name}” more than once.")));
-            }
             if entry.is_symlink() {
                 return Err(invalid(format!("Symbolic links are not supported: {name}")));
             }
@@ -150,7 +148,6 @@ fn inspect_path(path: &Path) -> Result<DrawingArchiveInspection, String> {
             {
                 return Err(invalid(format!("“{name}” has a suspicious compression ratio.")));
             }
-            kinds.insert(normalized, false);
             let file_name = name.rsplit('/').next().unwrap_or(&name).to_string();
             if let Some(format) = drawing_format(&name) {
                 entries.push(DrawingArchiveEntry {
@@ -164,8 +161,6 @@ fn inspect_path(path: &Path) -> Result<DrawingArchiveInspection, String> {
             } else {
                 skipped.push(name);
             }
-        } else {
-            kinds.insert(normalized, true);
         }
     }
 
