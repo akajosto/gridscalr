@@ -577,13 +577,13 @@ unverified until that changes.
 
 ## Project status
 
-<!-- schema-freeze: 29 -->
+<!-- schema-freeze: 30 -->
 
-GridScalr is pre-1.0 and uses schema 29 for project files. Schema 29 adds
-stored takeoff templates and a per-item takeoff-exclusion flag on top of
-schema 28, the frozen 1.0 format: a project written by the 1.0 release or any
-later 1.x always loads in every later 1.x, older projects migrate
-automatically, and every later schema bump ships a deterministic migration.
+GridScalr is pre-1.0 and uses schema 30 for project files. Schema 29 added
+stored takeoff templates and a per-item takeoff-exclusion flag; schema 30 adds
+multiple named scales per page and measurement-level calibration references.
+The 1.0 format (schema 28) and later 1.x projects migrate automatically, and
+every later schema bump ships a deterministic migration.
 Schema changes are migrated automatically when an older
 project is opened. Interfaces can still change between minor versions. The
 [roadmap](docs/roadmap.md) lists what is done and what is
