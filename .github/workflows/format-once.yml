@@ -1,0 +1,59 @@
+name: One-off integration formatting
+
+on:
+  push:
+    branches:
+      - integration/zoom-preserving-rebase-2026-12-16
+    paths:
+      - .github/workflows/format-once.yml
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: "!contains(github.event.head_commit.message, '[format-bot]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: integration/zoom-preserving-rebase-2026-12-16
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply Prettier to integration changes
+        run: |
+          npx prettier --write \
+            src/app/projectSession.ts \
+            src/canvas/items/measurement.ts \
+            src/canvas/pointer/creation.ts \
+            src/canvas/pointer/drag.ts \
+            src/canvas/pointer/doubleClick.ts \
+            src/canvas/pointer/targets.ts \
+            src/canvas/pointer/pointerState.ts \
+            src/canvas/selectionHandles.ts \
+            src/canvas/snapController.ts \
+            src/io/projectFile/items.ts \
+            src/model/area.ts \
+            src/model/areaTypes.ts \
+            src/model/commands/editorItems.ts \
+            src/model/geometry.ts \
+            src/model/hitTest.ts \
+            src/model/measure.ts \
+            src/model/quantity.ts \
+            src/model/snap.ts \
+            src/model/transform.ts \
+            src/model/types.ts \
+            tests/area.test.ts
+      - name: Commit formatted source and remove temporary workflow
+        run: |
+          git rm .github/workflows/format-once.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src tests
+          if ! git diff --cached --quiet; then
+            git commit -m "[format-bot] apply Prettier to integration changes"
+            git push origin integration/zoom-preserving-rebase-2026-12-16
+          fi
