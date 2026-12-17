@@ -5,7 +5,7 @@ import {
   pageScale,
   scaleRatio,
 } from "./calibration";
-import { areaItemPerimeter, areaItemValue, areaShapeOf } from "./area";
+import { areaItemPerimeter, areaItemValue } from "./area";
 import { countQuantityOf, countTypeLabel } from "./countTypes";
 import { symbolName } from "./symbols";
 import { angleValue, measurementValue, polylineLength, slopeDegrees, slopeValue } from "./geometry";
@@ -62,7 +62,6 @@ export function itemMetrics(item: MarkupItem, project: Project): ItemMetrics | n
     };
   }
   if (item.kind === "area") {
-    const shape = areaShapeOf(item);
     const area = areaItemValue(item);
     const perimeter = areaItemPerimeter(item);
     const deduction = item.areaMode === "subtract" ? t("measure.deductionPrefix") : "";
@@ -119,7 +118,7 @@ export function itemMetrics(item: MarkupItem, project: Project): ItemMetrics | n
           depth,
           project.settings.lengthUnit,
         )
-      : areaInUnit(areaValue(item.points, "polygon"), 1, project.settings.areaUnit) * depth;
+      : areaInUnit(areaItemValue(item), 1, project.settings.areaUnit) * depth;
     return {
       primary: `${formatNumber(volume, 2)} ${volumeUnitLabel(project.settings.areaUnit)}`,
       secondary: t("measure.depthSuffix", {

@@ -1,4 +1,4 @@
-import { distanceToAreaItem, pointInAreaItem } from "./area";
+import { distanceToAreaItem, ellipseOutline, pointInAreaItem } from "./area";
 import { layerLockedOnPage, layerVisibleOnPage } from "./layers";
 import { buildLayerHierarchy } from "./layerHierarchy";
 import {
