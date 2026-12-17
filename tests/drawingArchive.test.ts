@@ -4,7 +4,7 @@ import {
   planDrawingArchive,
   validateDrawingArchivePath,
   type DrawingArchiveEntry,
-} from "../src/io/drawingArchive";
+} from "../src/features/drawingArchive";
 import { MAX_PACKAGE_TOTAL_BYTES, MAX_SOURCE_BYTES } from "../src/io/limits";
 
 function entry(name: string, sizeBytes = 1024, compressedSizeBytes = 512): DrawingArchiveEntry {
