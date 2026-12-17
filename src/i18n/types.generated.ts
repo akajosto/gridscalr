@@ -4045,6 +4045,12 @@ export type MessageKey =
   | "magicFill.previewHint"
   | "magicFill.openBoundary"
   | "magicFill.seedBoundary"
-  | "magicFill.failed";
+  | "magicFill.failed"
+  | "context.magicFillSensitivity"
+  | "context.magicFillSensitivityHint"
+  | "context.magicFillGapTolerance"
+  | "context.magicFillGapToleranceHint"
+  | "context.magicFillGapOff"
+  | "context.magicFillGapOne";
 
 export type MessageCatalog = Record<MessageKey, string>;
