@@ -1,4 +1,4 @@
-import { MAX_PACKAGE_TOTAL_BYTES, MAX_SOURCE_BYTES } from "./limits";
+import { MAX_PACKAGE_TOTAL_BYTES, MAX_SOURCE_BYTES } from "../../io/limits";
 
 /**
  * Archive metadata returned by the desktop ZIP inspector. Names are archive
@@ -79,9 +79,28 @@ export function validateDrawingArchivePath(name: string): void {
   }
 
   const reservedNames = new Set([
-    "con", "prn", "aux", "nul",
-    "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",
-    "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+    "con",
+    "prn",
+    "aux",
+    "nul",
+    "com1",
+    "com2",
+    "com3",
+    "com4",
+    "com5",
+    "com6",
+    "com7",
+    "com8",
+    "com9",
+    "lpt1",
+    "lpt2",
+    "lpt3",
+    "lpt4",
+    "lpt5",
+    "lpt6",
+    "lpt7",
+    "lpt8",
+    "lpt9",
   ]);
   const segments = name.split("/");
   if (
@@ -107,7 +126,9 @@ export function planDrawingArchive(
   archiveEntries: readonly DrawingArchiveEntry[],
 ): DrawingArchivePlan {
   if (archiveEntries.length > MAX_DRAWING_ARCHIVE_ENTRIES) {
-    throw new Error(`The drawing archive contains more than ${MAX_DRAWING_ARCHIVE_ENTRIES} entries.`);
+    throw new Error(
+      `The drawing archive contains more than ${MAX_DRAWING_ARCHIVE_ENTRIES} entries.`,
+    );
   }
 
   const seen = new Set<string>();
