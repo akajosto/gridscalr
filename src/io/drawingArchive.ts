@@ -67,9 +67,9 @@ export function validateDrawingArchivePath(name: string): void {
   if (
     !name ||
     name.startsWith("/") ||
-    name.startsWith("\\\\") ||
+    name.startsWith("\\") ||
     /^[A-Za-z]:/.test(name) ||
-    name.includes("\\\\") ||
+    name.includes("\\") ||
     [...name].some((character) => {
       const code = character.codePointAt(0) ?? 0;
       return code < 32 || (code >= 127 && code <= 159);
@@ -105,7 +105,7 @@ export function planDrawingArchive(
     if (entry.isDirectory) continue;
     validateDrawingArchivePath(entry.name);
 
-    const key = entry.name.toLocaleLowerCase("en-US");
+    const key = entry.name.toLowerCase();
     if (seen.has(key)) {
       throw new Error(`The drawing archive contains “${entry.name}” more than once.`);
     }
@@ -123,7 +123,7 @@ export function planDrawingArchive(
       !Number.isSafeInteger(sizeBytes) ||
       !Number.isSafeInteger(compressedSizeBytes) ||
       sizeBytes <= 0 ||
-      compressedSizeBytes < 0
+      compressedSizeBytes <= 0
     ) {
       throw new Error(`The drawing archive has invalid size metadata for “${entry.name}”.`);
     }
