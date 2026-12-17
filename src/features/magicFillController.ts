@@ -1,4 +1,5 @@
 import type { Point } from "../model/types";
+import type { MagicFillResult } from "./magicFill";
 import type { PdfRenderer } from "../pdf/pdfRenderer";
 import { detectMagicFill, type MagicFillOutcome } from "./magicFill";
 
@@ -27,4 +28,48 @@ export async function detectPageMagicFill(
     raster.scale,
     { threshold: 205, gapTolerance: 1 },
   );
+}
+
+export type MagicFillMessageKey =
+  | "magicFill.failed"
+  | "magicFill.openBoundary"
+  | "magicFill.seedBoundary"
+  | "magicFill.previewHint";
+
+export class MagicFillController {
+  private pending = false;
+
+  async run(
+    renderer: PdfRenderer | null,
+    pageNumber: number,
+    page: Point,
+    onPreview: (contours: MagicFillResult["contours"]) => void,
+    onMessage: (key: MagicFillMessageKey, level: "info" | "warning") => void,
+  ): Promise<void> {
+    if (this.pending) return;
+    this.pending = true;
+    try {
+      const outcome = await detectPageMagicFill(renderer, pageNumber, page);
+      if (!outcome.ok) {
+        const key =
+          outcome.reason === "open-boundary"
+            ? "magicFill.openBoundary"
+            : outcome.reason === "seed-on-boundary"
+              ? "magicFill.seedBoundary"
+              : "magicFill.failed";
+        onMessage(key, "warning");
+        return;
+      }
+      if (!outcome.result.contours.some((contour) => contour.role === "add")) {
+        onMessage("magicFill.failed", "warning");
+        return;
+      }
+      onPreview(outcome.result.contours);
+      onMessage("magicFill.previewHint", "info");
+    } catch {
+      onMessage("magicFill.failed", "warning");
+    } finally {
+      this.pending = false;
+    }
+  }
 }
