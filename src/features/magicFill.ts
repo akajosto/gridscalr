@@ -93,7 +93,7 @@ function signedPixelArea(points: Point[]): number {
   return area / 2;
 }
 
-function simplifyClosed(points: Point[], epsilon = 0.75): Point[] {
+function simplifyClosed(points: Point[], epsilon = 0.5): Point[] {
   if (points.length <= 3) return points;
   const kept: Point[] = [];
   for (let i = 0; i < points.length; i += 1) {
@@ -103,9 +103,9 @@ function simplifyClosed(points: Point[], epsilon = 0.75): Point[] {
     const cross =
       (current.x - previous.x) * (next.y - current.y) -
       (current.y - previous.y) * (next.x - current.x);
-    const scale = Math.hypot(current.x - previous.x, current.y - previous.y) +
-      Math.hypot(next.x - current.x, next.y - current.y);
-    if (Math.abs(cross) > epsilon * Math.max(1, scale)) kept.push(current);
+    const lengthA = Math.hypot(current.x - previous.x, current.y - previous.y);
+    const lengthB = Math.hypot(next.x - current.x, next.y - current.y);
+    if (Math.abs(cross) > epsilon * Math.max(1, lengthA * lengthB)) kept.push(current);
   }
   if (kept.length < 3) return points;
   if (kept.length <= 500) return kept;
