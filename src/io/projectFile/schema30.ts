@@ -46,9 +46,7 @@ export function migrateToSchema30(
         ? (page.state as Record<string, unknown>)
         : page;
     if (state.calibrations !== undefined) {
-      droppedPageCalibrations += Array.isArray(state.calibrations)
-        ? state.calibrations.length
-        : 1;
+      droppedPageCalibrations += Array.isArray(state.calibrations) ? state.calibrations.length : 1;
       delete state.calibrations;
     }
     if (state.activeCalibrationId !== undefined) {

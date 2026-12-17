@@ -87,7 +87,9 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
 
       if (entry.format === "png" || entry.format === "jpeg") {
         if (entry.sizeBytes > MAX_RASTER_DRAWING_BYTES) {
-          throw new Error(`“${entry.fileName}” exceeds the ${MAX_RASTER_DRAWING_BYTES / (1024 * 1024)} MiB raster import limit.`);
+          throw new Error(
+            `“${entry.fileName}” exceeds the ${MAX_RASTER_DRAWING_BYTES / (1024 * 1024)} MiB raster import limit.`,
+          );
         }
         const rasterBytes = await readFileBytes(source.path);
         const pdfBytes = await rasterDrawingToPdf(rasterBytes, entry.format);
@@ -95,7 +97,9 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
         await writeBinaryFile(sourcePath, pdfBytes);
       } else if (entry.format === "dxf") {
         if (entry.sizeBytes > MAX_DXF_DRAWING_BYTES) {
-          throw new Error(`“${entry.fileName}” exceeds the ${MAX_DXF_DRAWING_BYTES / (1024 * 1024)} MiB DXF import limit.`);
+          throw new Error(
+            `“${entry.fileName}” exceeds the ${MAX_DXF_DRAWING_BYTES / (1024 * 1024)} MiB DXF import limit.`,
+          );
         }
         const dxfBytes = await readFileBytes(source.path);
         const conversion = await dxfDrawingToPdf(dxfBytes);
@@ -107,11 +111,7 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
       }
 
       const before = store.project?.pages.length ?? 0;
-      await importDroppedDrawing(
-        host,
-        { name: importName, path: sourcePath },
-        before,
-      );
+      await importDroppedDrawing(host, { name: importName, path: sourcePath }, before);
       if ((store.project?.pages.length ?? before) > before) imported += 1;
     }
 

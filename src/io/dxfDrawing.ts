@@ -88,7 +88,9 @@ function entityRecords(pairs: readonly DxfPair[]): DxfEntity[] {
     }
     entities.push({ type, pairs: values });
     if (entities.length > MAX_DXF_ENTITIES) {
-      throw new Error(`The DXF drawing exceeds the ${MAX_DXF_ENTITIES.toLocaleString()} entity limit.`);
+      throw new Error(
+        `The DXF drawing exceeds the ${MAX_DXF_ENTITIES.toLocaleString()} entity limit.`,
+      );
     }
   }
   if (!foundEntities) throw new Error("The DXF drawing has no ENTITIES section.");
@@ -244,8 +246,11 @@ function toCommands(entities: readonly DxfEntity[]): {
         points = [10, 11, 12, 13]
           .map((code) => point(entity, code, code + 10))
           .filter((value): value is Point => value !== null);
-        if (points.length > 1 && points[points.length - 1].x === points[points.length - 2].x &&
-          points[points.length - 1].y === points[points.length - 2].y) {
+        if (
+          points.length > 1 &&
+          points[points.length - 1].x === points[points.length - 2].x &&
+          points[points.length - 1].y === points[points.length - 2].y
+        ) {
           points.pop();
         }
         closed = true;
