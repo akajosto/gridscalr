@@ -5,9 +5,9 @@ import {
   pageCalibration,
   pageCalibrations,
   scaleRatio,
-  setActivePageCalibration,
   pageScale,
   pageScaleLocked,
+  setActivePageCalibration,
 } from "../../model/calibration";
 import { formatNumber, formatScale } from "../../model/units";
 import { store } from "../../state/store";
@@ -45,7 +45,10 @@ export function scaleSection(): HTMLElement {
   picker.setAttribute("aria-label", "Active page scale");
   for (const entry of calibrations) {
     const choice = document.createElement("option");
-    const ratio = scaleRatio({ pointsPerMeter: entry.calibration.pointsPerMeter, sourceUnit: entry.calibration.source === "manual" ? "m" : entry.calibration.unit });
+    const ratio = scaleRatio({
+      pointsPerMeter: entry.calibration.pointsPerMeter,
+      sourceUnit: entry.calibration.source === "manual" ? "m" : entry.calibration.unit,
+    });
     choice.value = entry.id;
     choice.textContent = ratio ? `${entry.name} · 1:${formatNumber(ratio, 4)}` : entry.name;
     choice.selected = entry.id === active?.id;
@@ -60,7 +63,10 @@ export function scaleSection(): HTMLElement {
     if (!selected) return;
     const detail = isManualCalibration(selected)
       ? t("settings.scaleManual", { ratio: formatNumber(selected.ratio, 6) })
-      : t("settings.scaleReference", { length: formatNumber(selected.knownLength, 2), unit: selected.unit });
+      : t("settings.scaleReference", {
+          length: formatNumber(selected.knownLength, 2),
+          unit: selected.unit,
+        });
     value.textContent = t("settings.scaleValue", {
       page,
       detail,
