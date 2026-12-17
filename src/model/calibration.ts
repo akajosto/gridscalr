@@ -102,7 +102,7 @@ export function pageCalibrations(
   return [
     {
       id: state.calibration.id,
-      name: "Default scale",
+      name: t("calibration.defaultScale"),
       calibration: cloneCalibration(state.calibration),
     },
   ];
@@ -245,7 +245,7 @@ export function setPageCalibration(
         ? [
             {
               id: state.calibration.id,
-              name: "Default scale",
+              name: t("calibration.defaultScale"),
               calibration: cloneCalibration(state.calibration),
             },
           ]
@@ -291,14 +291,14 @@ export function addNamedPageCalibration(
   const state = ensurePageState(project, pageId);
   if (!state || state.scaleLocked) return null;
   const cleanName = name.trim().slice(0, 80);
-  if (!cleanName) throw new Error("A calibration name is required.");
+  if (!cleanName) throw new Error(t("calibration.nameRequired"));
   const current =
     state.calibrations ??
     (state.calibration
       ? [
           {
             id: state.calibration.id,
-            name: "Default scale",
+            name: t("calibration.defaultScale"),
             calibration: cloneCalibration(state.calibration),
           },
         ]
@@ -310,7 +310,7 @@ export function addNamedPageCalibration(
         entry.id !== calibration.id,
     )
   ) {
-    throw new Error("A calibration with that name already exists on this page.");
+    throw new Error(t("calibration.duplicateName"));
   }
   const entry: PageCalibration = {
     id: calibration.id,
