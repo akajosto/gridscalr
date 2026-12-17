@@ -41,6 +41,8 @@ export interface PointerHost {
   snapPoint(point: Point, excludeItemId?: string): Point;
   snapPolylinePoint(point: Point): Point;
   constrainPolyline(last: Point, point: Point, free: boolean): Point;
+  /** Enforces a horizontal/vertical guide and only accepts snaps on that guide. */
+  constrainAxis(last: Point, point: Point): Point;
   clearSnap(): void;
   viewZoom(): number;
   finishDraft(): void;
