@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
 export const MAX_DXF_DRAWING_BYTES = 100 * 1024 * 1024;
@@ -35,24 +36,24 @@ export interface DxfConversion {
 
 function parsePairs(bytes: Uint8Array): DxfPair[] {
   if (bytes.byteLength > MAX_DXF_DRAWING_BYTES) {
-    throw new Error("The DXF drawing exceeds the 100 MiB import limit.");
+    throw new Error(t("dxf.tooLarge"));
   }
   const signature = new TextDecoder().decode(bytes.subarray(0, 18));
   if (signature.startsWith("AutoCAD Binary DXF")) {
-    throw new Error("Binary DXF files are not supported; save the drawing as ASCII DXF.");
+    throw new Error(t("dxf.binaryUnsupported"));
   }
   const text = new TextDecoder("utf-8").decode(bytes).replace(/^\uFEFF/, "");
   const lines = text.split(/\r\n|\n|\r/);
-  if (lines.length < 4) throw new Error("The DXF drawing is empty or invalid.");
+  if (lines.length < 4) throw new Error(t("dxf.invalid"));
   const pairs: DxfPair[] = [];
   for (let index = 0; index + 1 < lines.length; index += 2) {
     const code = Number(lines[index].trim());
     if (!Number.isInteger(code)) {
-      throw new Error(`Invalid DXF group code near line ${index + 1}.`);
+      throw new Error(t("dxf.invalidGroupCode", { line: index + 1 }));
     }
     pairs.push({ code, value: lines[index + 1].trimEnd() });
     if (pairs.length > MAX_DXF_ENTITIES * 20) {
-      throw new Error("The DXF drawing contains too much entity data.");
+      throw new Error(t("dxf.tooMuchEntityData"));
     }
   }
   return pairs;
@@ -91,11 +92,11 @@ function entityRecords(pairs: readonly DxfPair[]): DxfEntity[] {
     entities.push({ type, pairs: values });
     if (entities.length > MAX_DXF_ENTITIES) {
       throw new Error(
-        `The DXF drawing exceeds the ${MAX_DXF_ENTITIES.toLocaleString()} entity limit.`,
+        t("dxf.entityLimitExceeded", { count: MAX_DXF_ENTITIES.toLocaleString() }),
       );
     }
   }
-  if (!foundEntities) throw new Error("The DXF drawing has no ENTITIES section.");
+  if (!foundEntities) throw new Error(t("dxf.noEntitiesSection"));
   return entities;
 }
 
@@ -318,8 +319,8 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
   if (!commands.length) {
     throw new Error(
       skippedEntityTypes.length
-        ? `No supported DXF geometry was found. Unsupported entities: ${skippedEntityTypes.join(", ")}.`
-        : "The DXF drawing contains no supported geometry.",
+        ? t("dxf.noSupportedGeometryWithTypes", { entities: skippedEntityTypes.join(", ") })
+        : t("dxf.noSupportedGeometry"),
     );
   }
   const bounds = commands.reduce(
