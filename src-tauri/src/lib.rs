@@ -2,6 +2,7 @@ mod commands;
 mod conflicted_copy;
 mod derived_cache;
 mod disk_space;
+mod drawing_archive;
 mod mail_launch;
 mod mail_send;
 mod package;
@@ -141,6 +142,9 @@ pub fn run() {
             commands::write_binary_base64,
             commands::path_exists,
             commands::file_size,
+            drawing_archive::drawing_archive_inspect,
+            drawing_archive::drawing_archive_extract,
+            drawing_archive::drawing_archive_cleanup,
             commands::prepare_demo_project,
             project_write::project_file_stamp,
             project_write::project_file_metadata,
