@@ -39,20 +39,22 @@ function makeArea(scale: MarkupItem["scale"]): MarkupItem {
 }
 
 describe("measurement scale warnings", () => {
-  it("does not warn when a measurement uses another valid named scale on the same page", () => {
-    const project = makeProject(null);
-    const first = createManualCalibration(100);
-    const second = createManualCalibration(200);
-    addNamedPageCalibration(project, pageIdFor(1), first, "Architectural");
-    addNamedPageCalibration(project, pageIdFor(1), second, "Structural");
-    const item = makeArea({
-      pointsPerMeter: first.pointsPerMeter,
-      sourceUnit: "m",
-    });
-    item.calibrationId = first.id;
-    expect(itemScaleWarning(item, project)).toBeNull();
-  });
-
+  it(
+    "does not warn when a measurement uses another valid named scale on the same page",
+    () => {
+      const project = makeProject(null);
+      const first = createManualCalibration(100);
+      const second = createManualCalibration(200);
+      addNamedPageCalibration(project, pageIdFor(1), first, "Architectural");
+      addNamedPageCalibration(project, pageIdFor(1), second, "Structural");
+      const item = makeArea({
+        pointsPerMeter: first.pointsPerMeter,
+        sourceUnit: "m",
+      });
+      item.calibrationId = first.id;
+      expect(itemScaleWarning(item, project)).toBeNull();
+    },
+  );
 
   it("stays quiet when the measurement uses the page scale", () => {
     const project = makeProject(100);
