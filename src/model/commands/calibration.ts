@@ -2,6 +2,7 @@ import {
   addNamedPageCalibration,
   calibrationScaleSnapshot,
   createCalibration,
+  setPageCalibrationRegion,
 } from "../calibration";
 import { findItem } from "../layers";
 import type { PageId, Project, Point } from "../types";
@@ -14,6 +15,21 @@ export interface AddNamedCalibrationOptions {
   region?: readonly Point[];
   regionItemId?: string | null;
   updateMeasurements: boolean;
+}
+
+/** Assigns a scale region and marks the source polygon as a non-takeoff helper. */
+export function assignCalibrationRegion(
+  project: Project,
+  pageId: PageId,
+  calibrationId: string,
+  region: readonly Point[],
+  helperItemId: string,
+): boolean {
+  const assigned = setPageCalibrationRegion(project, pageId, calibrationId, region);
+  if (!assigned) return false;
+  const sourceArea = findItem(project, helperItemId);
+  if (sourceArea?.item.kind === "area") sourceArea.item.excludedFromTakeoff = true;
+  return true;
 }
 
 /** Adds a named scale and applies any associated region and measurement rebinding atomically. */
