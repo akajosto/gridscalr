@@ -8,6 +8,7 @@ on:
       - ".github/workflows/zoom-trial.yml"
       - "src/**"
       - "tests/**"
+      - "scripts/**"
       - "docs/**"
       - "README.md"
       - "tests/canvasPointerNavigation.test.ts"
