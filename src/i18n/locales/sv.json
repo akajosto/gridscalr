@@ -4091,6 +4091,7 @@
   "settings.scaleAddAnother": "Lägg till ytterligare skala",
   "settings.scaleRegionAssigned": "Den aktiva skalan gäller inom det tilldelade polygonområdet.",
   "settings.scaleRegionPageWide": "Den aktiva skalan gäller för hela sidan.",
+  "settings.scaleRegionNeedsBase": "Lägg till en grundskala för hela sidan innan du tilldelar en regional skala.",
   "settings.scaleUseSelectedArea": "Använd markerad polygonarea som skalområde",
   "settings.scaleClearRegion": "Rensa skalområde",
   "dialogs.calibration.scaleName": "Skalnamn",
