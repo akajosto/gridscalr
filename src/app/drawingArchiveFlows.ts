@@ -115,6 +115,11 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
         if (conversion.skippedEntityTypes.length) {
           dxfWarnings.push(`${entry.fileName}: ${conversion.skippedEntityTypes.join(", ")}`);
         }
+        if (conversion.pointsPerDrawingUnit === null) {
+          dxfWarnings.push(
+            `${entry.fileName}: DXF $INSUNITS is unset or unsupported; calibrate from a known dimension.`,
+          );
+        }
       }
 
       const before = store.project?.pages.length ?? 0;
