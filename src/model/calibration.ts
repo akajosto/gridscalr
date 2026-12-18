@@ -159,6 +159,86 @@ function calibrationRegionArea(polygon: readonly Point[]): number {
   return Math.abs(twiceArea) / 2;
 }
 
+function crossProduct(a: Point, b: Point): number {
+  return a.x * b.y - a.y * b.x;
+}
+
+/** Returns true only when the complete segment stays inside the polygon. */
+function segmentInsideCalibrationRegion(
+  start: Point,
+  end: Point,
+  polygon: readonly Point[],
+): boolean {
+  if (!pointInCalibrationRegion(start, polygon) || !pointInCalibrationRegion(end, polygon)) {
+    return false;
+  }
+  const direction = { x: end.x - start.x, y: end.y - start.y };
+  const cuts = [0, 1];
+  for (let index = 0; index < polygon.length; index += 1) {
+    const edgeStart = polygon[index];
+    const edgeEnd = polygon[(index + 1) % polygon.length];
+    const edge = { x: edgeEnd.x - edgeStart.x, y: edgeEnd.y - edgeStart.y };
+    const offset = { x: edgeStart.x - start.x, y: edgeStart.y - start.y };
+    const denominator = crossProduct(direction, edge);
+    if (Math.abs(denominator) < 1e-9) continue;
+    const along = crossProduct(offset, edge) / denominator;
+    const across = crossProduct(offset, direction) / denominator;
+    if (along > 1e-9 && along < 1 - 1e-9 && across >= -1e-9 && across <= 1 + 1e-9) {
+      cuts.push(along);
+    }
+  }
+  cuts.sort((left, right) => left - right);
+  for (let index = 1; index < cuts.length; index += 1) {
+    const middle = (cuts[index - 1] + cuts[index]) / 2;
+    if (
+      !pointInCalibrationRegion(
+        { x: start.x + direction.x * middle, y: start.y + direction.y * middle },
+        polygon,
+      )
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Chooses a regional scale only when the complete measurement geometry lies
+ * inside that region. Geometry crossing a boundary falls back to the page scale.
+ */
+export function pageCalibrationForPoints(
+  project: Project | null,
+  pageId: PageId | null | undefined,
+  points: readonly Point[],
+  closed = false,
+): PageCalibration | undefined {
+  if (!points.length) return activePageCalibration(project, pageId);
+  const entries = pageCalibrations(project, pageId);
+  const regional = entries
+    .filter((entry) => {
+      if (!entry.region || !points.every((point) => pointInCalibrationRegion(point, entry.region!))) {
+        return false;
+      }
+      for (let index = 1; index < points.length; index += 1) {
+        if (!segmentInsideCalibrationRegion(points[index - 1], points[index], entry.region)) {
+          return false;
+        }
+      }
+      return (
+        !closed ||
+        points.length < 3 ||
+        segmentInsideCalibrationRegion(points[points.length - 1], points[0], entry.region)
+      );
+    })
+    .sort(
+      (left, right) => calibrationRegionArea(left.region!) - calibrationRegionArea(right.region!),
+    );
+  if (regional.length) return regional[0];
+  const active = activePageCalibration(project, pageId);
+  if (active && !active.region) return active;
+  return entries.find((entry) => !entry.region);
+}
+
 /** Selects the smallest matching calibration region, otherwise the active page-wide scale. */
 export function pageCalibrationAtPoint(
   project: Project | null,
