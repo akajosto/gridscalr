@@ -1,9 +1,10 @@
 import { t } from "../i18n";
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, PDFName, PDFNumber, StandardFonts, rgb } from "pdf-lib";
 
 export const MAX_DXF_DRAWING_BYTES = 100 * 1024 * 1024;
 export const MAX_DXF_ENTITIES = 100_000;
 const MAX_PAGE_POINTS = 14_000;
+const MAX_PDF_USER_UNIT = 75_000;
 const PAGE_MARGIN = 18;
 const MAX_COORDINATE = 1_000_000_000_000;
 const FULL_TURN = Math.PI * 2;
@@ -32,6 +33,10 @@ export interface DxfConversion {
   bytes: Uint8Array;
   entityCount: number;
   skippedEntityTypes: string[];
+  unitCode: number | null;
+  unitName: string;
+  pointsPerDrawingUnit: number | null;
+  pageUserUnit: number;
 }
 
 function parsePairs(bytes: Uint8Array): DxfPair[] {
@@ -57,6 +62,46 @@ function parsePairs(bytes: Uint8Array): DxfPair[] {
     }
   }
   return pairs;
+}
+
+interface DxfUnit {
+  code: number | null;
+  name: string;
+  pointsPerUnit: number | null;
+}
+
+const DXF_UNITS: Readonly<Record<number, { name: string; pointsPerUnit: number }>> = {
+  1: { name: "inches", pointsPerUnit: 72 },
+  2: { name: "feet", pointsPerUnit: 864 },
+  3: { name: "miles", pointsPerUnit: 4_561_920 },
+  4: { name: "millimetres", pointsPerUnit: 72 / 25.4 },
+  5: { name: "centimetres", pointsPerUnit: 72 / 2.54 },
+  6: { name: "metres", pointsPerUnit: 72 / 0.0254 },
+  7: { name: "kilometres", pointsPerUnit: 72_000 / 0.0254 },
+  8: { name: "microinches", pointsPerUnit: 72e-6 },
+  9: { name: "mils", pointsPerUnit: 0.072 },
+  10: { name: "yards", pointsPerUnit: 2_592 },
+  12: { name: "nanometres", pointsPerUnit: (72 / 0.0254) * 1e-9 },
+  13: { name: "microns", pointsPerUnit: (72 / 0.0254) * 1e-6 },
+  14: { name: "decimetres", pointsPerUnit: (72 / 0.0254) * 0.1 },
+  15: { name: "decametres", pointsPerUnit: (72 / 0.0254) * 10 },
+  16: { name: "hectometres", pointsPerUnit: (72 / 0.0254) * 100 },
+  17: { name: "gigametres", pointsPerUnit: (72 / 0.0254) * 1e9 },
+};
+
+/** Reads $INSUNITS from the DXF HEADER. A unitless file cannot define a physical paper scale. */
+export function dxfDrawingUnit(pairs: readonly DxfPair[]): DxfUnit {
+  for (let index = 0; index + 1 < pairs.length; index += 1) {
+    if (pairs[index].code !== 9 || pairs[index].value !== "$INSUNITS") continue;
+    const value = pairs.slice(index + 1).find((pair) => pair.code === 70)?.value;
+    const code = value === undefined ? null : Number(value);
+    if (code === 0) return { code: 0, name: "unitless", pointsPerUnit: null };
+    const unit = Number.isInteger(code) ? DXF_UNITS[code as number] : undefined;
+    return unit
+      ? { code: code as number, name: unit.name, pointsPerUnit: unit.pointsPerUnit }
+      : { code: Number.isInteger(code) ? (code as number) : null, name: "unknown", pointsPerUnit: null };
+  }
+  return { code: null, name: "unitless", pointsPerUnit: null };
 }
 
 function entityRecords(pairs: readonly DxfPair[]): DxfEntity[] {
@@ -396,7 +441,9 @@ function toCommands(entities: readonly DxfEntity[]): {
 
 /** Converts common ASCII DXF model-space entities into a vector PDF sheet. */
 export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion> {
-  const entities = entityRecords(parsePairs(bytes));
+  const pairs = parsePairs(bytes);
+  const unit = dxfDrawingUnit(pairs);
+  const entities = entityRecords(pairs);
   const { commands, skippedEntityTypes } = toCommands(entities);
   if (!commands.length) {
     throw new Error(
@@ -421,9 +468,19 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
   const { minX, maxX, minY, maxY } = bounds;
   const drawingWidth = Math.max(1, maxX - minX);
   const drawingHeight = Math.max(1, maxY - minY);
-  const scale = Math.min(1, MAX_PAGE_POINTS / Math.max(drawingWidth, drawingHeight));
-  const width = drawingWidth * scale + PAGE_MARGIN * 2;
-  const height = drawingHeight * scale + PAGE_MARGIN * 2;
+  // Preserve physical drawing dimensions even when the PDF coordinate box must be reduced.
+  const pointsPerDrawingUnit = unit.pointsPerUnit;
+  const physicalUnit = pointsPerDrawingUnit ?? 1;
+  const physicalWidth = drawingWidth * physicalUnit;
+  const physicalHeight = drawingHeight * physicalUnit;
+  const scale = Math.min(1, MAX_PAGE_POINTS / Math.max(physicalWidth, physicalHeight));
+  const pageUserUnit = physicalUnit / scale;
+  if (!Number.isFinite(pageUserUnit) || pageUserUnit > MAX_PDF_USER_UNIT) {
+    throw new Error(t("dxf.extentTooLargeForPhysicalScale"));
+  }
+  const margin = PAGE_MARGIN / pageUserUnit;
+  const width = drawingWidth * scale + margin * 2;
+  const height = drawingHeight * scale + margin * 2;
 
   const pdf = await PDFDocument.create();
   pdf.setProducer("GridScalr");
@@ -431,10 +488,13 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
   pdf.setCreationDate(new Date(0));
   pdf.setModificationDate(new Date(0));
   const page = pdf.addPage([width, height]);
+  if (Math.abs(pageUserUnit - 1) > 1e-10) {
+    page.node.set(PDFName.of("UserUnit"), PDFNumber.of(pageUserUnit));
+  }
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const map = (value: Point): Point => ({
-    x: PAGE_MARGIN + (value.x - minX) * scale,
-    y: PAGE_MARGIN + (value.y - minY) * scale,
+    x: margin + (value.x - minX) * scale,
+    y: margin + (value.y - minY) * scale,
   });
 
   for (const command of commands) {
@@ -442,7 +502,7 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
       page.drawText(command.text, {
         x: map(command.point).x,
         y: map(command.point).y,
-        size: Math.max(1.5, Math.min(48, command.height * scale)),
+        size: command.height * scale,
         font,
         color: rgb(0, 0, 0),
       });
@@ -450,7 +510,7 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
     }
     if (command.kind === "point") {
       const location = map(command.point);
-      page.drawCircle({ x: location.x, y: location.y, size: 0.8, color: rgb(0, 0, 0) });
+      page.drawCircle({ x: location.x, y: location.y, size: 0.5 / pageUserUnit, color: rgb(0, 0, 0) });
       continue;
     }
     const points = command.points.map(map);
@@ -458,7 +518,7 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
       page.drawLine({
         start: points[index - 1],
         end: points[index],
-        thickness: 0.5,
+        thickness: 0,
         color: rgb(0, 0, 0),
       });
     }
@@ -477,5 +537,9 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
     bytes: saved instanceof Uint8Array ? saved : new Uint8Array(saved),
     entityCount: commands.length,
     skippedEntityTypes,
+    unitCode: unit.code,
+    unitName: unit.name,
+    pointsPerDrawingUnit,
+    pageUserUnit,
   };
 }
