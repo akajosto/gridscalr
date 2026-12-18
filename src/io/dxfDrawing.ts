@@ -92,7 +92,7 @@ const DXF_UNITS: Readonly<Record<number, { name: string; pointsPerUnit: number }
 };
 
 /** Reads $INSUNITS from the DXF HEADER. A unitless file cannot define a physical paper scale. */
-export function dxfDrawingUnit(pairs: readonly DxfPair[]): DxfUnit {
+function dxfDrawingUnit(pairs: readonly DxfPair[]): DxfUnit {
   for (let index = 0; index + 1 < pairs.length; index += 1) {
     if (pairs[index].code !== 9 || pairs[index].value !== "$INSUNITS") continue;
     const value = pairs[index + 1]?.code === 70 ? pairs[index + 1].value : undefined;
