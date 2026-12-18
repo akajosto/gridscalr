@@ -93,7 +93,7 @@ const DXF_UNITS: Readonly<Record<number, { name: string; pointsPerUnit: number }
 export function dxfDrawingUnit(pairs: readonly DxfPair[]): DxfUnit {
   for (let index = 0; index + 1 < pairs.length; index += 1) {
     if (pairs[index].code !== 9 || pairs[index].value !== "$INSUNITS") continue;
-    const value = pairs.slice(index + 1).find((pair) => pair.code === 70)?.value;
+    const value = pairs[index + 1]?.code === 70 ? pairs[index + 1].value : undefined;
     const code = value === undefined ? null : Number(value);
     if (code === 0) return { code: 0, name: "unitless", pointsPerUnit: null };
     const unit = Number.isInteger(code) ? DXF_UNITS[code as number] : undefined;
