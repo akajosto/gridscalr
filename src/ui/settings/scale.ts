@@ -98,9 +98,8 @@ export function scaleSection(): HTMLElement {
     !selected.areaContours?.length
       ? selected.id
       : null;
-  const selectedRegion = selectedAreaId && selected
-    ? selected.points.map((point) => ({ ...point }))
-    : null;
+  const selectedRegion =
+    selectedAreaId && selected ? selected.points.map((point) => ({ ...point })) : null;
 
   const hasFallbackScale = (scaleId: string) =>
     pageCalibrations(store.project, pageId).some(
