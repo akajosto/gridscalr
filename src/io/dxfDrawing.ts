@@ -520,7 +520,12 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
     }
     if (command.kind === "point") {
       const location = map(command.point);
-      page.drawCircle({ x: location.x, y: location.y, size: 0.5 / pageUserUnit, color: rgb(0, 0, 0) });
+      page.drawCircle({
+        x: location.x,
+        y: location.y,
+        size: 0.5 / pageUserUnit,
+        color: rgb(0, 0, 0),
+      });
       continue;
     }
     const points = command.points.map(map);
