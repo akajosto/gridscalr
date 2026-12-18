@@ -70,6 +70,54 @@ describe("DXF drawing conversion", () => {
     expect(result.skippedEntityTypes).toEqual([]);
   });
 
+  it("preserves physical millimetre dimensions when fitting large DXF sheets to PDF limits", async () => {
+    const dxf = [
+      "0",
+      "SECTION",
+      "2",
+      "HEADER",
+      "9",
+      "$INSUNITS",
+      "70",
+      "4",
+      "0",
+      "ENDSEC",
+      "0",
+      "SECTION",
+      "2",
+      "ENTITIES",
+      "0",
+      "LINE",
+      "10",
+      "0",
+      "20",
+      "0",
+      "11",
+      "10000",
+      "21",
+      "0",
+      "0",
+      "ENDSEC",
+      "0",
+      "EOF",
+    ].join("\\n");
+    const result = await dxfDrawingToPdf(new TextEncoder().encode(dxf));
+    const expectedDrawingWidth = 10_000 * (72 / 25.4);
+    expect(result.unitCode).toBe(4);
+    expect(result.unitName).toBe("millimetres");
+    expect(result.pointsPerDrawingUnit).toBeCloseTo(72 / 25.4, 10);
+    expect(result.pageUserUnit).toBeGreaterThan(1);
+    expect(result.pageWidthPoints).toBeCloseTo(expectedDrawingWidth + 36, 5);
+    expect(new TextDecoder().decode(result.bytes)).toContain("/UserUnit");
+  });
+
+  it("reports unitless DXF files so physical manual scale is not silently assumed", async () => {
+    const result = await dxfDrawingToPdf(new TextEncoder().encode(SIMPLE_DXF));
+    expect(result.unitCode).toBeNull();
+    expect(result.pointsPerDrawingUnit).toBeNull();
+    expect(result.unitName).toBe("unitless");
+  });
+
   it("renders LWPOLYLINE bulges as smooth vector arcs rather than straight chords", async () => {
     const dxf = [
       "0",
