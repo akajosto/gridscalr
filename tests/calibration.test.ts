@@ -22,6 +22,7 @@ import {
 } from "../src/model/calibration";
 import { createProject, defaultDocument } from "../src/model/layers";
 import type { MarkupItem } from "../src/model/types";
+import { addNamedCalibration } from "../src/model/commands/calibration";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
 import { parseProject, serializeProject } from "../src/io/projectFile";
 
@@ -186,6 +187,42 @@ describe("calibration", () => {
         { x: 110, y: 20 },
       ])?.id,
     ).toBe(overall.id);
+  });
+
+  it("adds a regional scale without changing prior quantities and excludes its helper polygon", () => {
+    const project = makeProject(1);
+    const pageId = pageIdFor(1);
+    const measureLayer = project.layers.find((layer) => layer.kind === "measure")!;
+    const existing = makeMeasurement(1);
+    existing.scale = { pointsPerMeter: 28.34645669, sourceUnit: "m" };
+    const helper: MarkupItem = {
+      ...makeMeasurement(1),
+      id: "scale_region_helper",
+      kind: "area",
+      areaShape: "polygon",
+      points: [
+        { x: 10, y: 10 },
+        { x: 90, y: 10 },
+        { x: 90, y: 90 },
+        { x: 10, y: 90 },
+      ],
+    };
+    measureLayer.items.push(existing, helper);
+    const detail = createCalibration({ x: 20, y: 20 }, { x: 80, y: 20 }, 2, "m");
+    const changed = addNamedCalibration(project, {
+      pageId,
+      pageIds: [pageId],
+      calibration: detail,
+      name: "Detail",
+      region: helper.points,
+      regionItemId: helper.id,
+      updateMeasurements: false,
+    });
+
+    expect(changed).toEqual([pageId]);
+    expect(helper.excludedFromTakeoff).toBe(true);
+    expect(existing.scale).toEqual({ pointsPerMeter: 28.34645669, sourceUnit: "m" });
+    expect(existing.calibrationId).toBeUndefined();
   });
 
   it("creates a scale from a known length", () => {
