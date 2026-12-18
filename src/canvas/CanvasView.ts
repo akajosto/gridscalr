@@ -888,8 +888,10 @@ export class CanvasView {
     const selectedRegion = selectedRegionItemId && selectedItem
       ? selectedItem.points.map((point) => ({ ...point }))
       : undefined;
+    const assignSelectedRegion =
+      Boolean(selectedRegion) && existingScales.some((entry) => !entry.region);
     const allowApplyToAll =
-      !selectedRegion &&
+      !assignSelectedRegion &&
       project.pages.every((record) => pageCalibrations(project, record.id).length === 0);
     const targetPageIds = allowApplyToAll ? project.pages.map((record) => record.id) : [pageId];
     const pagesAffected = project.layers.some(
@@ -923,13 +925,13 @@ export class CanvasView {
             targetId,
             calibration,
             result.name,
-            targetId === pageId ? selectedRegion : undefined,
+            targetId === pageId && assignSelectedRegion ? selectedRegion : undefined,
           )
         ) {
           changed.push(targetId);
         }
       }
-      if (selectedRegionItemId && selectedRegion && changed.includes(pageId)) {
+      if (assignSelectedRegion && selectedRegionItemId && selectedRegion && changed.includes(pageId)) {
         const sourceArea = findItem(project, selectedRegionItemId);
         if (sourceArea?.item.kind === "area") sourceArea.item.excludedFromTakeoff = true;
       }
