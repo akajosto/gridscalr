@@ -1793,7 +1793,7 @@
   "sourceStorage.action.copyIntoProject": "Copy into project",
   "settings.scaleTitle": "Page scale",
   "settings.scaleNote": "Scale is stored per page and can be locked.",
-  "settings.scaleHint": "Choose a scale below. To apply a different scale to one part of the sheet, calibrate that part, draw a closed polygon area measurement around it, select that area, then assign it as the active scale region. Measurements outside assigned regions use the page-wide scale.",
+  "settings.scaleHint": "For a regional scale, first draw a closed polygon area measurement around the zone and keep it selected. Choose Add another scale, then calibrate a known dimension inside that zone; the new scale is assigned to the polygon automatically and the helper area is excluded from takeoff. Without a selected polygon, the new scale applies page-wide. Measurements crossing a regional boundary use the page-wide scale.",
   "settings.scaleAddAnother": "Add another scale",
   "settings.scaleRegionAssigned": "Active scale applies inside its assigned polygon region.",
   "settings.scaleRegionPageWide": "Active scale currently applies page-wide.",
