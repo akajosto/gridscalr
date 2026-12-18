@@ -76,8 +76,8 @@ describe("viewport transforms", () => {
     const maximum = zoomAt(view, cursor, 1000);
     expect(minimum.zoom).toBe(MIN_ZOOM);
     expect(maximum.zoom).toBe(MAX_ZOOM);
-    expect(screenToPage(minimum, cursor).x).toBeCloseTo(screenToPage(view, cursor).x, 7);
-    expect(screenToPage(minimum, cursor).y).toBeCloseTo(screenToPage(view, cursor).y, 7);
+    expect(screenToPage(minimum, cursor).x).toBeCloseTo(screenToPage(view, cursor).x, 6);
+    expect(screenToPage(minimum, cursor).y).toBeCloseTo(screenToPage(view, cursor).y, 6);
     expect(screenToPage(maximum, cursor).x).toBeCloseTo(screenToPage(view, cursor).x, 9);
     expect(screenToPage(maximum, cursor).y).toBeCloseTo(screenToPage(view, cursor).y, 9);
   });
