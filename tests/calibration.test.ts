@@ -21,6 +21,7 @@ import {
 import { createProject, defaultDocument } from "../src/model/layers";
 import type { MarkupItem } from "../src/model/types";
 import { pageIdFor, withTestPageIds } from "./helpers/pages";
+import { parseProject, serializeProject } from "../src/io/projectFile";
 
 function makeProject(pageCount = 3) {
   return withTestPageIds(createProject(defaultDocument("Plan.pdf", pageCount)));
@@ -71,6 +72,28 @@ describe("calibration", () => {
     ]);
     expect(pageCalibrationAtPoint(project, pageId, { x: 200, y: 200 })?.id).toBe(local.id);
     expect(pageCalibrationAtPoint(project, pageId, { x: 500, y: 500 })?.id).toBe(pageWide.id);
+  });
+
+  it("appends a second reference calibration and preserves both after save and reopen", () => {
+    const project = makeProject(1);
+    const pageId = pageIdFor(1);
+    const first = createCalibration({ x: 0, y: 0 }, { x: 100, y: 0 }, 10, "m");
+    const second = createCalibration({ x: 0, y: 0 }, { x: 100, y: 0 }, 5, "m");
+
+    setPageCalibration(project, pageId, first, {});
+    setPageCalibration(project, pageId, second, {});
+
+    const entries = pageCalibrations(project, pageId);
+    expect(entries).toHaveLength(2);
+    expect(entries.map((entry) => entry.calibration.id)).toEqual([first.id, second.id]);
+    expect(activePageCalibration(project, pageId)?.id).toBe(second.id);
+
+    const reopened = parseProject(serializeProject(project));
+    expect(pageCalibrations(reopened, pageId).map((entry) => entry.calibration.id)).toEqual([
+      first.id,
+      second.id,
+    ]);
+    expect(activePageCalibration(reopened, pageId)?.id).toBe(second.id);
   });
 
   it("keeps multiple named calibrations on one page and switches the active scale", () => {
