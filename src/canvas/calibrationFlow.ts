@@ -1,10 +1,5 @@
-import {
-  addNamedPageCalibration,
-  calibrationScaleSnapshot,
-  createCalibration,
-  pageCalibrations,
-  pageScaleLocked,
-} from "../model/calibration";
+import { createCalibration, pageCalibrations, pageScaleLocked } from "../model/calibration";
+import { addNamedCalibration } from "../model/commands/calibration";
 import { findItem } from "../model/layers";
 import type { PageId, Point } from "../model/types";
 import { store } from "../state/store";
@@ -87,42 +82,18 @@ export async function runCalibrationFlow(
   }
 
   const calibration = createCalibration(p1, p2, result.knownLength, result.unit);
-  let changed: string[] = [];
+  let changed: PageId[] = [];
   store.mutate((project) => {
     const targets = result.applyToAll ? project.pages.map((record) => record.id) : [pageId];
-    for (const targetId of targets) {
-      if (
-        addNamedPageCalibration(
-          project,
-          targetId,
-          calibration,
-          result.name,
-          targetId === pageId && assignSelectedRegion ? selectedRegion : undefined,
-        )
-      ) {
-        changed.push(targetId);
-      }
-    }
-    if (
-      assignSelectedRegion &&
-      selectedRegionItemId &&
-      selectedRegion &&
-      changed.includes(pageId)
-    ) {
-      const sourceArea = findItem(project, selectedRegionItemId);
-      if (sourceArea?.item.kind === "area") sourceArea.item.excludedFromTakeoff = true;
-    }
-    if (result.updateMeasurements) {
-      const snapshot = calibrationScaleSnapshot(calibration);
-      for (const layer of project.layers) {
-        if (layer.kind !== "measure") continue;
-        for (const item of layer.items) {
-          if (!changed.includes(item.pageId)) continue;
-          item.scale = { ...snapshot };
-          item.calibrationId = calibration.id;
-        }
-      }
-    }
+    changed = addNamedCalibration(project, {
+      pageId,
+      pageIds: targets,
+      calibration,
+      name: result.name,
+      region: assignSelectedRegion ? selectedRegion : undefined,
+      regionItemId: assignSelectedRegion ? selectedRegionItemId : undefined,
+      updateMeasurements: result.updateMeasurements,
+    });
   }, "change");
 
   if (!changed.length) {
