@@ -1,4 +1,8 @@
-import { activePageCalibration, isReferenceCalibration, pageCalibrations } from "../model/calibration";
+import {
+  activePageCalibration,
+  isReferenceCalibration,
+  pageCalibrations,
+} from "../model/calibration";
 import type { PageId, Point, Project } from "../model/types";
 import { CALIBRATION_LABEL_ID, type LabelLayout } from "../model/labelLayout";
 import { CALIBRATION_COLOR } from "./draftRenderer";
