@@ -8,6 +8,7 @@ import {
   pageScale,
   pageScaleLocked,
   setActivePageCalibration,
+  setPageCalibrationRegion,
 } from "../../model/calibration";
 import { formatNumber, formatScale } from "../../model/units";
 import { store } from "../../state/store";
@@ -15,6 +16,7 @@ import { pageIdAt } from "../../model/pages";
 import { el } from "../dom";
 import { section } from "../settingsControls";
 import { startCalibration } from "../../app/scaleFlows";
+import { findItem } from "../../model/layers";
 
 export function scaleSection(): HTMLElement {
   const project = store.project!;
@@ -77,10 +79,52 @@ export function scaleSection(): HTMLElement {
   });
   const hint = el("p", "settings-note", t("settings.scaleHint"));
   if (calibrations.length > 0) wrap.append(picker);
-  const addScale = el("button", "btn btn-secondary", t("status.recalibrate"));
+
+  const regionStatus = el(
+    "p",
+    "settings-note",
+    active?.region ? t("settings.scaleRegionAssigned") : t("settings.scaleRegionPageWide"),
+  );
+  const selected = store.primarySelection
+    ? findItem(project, store.primarySelection.itemId)?.item
+    : undefined;
+  const selectedRegion =
+    selected?.pageId === pageId &&
+    selected.kind === "area" &&
+    selected.areaShape === "polygon" &&
+    selected.points.length >= 3 &&
+    !selected.areaContours?.length
+      ? selected.points.map((point) => ({ ...point }))
+      : null;
+
+  const assignRegion = el("button", "btn btn-secondary", t("settings.scaleUseSelectedArea"));
+  assignRegion.type = "button";
+  assignRegion.disabled = locked || store.readOnly || !active || !selectedRegion;
+  assignRegion.addEventListener("click", () => {
+    if (!active || !selectedRegion) return;
+    let assigned = false;
+    store.mutate((current) => {
+      assigned = setPageCalibrationRegion(current, pageId, active.id, selectedRegion);
+    }, "change");
+    if (assigned) regionStatus.textContent = t("settings.scaleRegionAssigned");
+  });
+
+  const clearRegion = el("button", "btn btn-secondary", t("settings.scaleClearRegion"));
+  clearRegion.type = "button";
+  clearRegion.disabled = locked || store.readOnly || !active?.region;
+  clearRegion.addEventListener("click", () => {
+    if (!active) return;
+    let cleared = false;
+    store.mutate((current) => {
+      cleared = setPageCalibrationRegion(current, pageId, active.id, null);
+    }, "change");
+    if (cleared) regionStatus.textContent = t("settings.scaleRegionPageWide");
+  });
+
+  const addScale = el("button", "btn btn-secondary", t("settings.scaleAddAnother"));
   addScale.type = "button";
   addScale.disabled = locked || store.readOnly;
   addScale.addEventListener("click", () => startCalibration());
-  wrap.append(value, hint, addScale);
+  wrap.append(value, hint, regionStatus, assignRegion, clearRegion, addScale);
   return wrap;
 }
