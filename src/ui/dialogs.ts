@@ -40,6 +40,7 @@ export {
 } from "../features/dialogHost";
 
 export interface CalibrationDialogResult {
+  name: string;
   knownLength: number;
   unit: LengthUnit;
   applyToAll: boolean;
@@ -54,9 +55,21 @@ export function calibrationDialog(options: {
   mode?: "new" | "edit";
   initialKnownLength?: number;
   initialUnit?: LengthUnit;
+  initialName?: string;
+  existingNames?: string[];
+  allowApplyToAll?: boolean;
 }): Promise<CalibrationDialogResult | null> {
   const editing = options.mode === "edit";
   const body = el("div", "form-stack");
+
+  const nameField = el("label", "field");
+  nameField.append(el("span", "field-label", t("dialogs.calibration.scaleName")));
+  const nameInput = el("input", "input");
+  nameInput.type = "text";
+  nameInput.maxLength = 80;
+  nameInput.value = options.initialName ?? t("calibration.defaultScale");
+  nameField.append(nameInput);
+  if (!editing) body.append(nameField);
   body.append(
     el(
       "p",
@@ -87,7 +100,7 @@ export function calibrationDialog(options: {
 
   const allCheck = el("input");
   allCheck.type = "checkbox";
-  if (!editing) {
+  if (!editing && options.allowApplyToAll !== false) {
     const allLabel = el("label", "check-row");
     allLabel.append(
       allCheck,
@@ -122,11 +135,23 @@ export function calibrationDialog(options: {
     onValidate: () => {
       const value = Number(lengthInput.value);
       if (!Number.isFinite(value) || value <= 0) return t("dialogs.calibration.invalid");
+      if (!editing) {
+        const name = nameInput.value.trim();
+        if (!name) return t("calibration.nameRequired");
+        if (
+          (options.existingNames ?? []).some(
+            (existing) => existing.toLocaleLowerCase() === name.toLocaleLowerCase(),
+          )
+        ) {
+          return t("calibration.duplicateName");
+        }
+      }
       return null;
     },
   }).then((value) =>
     value === "apply"
       ? {
+          name: editing ? (options.initialName ?? "") : nameInput.value.trim(),
           knownLength: Number(lengthInput.value),
           unit: unitSelect.value as LengthUnit,
           applyToAll: editing ? false : allCheck.checked,
