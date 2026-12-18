@@ -1793,7 +1793,7 @@
   "sourceStorage.action.copyIntoProject": "Kopiera till projektet",
   "settings.scaleTitle": "Sidans skala",
   "settings.scaleNote": "Skalan sparas per sida och kan låsas.",
-  "settings.scaleHint": "Använd skalchipet i statusraden för att kalibrera aktuell sida, ange en manuell 1:N-skala, tillämpa den på alla sidor eller låsa den.",
+  "settings.scaleHint": "För en regional skala ritar du först en sluten polygonarea runt området och låter den vara markerad. Välj Lägg till ytterligare skala och kalibrera sedan en känd dimension inom området. Den nya skalan kopplas automatiskt till polygonen och hjälparean undantas från mängdberäkningen. Utan markerad polygon gäller den nya skalan för hela sidan. Mätningar som korsar en regional gräns använder sidans grundskala.",
   "settings.unitsTitle": "Enheter",
   "settings.unitsNote": "Projektgemensamma enheter för mätningar och mängdrapporter.",
   "settings.length": "Längd",
