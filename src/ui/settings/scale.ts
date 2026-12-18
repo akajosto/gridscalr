@@ -8,7 +8,6 @@ import {
   pageScale,
   pageScaleLocked,
   setActivePageCalibration,
-  setPageCalibrationRegion,
 } from "../../model/calibration";
 import { formatNumber, formatScale } from "../../model/units";
 import { store } from "../../state/store";
@@ -17,6 +16,7 @@ import { el } from "../dom";
 import { section } from "../settingsControls";
 import { startCalibration } from "../../app/scaleFlows";
 import { findItem } from "../../model/layers";
+import { assignCalibrationRegion } from "../../model/commands/calibration";
 
 export function scaleSection(): HTMLElement {
   const project = store.project!;
@@ -125,11 +125,13 @@ export function scaleSection(): HTMLElement {
     if (!selectedScale || !selectedRegion || !selectedAreaId) return;
     let assigned = false;
     store.mutate((current) => {
-      assigned = setPageCalibrationRegion(current, pageId, selectedScale.id, selectedRegion);
-      if (assigned) {
-        const source = findItem(current, selectedAreaId);
-        if (source?.item.kind === "area") source.item.excludedFromTakeoff = true;
-      }
+      assigned = assignCalibrationRegion(
+        current,
+        pageId,
+        selectedScale.id,
+        selectedRegion,
+        selectedAreaId,
+      );
     }, "change");
     if (assigned) refreshRegionControls();
   });
