@@ -4078,6 +4078,7 @@
   "dxf.noEntitiesSection": "DXF-ritningen saknar avsnittet ENTITIES.",
   "dxf.noSupportedGeometry": "DXF-ritningen innehåller ingen geometri som stöds.",
   "dxf.noSupportedGeometryWithTypes": "Ingen geometri som stöds hittades i DXF-filen. Entitetstyper som hoppades över: {entities}.",
+  "dxf.extentTooLargeForPhysicalScale": "DXF-ritningen är för stor för att bevara den fysiska skalan i en PDF. Minska ritningens utbredning eller dela upp ritningen.",
   "raster.invalidPng": "PNG-ritningen är ogiltig eller saknar IHDR-huvud.",
   "raster.invalidJpeg": "JPEG-ritningen har en ogiltig signatur.",
   "raster.jpegFrameUnsupported": "JPEG-ritningen innehåller inget bildrutehuvud som stöds.",
