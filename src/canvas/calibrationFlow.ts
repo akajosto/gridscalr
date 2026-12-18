@@ -1,4 +1,10 @@
-import { addNamedPageCalibration, calibrationScaleSnapshot, createCalibration, pageCalibrations, pageScaleLocked } from "../model/calibration";
+import {
+  addNamedPageCalibration,
+  calibrationScaleSnapshot,
+  createCalibration,
+  pageCalibrations,
+  pageScaleLocked,
+} from "../model/calibration";
 import { findItem } from "../model/layers";
 import type { PageId, Point } from "../model/types";
 import { store } from "../state/store";
