@@ -1,5 +1,9 @@
 import { measurementCategory, normalizeRoom } from "../../model/categories";
-import { calibrationScaleSnapshot, makeId, pageCalibrationForPoints } from "../../model/calibration";
+import {
+  calibrationScaleSnapshot,
+  makeId,
+  pageCalibrationForPoints,
+} from "../../model/calibration";
 import { CLOUD_FILL_OPACITY, cloudFillColor } from "../../model/cloud";
 import { normalizeColor } from "../../model/color";
 import {
