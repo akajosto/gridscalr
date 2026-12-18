@@ -14,6 +14,7 @@ import { store } from "../../state/store";
 import { pageIdAt } from "../../model/pages";
 import { el } from "../dom";
 import { section } from "../settingsControls";
+import { startCalibration } from "../../app/scaleFlows";
 
 export function scaleSection(): HTMLElement {
   const project = store.project!;
@@ -75,7 +76,11 @@ export function scaleSection(): HTMLElement {
     });
   });
   const hint = el("p", "settings-note", t("settings.scaleHint"));
-  if (calibrations.length > 1) wrap.append(picker);
-  wrap.append(value, hint);
+  if (calibrations.length > 0) wrap.append(picker);
+  const addScale = el("button", "btn btn-secondary", t("status.recalibrate"));
+  addScale.type = "button";
+  addScale.disabled = locked || store.readOnly;
+  addScale.addEventListener("click", () => startCalibration());
+  wrap.append(value, hint, addScale);
   return wrap;
 }
