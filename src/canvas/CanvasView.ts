@@ -53,9 +53,12 @@ import type { NormalizedCrop } from "../model/export";
 import { pageIdAt } from "../model/pages";
 import { resolveSelection } from "../model/selection";
 import {
+  addNamedPageCalibration,
+  calibrationScaleSnapshot,
   createCalibration,
   isReferenceCalibration,
   pageCalibration,
+  pageCalibrations,
   pageScaleLocked,
   setPageCalibration,
 } from "../model/calibration";
@@ -870,14 +873,26 @@ export class CanvasView {
       this.drawInteraction();
       return;
     }
+    const existingScales = pageCalibrations(project, pageId);
+    const allowApplyToAll = project.pages.every(
+      (record) => pageCalibrations(project, record.id).length === 0,
+    );
+    const targetPageIds = allowApplyToAll ? project.pages.map((record) => record.id) : [pageId];
     const pagesAffected = project.layers.some(
-      (layer) => layer.kind === "measure" && layer.items.some((item) => item.pageId === pageId),
+      (layer) =>
+        layer.kind === "measure" && layer.items.some((item) => targetPageIds.includes(item.pageId)),
     );
     const result = await calibrationDialog({
       defaultUnit: project.settings.lengthUnit,
       hasMeasurements: pagesAffected,
       pageCount: project.pages.length,
       currentPage: page,
+      initialName:
+        existingScales.length === 0
+          ? t("calibration.defaultScale")
+          : `Scale ${existingScales.length + 1}`,
+      existingNames: existingScales.map((entry) => entry.name),
+      allowApplyToAll,
     });
     if (!result) {
       this.drawInteraction();
@@ -886,10 +901,23 @@ export class CanvasView {
     const calibration = createCalibration(p1, p2, result.knownLength, result.unit);
     let changed: string[] = [];
     store.mutate((project) => {
-      changed = setPageCalibration(project, pageId, calibration, {
-        applyToAll: result.applyToAll,
-        updateMeasurements: result.updateMeasurements,
-      });
+      const targets = result.applyToAll ? project.pages.map((record) => record.id) : [pageId];
+      for (const targetId of targets) {
+        if (addNamedPageCalibration(project, targetId, calibration, result.name)) {
+          changed.push(targetId);
+        }
+      }
+      if (result.updateMeasurements) {
+        const snapshot = calibrationScaleSnapshot(calibration);
+        for (const layer of project.layers) {
+          if (layer.kind !== "measure") continue;
+          for (const item of layer.items) {
+            if (!changed.includes(item.pageId)) continue;
+            item.scale = { ...snapshot };
+            item.calibrationId = calibration.id;
+          }
+        }
+      }
     }, "change");
     if (!changed.length) {
       toast(t("canvas.noUnlockedCalibration"), "warning");
@@ -946,6 +974,7 @@ export class CanvasView {
     });
     if (!result) return;
     const next = createCalibration(calibration.p1, calibration.p2, result.knownLength, result.unit);
+    next.id = calibration.id;
     store.mutate((project) => {
       setPageCalibration(project, pageId, next, {
         applyToAll: false,
