@@ -113,7 +113,10 @@ export function scaleSection(): HTMLElement {
         ? t("settings.scaleRegionPageWide")
         : t("settings.scaleRegionNeedsBase");
     assignRegion.disabled =
-      locked || store.readOnly || !selectedScale || !selectedRegion ||
+      locked ||
+      store.readOnly ||
+      !selectedScale ||
+      !selectedRegion ||
       !hasFallbackScale(selectedScale.id);
     clearRegion.disabled = locked || store.readOnly || !selectedScale?.region;
   };
