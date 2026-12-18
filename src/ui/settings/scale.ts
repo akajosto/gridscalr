@@ -147,7 +147,11 @@ export function scaleSection(): HTMLElement {
   });
   refreshRegionControls();
 
-  const addScale = el("button", "btn btn-secondary", t("settings.scaleAddAnother"));
+  const addScale = el(
+    "button",
+    "btn btn-secondary",
+    t(calibrations.length ? "settings.scaleAddAnother" : "settings.scaleSetFirst"),
+  );
   addScale.type = "button";
   addScale.disabled = locked || store.readOnly;
   addScale.addEventListener("click", () => startCalibration());
