@@ -37,6 +37,8 @@ export interface DxfConversion {
   unitName: string;
   pointsPerDrawingUnit: number | null;
   pageUserUnit: number;
+  pageWidthPoints: number;
+  pageHeightPoints: number;
 }
 
 function parsePairs(bytes: Uint8Array): DxfPair[] {
@@ -541,5 +543,7 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
     unitName: unit.name,
     pointsPerDrawingUnit,
     pageUserUnit,
+    pageWidthPoints: width * pageUserUnit,
+    pageHeightPoints: height * pageUserUnit,
   };
 }
