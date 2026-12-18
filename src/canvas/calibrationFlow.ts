@@ -103,7 +103,12 @@ export async function runCalibrationFlow(
         changed.push(targetId);
       }
     }
-    if (assignSelectedRegion && selectedRegionItemId && selectedRegion && changed.includes(pageId)) {
+    if (
+      assignSelectedRegion &&
+      selectedRegionItemId &&
+      selectedRegion &&
+      changed.includes(pageId)
+    ) {
       const sourceArea = findItem(project, selectedRegionItemId);
       if (sourceArea?.item.kind === "area") sourceArea.item.excludedFromTakeoff = true;
     }
