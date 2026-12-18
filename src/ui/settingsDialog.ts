@@ -50,6 +50,11 @@ export function openSettingsDialog(initialCategory: SettingsCategory = "project"
   );
   refresh = layout.refresh;
 
+  const unsubscribe = store.subscribe((reason) => {
+    if (reason === "project" || reason === "change" || reason === "selection") {
+      layout.refresh();
+    }
+  });
   void showModal({
     title: t("settings.dialogTitle"),
     subtitle: t("settings.dialogSubtitle"),
@@ -57,5 +62,5 @@ export function openSettingsDialog(initialCategory: SettingsCategory = "project"
     wide: true,
     className: "modal-settings",
     actions: [{ label: t("settings.close"), value: "close" }],
-  });
+  }).finally(unsubscribe);
 }
