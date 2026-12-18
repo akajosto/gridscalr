@@ -1,9 +1,9 @@
 import {
   addNamedPageCalibration,
   calibrationScaleSnapshot,
-  createCalibration,
   setPageCalibrationRegion,
 } from "../calibration";
+import type { createCalibration } from "../calibration";
 import { findItem } from "../layers";
 import type { PageId, Project, Point } from "../types";
 
