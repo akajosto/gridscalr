@@ -124,7 +124,7 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
         } else {
           initialScale = {
             ratio: 1,
-            name: "DXF model 1:1 (" + conversion.unitName + ")",
+            name: t("dxf.modelScaleName", { unit: conversion.unitName }),
           };
         }
       }
