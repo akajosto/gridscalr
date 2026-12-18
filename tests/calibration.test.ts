@@ -189,7 +189,9 @@ describe("calibration", () => {
     ).toBe(overall.id);
   });
 
-  it("adds a regional scale without changing prior quantities and excludes its helper polygon", () => {
+  it(
+    "adds a regional scale without changing prior quantities and excludes its helper polygon",
+    () => {
     const project = makeProject(1);
     const pageId = pageIdFor(1);
     const measureLayer = project.layers.find((layer) => layer.kind === "measure")!;
