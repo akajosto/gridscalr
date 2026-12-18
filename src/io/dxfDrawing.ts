@@ -138,6 +138,77 @@ function repeatedPoints(entity: DxfEntity, xCode: number, yCode: number): Point[
   return points;
 }
 
+interface BulgedVertex {
+  point: Point;
+  bulge: number;
+}
+
+function bulgedVertices(entity: DxfEntity, xCode: number, yCode: number, bulgeCode: number): BulgedVertex[] {
+  const vertices: BulgedVertex[] = [];
+  let current: { x?: number; y?: number; bulge: number } | null = null;
+  const commit = () => {
+    if (
+      current &&
+      current.x !== undefined &&
+      current.y !== undefined &&
+      Math.abs(current.x) <= MAX_COORDINATE &&
+      Math.abs(current.y) <= MAX_COORDINATE
+    ) {
+      vertices.push({ point: { x: current.x, y: current.y }, bulge: current.bulge });
+    }
+  };
+  for (const pair of entity.pairs) {
+    if (pair.code === xCode) {
+      commit();
+      const x = Number(pair.value);
+      current = { x: Number.isFinite(x) ? x : undefined, bulge: 0 };
+    } else if (current && pair.code === yCode) {
+      const y = Number(pair.value);
+      current.y = Number.isFinite(y) ? y : undefined;
+    } else if (current && pair.code === bulgeCode) {
+      const bulge = Number(pair.value);
+      current.bulge = Number.isFinite(bulge) ? bulge : 0;
+    }
+  }
+  commit();
+  return vertices;
+}
+
+/** Expands DXF polyline bulges into finely sampled circular arcs. */
+function pointsFromBulges(vertices: readonly BulgedVertex[], closed: boolean): Point[] {
+  if (vertices.length < 2) return vertices.map((vertex) => vertex.point);
+  const result: Point[] = [{ ...vertices[0].point }];
+  const segmentCount = closed ? vertices.length : vertices.length - 1;
+  for (let index = 0; index < segmentCount; index += 1) {
+    const start = vertices[index].point;
+    const end = vertices[(index + 1) % vertices.length].point;
+    const bulge = vertices[index].bulge;
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const chord = Math.hypot(dx, dy);
+    if (chord < 1e-9 || Math.abs(bulge) < 1e-8) {
+      result.push({ ...end });
+      continue;
+    }
+    const sweep = 4 * Math.atan(bulge);
+    const offset = (chord * (1 - bulge * bulge)) / (4 * bulge);
+    const center = {
+      x: (start.x + end.x) / 2 - (dy / chord) * offset,
+      y: (start.y + end.y) / 2 + (dx / chord) * offset,
+    };
+    const startAngle = Math.atan2(start.y - center.y, start.x - center.x);
+    const steps = Math.max(2, Math.ceil((Math.abs(sweep) / FULL_TURN) * 512));
+    for (let step = 1; step <= steps; step += 1) {
+      const angle = startAngle + (sweep * step) / steps;
+      result.push({
+        x: center.x + Math.cos(angle) * Math.hypot(start.x - center.x, start.y - center.y),
+        y: center.y + Math.sin(angle) * Math.hypot(start.x - center.x, start.y - center.y),
+      });
+    }
+  }
+  return result;
+}
+
 function normalizeAngle(value: number): number {
   return ((value % FULL_TURN) + FULL_TURN) % FULL_TURN;
 }
@@ -210,18 +281,26 @@ function toCommands(entities: readonly DxfEntity[]): {
         if (start && end) points = [start, end];
         break;
       }
-      case "LWPOLYLINE":
-        points = repeatedPoints(entity, 10, 20);
+      case "LWPOLYLINE": {
         closed = (numeric(entity, 70) & 1) === 1;
+        points = pointsFromBulges(bulgedVertices(entity, 10, 20, 42), closed);
+        // The final endpoint is explicitly included, including the closing
+        // segment, so do not add a second straight closing chord below.
+        closed = false;
         break;
+      }
       case "POLYLINE": {
         closed = (numeric(entity, 70) & 1) === 1;
         let next = index + 1;
+        const vertices: BulgedVertex[] = [];
         while (next < entities.length && entities[next].type === "VERTEX") {
           const vertex = point(entities[next], 10, 20);
-          if (vertex) points.push(vertex);
+          if (vertex) vertices.push({ point: vertex, bulge: numeric(entities[next], 42) });
           next += 1;
         }
+        points = pointsFromBulges(vertices, closed);
+        // Curved closing segments are already represented by the final point.
+        closed = false;
         if (entities[next]?.type === "SEQEND") index = next;
         break;
       }
