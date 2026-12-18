@@ -54,8 +54,6 @@ import { pageIdAt } from "../model/pages";
 import { resolveSelection } from "../model/selection";
 import {
   activePageCalibration,
-  addNamedPageCalibration,
-  calibrationScaleSnapshot,
   createCalibration,
   isReferenceCalibration,
   pageCalibration,
@@ -97,6 +95,7 @@ import {
   zoomAt as zoomViewport,
 } from "./viewport";
 import { calibrationDialog } from "../ui/dialogs";
+import { runCalibrationFlow } from "./calibrationFlow";
 import { toast } from "../ui/toast";
 import { t } from "../i18n";
 import { describeError } from "../io/platformError";
@@ -861,118 +860,16 @@ export class CanvasView {
     return result.point;
   }
 
-  private runCalibration = async (p1: Point, p2: Point): Promise<void> => {
-    if (this.editingDisabled) return;
-    const project = store.project;
-    if (!project) return;
-    const page = this.viewPage;
-    const pageId = this.viewPageId;
-    if (!pageId) return;
-    if (pageScaleLocked(project, pageId)) {
-      this.drafts.setDraft(null);
-      toast(t("canvas.scaleLockedCalibrate"), "warning");
-      this.drawInteraction();
-      return;
-    }
-    const existingScales = pageCalibrations(project, pageId);
-    const selectedItem = store.primarySelection
-      ? findItem(project, store.primarySelection.itemId)?.item
-      : undefined;
-    const selectedRegionItemId =
-      selectedItem?.pageId === pageId &&
-      selectedItem.kind === "area" &&
-      selectedItem.areaShape === "polygon" &&
-      selectedItem.points.length >= 3 &&
-      !selectedItem.areaContours?.length
-        ? selectedItem.id
-        : null;
-    const selectedRegion = selectedRegionItemId && selectedItem
-      ? selectedItem.points.map((point) => ({ ...point }))
-      : undefined;
-    const assignSelectedRegion =
-      Boolean(selectedRegion) && existingScales.some((entry) => !entry.region);
-    const allowApplyToAll =
-      !assignSelectedRegion &&
-      project.pages.every((record) => pageCalibrations(project, record.id).length === 0);
-    const targetPageIds = allowApplyToAll ? project.pages.map((record) => record.id) : [pageId];
-    const pagesAffected = project.layers.some(
-      (layer) =>
-        layer.kind === "measure" && layer.items.some((item) => targetPageIds.includes(item.pageId)),
-    );
-    const result = await calibrationDialog({
-      defaultUnit: project.settings.lengthUnit,
-      hasMeasurements: pagesAffected,
-      pageCount: project.pages.length,
-      currentPage: page,
-      initialName:
-        existingScales.length === 0
-          ? t("calibration.defaultScale")
-          : `Scale ${existingScales.length + 1}`,
-      existingNames: existingScales.map((entry) => entry.name),
-      allowApplyToAll,
-      allowUpdateMeasurements: !assignSelectedRegion,
+  private runCalibration = (p1: Point, p2: Point): Promise<void> =>
+    runCalibrationFlow(p1, p2, {
+      editingDisabled: () => this.editingDisabled,
+      page: () => this.viewPage,
+      pageId: () => this.viewPageId,
+      resetDraft: () => this.drafts.setDraft(null),
+      drawInteraction: () => this.drawInteraction(),
+      drawAll: () => this.drawAll(),
+      scheduleRaster: () => this.raster.schedule(),
     });
-    if (!result) {
-      this.drawInteraction();
-      return;
-    }
-    const calibration = createCalibration(p1, p2, result.knownLength, result.unit);
-    let changed: string[] = [];
-    store.mutate((project) => {
-      const targets = result.applyToAll ? project.pages.map((record) => record.id) : [pageId];
-      for (const targetId of targets) {
-        if (
-          addNamedPageCalibration(
-            project,
-            targetId,
-            calibration,
-            result.name,
-            targetId === pageId && assignSelectedRegion ? selectedRegion : undefined,
-          )
-        ) {
-          changed.push(targetId);
-        }
-      }
-      if (assignSelectedRegion && selectedRegionItemId && selectedRegion && changed.includes(pageId)) {
-        const sourceArea = findItem(project, selectedRegionItemId);
-        if (sourceArea?.item.kind === "area") sourceArea.item.excludedFromTakeoff = true;
-      }
-      if (result.updateMeasurements) {
-        const snapshot = calibrationScaleSnapshot(calibration);
-        for (const layer of project.layers) {
-          if (layer.kind !== "measure") continue;
-          for (const item of layer.items) {
-            if (!changed.includes(item.pageId)) continue;
-            item.scale = { ...snapshot };
-            item.calibrationId = calibration.id;
-          }
-        }
-      }
-    }, "change");
-    if (!changed.length) {
-      toast(t("canvas.noUnlockedCalibration"), "warning");
-      this.drawInteraction();
-      return;
-    }
-    store.setTool("select");
-    const lockedSkipped = result.applyToAll ? project.pages.length - changed.length : 0;
-    toast(
-      result.applyToAll
-        ? t("canvas.scaleSetMany", {
-            length: formatNumber(result.knownLength, 2),
-            unit: result.unit,
-            count: changed.length,
-            locked: lockedSkipped > 0 ? t("canvas.lockedSkipped", { count: lockedSkipped }) : "",
-          })
-        : t("canvas.scaleSetSingle", {
-            length: formatNumber(result.knownLength, 2),
-            unit: result.unit,
-          }),
-      "success",
-    );
-    this.drawAll();
-    this.raster.schedule();
-  };
 
   private editCalibration = async (): Promise<void> => {
     const project = store.project;
