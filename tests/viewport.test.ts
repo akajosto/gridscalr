@@ -72,7 +72,7 @@ describe("viewport transforms", () => {
 
   it("preserves the cursor anchor at both zoom limits", () => {
     const cursor = { x: 23, y: 87 };
-    const minimum = zoomAt(view, cursor, 0.0001);
+    const minimum = zoomAt(view, cursor, 0.00000001);
     const maximum = zoomAt(view, cursor, 1000);
     expect(minimum.zoom).toBe(MIN_ZOOM);
     expect(maximum.zoom).toBe(MAX_ZOOM);
@@ -80,6 +80,12 @@ describe("viewport transforms", () => {
       expect(screenToPage(next, cursor).x).toBeCloseTo(screenToPage(view, cursor).x, 9);
       expect(screenToPage(next, cursor).y).toBeCloseTo(screenToPage(view, cursor).y, 9);
     }
+  });
+
+  it("fits physically large model-space drawings below ordinary document zoom levels", () => {
+    const fitted = fitPageViewport({ width: 2_834_645, height: 2_834 }, 1200, 800);
+    expect(fitted.zoom).toBeLessThan(0.03);
+    expect(fitted.zoom).toBeGreaterThanOrEqual(MIN_ZOOM);
   });
 
   it("fits a landscape page inside a portrait viewport", () => {
