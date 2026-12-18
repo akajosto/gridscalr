@@ -40,6 +40,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Temporary Prettier formatting diff
+        run: |
+          npx prettier --write src/ui/settings/scale.ts tests/calibration.test.ts tests/dxfDrawing.test.ts
+          git diff --no-ext-diff --unified=3 -- src/ui/settings/scale.ts tests/calibration.test.ts tests/dxfDrawing.test.ts
       - name: Local verification gate
         run: npm run check:local
       - name: Install Chromium
