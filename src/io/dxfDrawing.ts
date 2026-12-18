@@ -146,7 +146,7 @@ function sampleArc(center: Point, radius: number, start: number, end: number): P
   const first = normalizeAngle(start);
   let finish = normalizeAngle(end);
   if (finish <= first) finish += FULL_TURN;
-  const segments = Math.max(16, Math.ceil(((finish - first) / FULL_TURN) * 64));
+  const segments = Math.max(16, Math.ceil(((finish - first) / FULL_TURN) * 512));
   return Array.from({ length: segments + 1 }, (_, index) => {
     const angle = first + ((finish - first) * index) / segments;
     return {
@@ -173,7 +173,7 @@ function ellipsePoints(entity: DxfEntity): Point[] {
   const start = normalizeAngle(numeric(entity, 41, 0));
   let end = normalizeAngle(numeric(entity, 42, FULL_TURN));
   if (end <= start) end += FULL_TURN;
-  const count = 64;
+  const count = 512;
   return Array.from({ length: count + 1 }, (_, index) => {
     const angle = start + ((end - start) * index) / count;
     const minorX = -majorY * ratio;
