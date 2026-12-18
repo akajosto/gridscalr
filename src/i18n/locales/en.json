@@ -4078,6 +4078,7 @@
   "dxf.noEntitiesSection": "The DXF drawing has no ENTITIES section.",
   "dxf.noSupportedGeometry": "The DXF drawing contains no supported geometry.",
   "dxf.noSupportedGeometryWithTypes": "No supported DXF geometry was found. Unsupported entities: {entities}.",
+  "dxf.extentTooLargeForPhysicalScale": "The DXF drawing is too large to preserve its physical scale in a PDF. Reduce the drawing extents or split the drawing.",
   "raster.invalidPng": "The PNG drawing is invalid or has no IHDR header.",
   "raster.invalidJpeg": "The JPEG drawing has an invalid signature.",
   "raster.jpegFrameUnsupported": "The JPEG drawing does not contain a supported frame header.",
