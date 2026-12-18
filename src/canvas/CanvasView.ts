@@ -38,7 +38,7 @@ import { MagicFillController } from "../features/magicFillController";
 import { DraftLifecycle } from "./pointer/draft";
 import { capturePointer, localFromClient } from "./pointer/primitives";
 import type { PointerHost } from "./pointer/PointerHost";
-import { CALIBRATION_COLOR, drawDraft as paintDraft } from "./draftRenderer";
+import { drawDraft as paintDraft } from "./draftRenderer";
 import { drawLabelLayout as paintLabelLayout } from "./annotationDraw";
 import { CanvasEditorController, type LabelHit } from "./editors";
 import { type ItemRenderContext } from "./itemRenderer";
