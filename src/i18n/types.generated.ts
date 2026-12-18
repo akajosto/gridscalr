@@ -4090,6 +4090,12 @@ export type MessageKey =
   | "calibration.nameRequired"
   | "calibration.duplicateName"
   | "settings.activePageScale"
+  | "settings.scaleAddAnother"
+  | "settings.scaleRegionAssigned"
+  | "settings.scaleRegionPageWide"
+  | "settings.scaleUseSelectedArea"
+  | "settings.scaleClearRegion"
+  | "dialogs.calibration.scaleName"
   | "menu.file.importDrawingArchive";
 
 export type MessageCatalog = Record<MessageKey, string>;
