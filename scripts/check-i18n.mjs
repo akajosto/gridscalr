@@ -78,6 +78,7 @@ function stripTemplateExpressions(text) {
  * expose a false positive.
  */
 function isCandidate(text, file) {
+  if (UI_ALLOWLIST.has(text)) return false;
   if (file && TEMPLATE_EXCLUDE_FILES.has(file)) return false;
   if (text.length < 4 || !text.includes(" ")) return false;
   if (!/^[A-ZÅÄÖ]/.test(text)) return false;
