@@ -58,6 +58,7 @@ export function calibrationDialog(options: {
   initialName?: string;
   existingNames?: string[];
   allowApplyToAll?: boolean;
+  allowUpdateMeasurements?: boolean;
 }): Promise<CalibrationDialogResult | null> {
   const editing = options.mode === "edit";
   const body = el("div", "form-stack");
@@ -112,7 +113,7 @@ export function calibrationDialog(options: {
   const updateCheck = el("input");
   updateCheck.type = "checkbox";
   updateCheck.checked = editing || !options.hasMeasurements;
-  if (options.hasMeasurements) {
+  if (options.hasMeasurements && options.allowUpdateMeasurements !== false) {
     const updateLabel = el("label", "check-row");
     updateLabel.append(updateCheck, el("span", "", t("dialogs.calibration.updateMeasurements")));
     body.append(updateLabel);
@@ -155,7 +156,7 @@ export function calibrationDialog(options: {
           knownLength: Number(lengthInput.value),
           unit: unitSelect.value as LengthUnit,
           applyToAll: editing ? false : allCheck.checked,
-          updateMeasurements: updateCheck.checked,
+          updateMeasurements: options.allowUpdateMeasurements !== false && updateCheck.checked,
         }
       : null,
   );
