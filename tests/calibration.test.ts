@@ -7,6 +7,7 @@ import {
   createManualCalibration,
   pageCalibrations,
   pageCalibrationAtPoint,
+  pageCalibrationForPoints,
   setActivePageCalibration,
   setPageCalibrationRegion,
   itemScale,
@@ -157,6 +158,34 @@ describe("calibration", () => {
     const reopened = parseProject(serializeProject(project));
     expect(pageCalibrationAtPoint(reopened, pageId, { x: 50, y: 50 })?.id).toBe(detail.id);
     expect(pageCalibrationAtPoint(reopened, pageId, { x: 5, y: 5 })?.id).toBe(overall.id);
+  });
+
+  it("uses a regional scale only when the complete measured path stays inside it", () => {
+    const project = makeProject(1);
+    const pageId = pageIdFor(1);
+    const overall = createManualCalibration(100);
+    const detail = createManualCalibration(20);
+    addNamedPageCalibration(project, pageId, overall, "Overall");
+    addNamedPageCalibration(project, pageId, detail, "Detail");
+    setPageCalibrationRegion(project, pageId, detail.id, [
+      { x: 10, y: 10 },
+      { x: 90, y: 10 },
+      { x: 90, y: 90 },
+      { x: 10, y: 90 },
+    ]);
+
+    expect(
+      pageCalibrationForPoints(project, pageId, [
+        { x: 20, y: 20 },
+        { x: 80, y: 80 },
+      ])?.id,
+    ).toBe(detail.id);
+    expect(
+      pageCalibrationForPoints(project, pageId, [
+        { x: 20, y: 20 },
+        { x: 110, y: 20 },
+      ])?.id,
+    ).toBe(overall.id);
   });
 
   it("creates a scale from a known length", () => {
