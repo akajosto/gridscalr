@@ -9,7 +9,7 @@ export interface Viewport {
   panY: number;
 }
 
-export const MIN_ZOOM = 0.03;
+export const MIN_ZOOM = 0.000001;
 export const MAX_ZOOM = 40;
 export const FIT_PADDING = 42;
 
