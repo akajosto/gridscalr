@@ -4,6 +4,7 @@ import { readFileBytes } from "../io/platform";
 import { describeError } from "../io/platformError";
 import type { PageSize } from "../model/types";
 import { createProject } from "../model/layers";
+import { addNamedPageCalibration, createManualCalibration } from "../model/calibration";
 import { pageNumber } from "../model/pages";
 import { excludedSourcePages, includedLocalPages } from "../model/documents";
 import {
@@ -64,6 +65,7 @@ export async function importDroppedDrawing(
   host: DroppedDrawingHost,
   file: DroppedFile,
   insertIndex: number,
+  initialScale?: { ratio: number; name: string },
 ): Promise<void> {
   if (store.readOnly) return;
   const destination = store.project;
@@ -165,6 +167,12 @@ export async function importDroppedDrawing(
     try {
       store.mutate((project) => {
         commitProjectImport(project, prepared);
+        if (initialScale) {
+          const calibration = createManualCalibration(initialScale.ratio);
+          for (const page of prepared.pageMap) {
+            addNamedPageCalibration(project, page.newPageId, calibration, initialScale.name);
+          }
+        }
         if (managedCopy) {
           applyImportManagedCopy(project, {
             documentId: importedDocument.id,
