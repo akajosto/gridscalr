@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PDFDocument, PDFName, PDFNumber } from "pdf-lib";
 import { dxfDrawingToPdf } from "../src/io/dxfDrawing";
 
 const SIMPLE_DXF = [
@@ -108,7 +109,10 @@ describe("DXF drawing conversion", () => {
     expect(result.pointsPerDrawingUnit).toBeCloseTo(72 / 25.4, 10);
     expect(result.pageUserUnit).toBeGreaterThan(1);
     expect(result.pageWidthPoints).toBeCloseTo(expectedDrawingWidth + 36, 5);
-    expect(new TextDecoder().decode(result.bytes)).toContain("/UserUnit");
+    const pdf = await PDFDocument.load(result.bytes);
+    const page = pdf.getPages()[0];
+    const userUnit = page.node.lookup(PDFName.of("UserUnit"), PDFNumber).asNumber();
+    expect(page.getWidth() * userUnit).toBeCloseTo(expectedDrawingWidth + 36, 5);
   });
 
   it("reports unitless DXF files so physical manual scale is not silently assumed", async () => {
