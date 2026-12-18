@@ -324,6 +324,44 @@ export function addNamedPageCalibration(
   return clonePageCalibration(entry);
 }
 
+/** Assigns a named calibration to a closed page-space polygon. Null removes its region. */
+export function setPageCalibrationRegion(
+  project: Project,
+  pageId: PageId,
+  calibrationId: string,
+  region: readonly Point[] | null,
+): boolean {
+  const state = ensurePageState(project, pageId);
+  if (!state || state.scaleLocked) return false;
+  const entries =
+    state.calibrations ??
+    (state.calibration
+      ? [
+          {
+            id: state.calibration.id,
+            name: t("calibration.defaultScale"),
+            calibration: cloneCalibration(state.calibration),
+          },
+        ]
+      : []);
+  const target = entries.find((entry) => entry.id === calibrationId);
+  if (!target) return false;
+  if (region) {
+    if (
+      region.length < 3 ||
+      region.some((point) => !Number.isFinite(point.x) || !Number.isFinite(point.y)) ||
+      calibrationRegionArea(region) <= 1e-6
+    ) {
+      return false;
+    }
+    target.region = region.map((point) => ({ ...point }));
+  } else {
+    delete target.region;
+  }
+  state.calibrations = entries.map(clonePageCalibration);
+  return true;
+}
+
 export function setActivePageCalibration(
   project: Project,
   pageId: PageId,
