@@ -1797,6 +1797,7 @@
   "settings.scaleAddAnother": "Add another scale",
   "settings.scaleRegionAssigned": "Active scale applies inside its assigned polygon region.",
   "settings.scaleRegionPageWide": "Active scale currently applies page-wide.",
+  "settings.scaleRegionNeedsBase": "Add a page-wide base scale before assigning a regional scale.",
   "settings.scaleUseSelectedArea": "Use selected polygon area as scale region",
   "settings.scaleClearRegion": "Clear scale region",
   "dialogs.calibration.scaleName": "Scale name",
