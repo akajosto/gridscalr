@@ -8,6 +8,7 @@ import {
   pageCalibrations,
   pageCalibrationAtPoint,
   setActivePageCalibration,
+  setPageCalibrationRegion,
   itemScale,
   MANUAL_SCALE_POINTS_PER_METER,
   manualPointsPerMeter,
@@ -133,6 +134,29 @@ describe("calibration", () => {
       addNamedPageCalibration(project, pageIdFor(1), createManualCalibration(50), "main"),
     ).toThrow(/already exists/);
     expect(pageCalibrations(project, pageIdFor(1))).toHaveLength(1);
+  });
+
+  it("selects a regional scale inside its polygon and falls back to the page-wide scale", () => {
+    const project = makeProject(1);
+    const pageId = pageIdFor(1);
+    const overall = createManualCalibration(100);
+    const detail = createManualCalibration(20);
+    addNamedPageCalibration(project, pageId, overall, "Overall");
+    addNamedPageCalibration(project, pageId, detail, "Detail");
+    const region = [
+      { x: 10, y: 10 },
+      { x: 90, y: 10 },
+      { x: 90, y: 90 },
+      { x: 10, y: 90 },
+    ];
+
+    expect(setPageCalibrationRegion(project, pageId, detail.id, region)).toBe(true);
+    expect(pageCalibrationAtPoint(project, pageId, { x: 50, y: 50 })?.id).toBe(detail.id);
+    expect(pageCalibrationAtPoint(project, pageId, { x: 5, y: 5 })?.id).toBe(overall.id);
+
+    const reopened = parseProject(serializeProject(project));
+    expect(pageCalibrationAtPoint(reopened, pageId, { x: 50, y: 50 })?.id).toBe(detail.id);
+    expect(pageCalibrationAtPoint(reopened, pageId, { x: 5, y: 5 })?.id).toBe(overall.id);
   });
 
   it("creates a scale from a known length", () => {
