@@ -4,10 +4,7 @@ import { readFileBytes } from "../io/platform";
 import { describeError } from "../io/platformError";
 import type { PageSize } from "../model/types";
 import { createProject } from "../model/layers";
-import {
-  addNamedPageCalibration,
-  createManualCalibration,
-} from "../model/calibration";
+import { addNamedPageCalibration, createManualCalibration } from "../model/calibration";
 import { pageNumber } from "../model/pages";
 import { excludedSourcePages, includedLocalPages } from "../model/documents";
 import {
