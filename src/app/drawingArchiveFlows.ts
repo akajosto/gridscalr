@@ -77,6 +77,7 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
     const extractedByName = new Map(extracted.entries.map((entry) => [entry.archivePath, entry]));
     let imported = 0;
     const dxfWarnings: string[] = [];
+    const dxfUnitWarnings: string[] = [];
 
     for (const entry of selection.entries) {
       const source = extractedByName.get(entry.archivePath);
@@ -84,6 +85,7 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
         throw new Error(`The extracted archive is missing “${entry.archivePath}”.`);
       }
       let sourcePath = source.path;
+      let initialScale: { ratio: number; name: string } | undefined;
       const importName = entry.fileName;
 
       if (entry.format === "png" || entry.format === "jpeg") {
@@ -116,21 +118,27 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
           dxfWarnings.push(`${entry.fileName}: ${conversion.skippedEntityTypes.join(", ")}`);
         }
         if (conversion.pointsPerDrawingUnit === null) {
-          dxfWarnings.push(
+          dxfUnitWarnings.push(
             `${entry.fileName}: DXF $INSUNITS is unset or unsupported; calibrate from a known dimension.`,
           );
+        } else {
+          initialScale = {
+            ratio: 1,
+            name: "DXF model 1:1 (" + conversion.unitName + ")",
+          };
         }
       }
 
       const before = store.project?.pages.length ?? 0;
-      await importDroppedDrawing(host, { name: importName, path: sourcePath }, before);
+      await importDroppedDrawing(host, { name: importName, path: sourcePath }, before, initialScale);
       if ((store.project?.pages.length ?? before) > before) imported += 1;
     }
 
-    if (skippedCount || dxfWarnings.length) {
+    if (skippedCount || dxfWarnings.length || dxfUnitWarnings.length) {
       const details = [
         skippedCount ? `${skippedCount} non-drawing archive entry/entries skipped` : "",
         dxfWarnings.length ? `DXF entities not rendered: ${dxfWarnings.join("; ")}` : "",
+        dxfUnitWarnings.length ? `DXF units unavailable: ${dxfUnitWarnings.join("; ")}` : "",
       ]
         .filter(Boolean)
         .join(". ");
