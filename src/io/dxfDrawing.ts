@@ -143,7 +143,12 @@ interface BulgedVertex {
   bulge: number;
 }
 
-function bulgedVertices(entity: DxfEntity, xCode: number, yCode: number, bulgeCode: number): BulgedVertex[] {
+function bulgedVertices(
+  entity: DxfEntity,
+  xCode: number,
+  yCode: number,
+  bulgeCode: number,
+): BulgedVertex[] {
   const vertices: BulgedVertex[] = [];
   let current: { x?: number; y?: number; bulge: number } | null = null;
   const commit = () => {
