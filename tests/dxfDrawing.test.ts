@@ -100,7 +100,7 @@ describe("DXF drawing conversion", () => {
       "ENDSEC",
       "0",
       "EOF",
-    ].join("\\n");
+    ].join("\n");
     const result = await dxfDrawingToPdf(new TextEncoder().encode(dxf));
     const expectedDrawingWidth = 10_000 * (72 / 25.4);
     expect(result.unitCode).toBe(4);
