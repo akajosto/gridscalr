@@ -1,6 +1,7 @@
 import { arcGeometry, constrainAngle, distance } from "../../model/geometry";
 import { constrainSquare } from "../geometry";
 import { handleAreaContourCreation } from "./areaContour";
+import type { AreaContour } from "../../model/areaTypes";
 import type { AreaShape, InspectionStatus, ItemKind, MarkupItem, Point } from "../../model/types";
 import { store, type ToolId } from "../../state/store";
 import { t } from "../../i18n";
