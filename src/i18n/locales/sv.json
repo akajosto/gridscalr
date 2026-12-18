@@ -4088,5 +4088,11 @@
   "calibration.nameRequired": "Ett kalibreringsnamn krävs.",
   "calibration.duplicateName": "En kalibrering med det namnet finns redan på den här sidan.",
   "settings.activePageScale": "Aktiv sidskala",
+  "settings.scaleAddAnother": "Lägg till ytterligare skala",
+  "settings.scaleRegionAssigned": "Den aktiva skalan gäller inom det tilldelade polygonområdet.",
+  "settings.scaleRegionPageWide": "Den aktiva skalan gäller för hela sidan.",
+  "settings.scaleUseSelectedArea": "Använd markerad polygonarea som skalområde",
+  "settings.scaleClearRegion": "Rensa skalområde",
+  "dialogs.calibration.scaleName": "Skalnamn",
   "menu.file.importDrawingArchive": "Importera ritningsarkiv (ZIP)…"
 }
