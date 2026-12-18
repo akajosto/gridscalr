@@ -8,6 +8,7 @@ import {
   pageScale,
   pageScaleLocked,
   setActivePageCalibration,
+  setPageCalibrationRegion,
 } from "../../model/calibration";
 import { formatNumber, formatScale } from "../../model/units";
 import { store } from "../../state/store";
