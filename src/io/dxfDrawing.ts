@@ -475,7 +475,11 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
   const physicalUnit = pointsPerDrawingUnit ?? 1;
   const physicalWidth = drawingWidth * physicalUnit;
   const physicalHeight = drawingHeight * physicalUnit;
-  const scale = Math.min(1, MAX_PAGE_POINTS / Math.max(physicalWidth, physicalHeight));
+  const scale = Math.min(
+    1,
+    physicalUnit,
+    MAX_PAGE_POINTS / Math.max(physicalWidth, physicalHeight),
+  );
   const pageUserUnit = physicalUnit / scale;
   if (!Number.isFinite(pageUserUnit) || pageUserUnit > MAX_PDF_USER_UNIT) {
     throw new Error(t("dxf.extentTooLargeForPhysicalScale"));
