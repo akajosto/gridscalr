@@ -532,7 +532,7 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
       page.drawLine({
         start: points[points.length - 1],
         end: points[0],
-        thickness: 0.5,
+        thickness: 0,
         color: rgb(0, 0, 0),
       });
     }
