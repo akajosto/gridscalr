@@ -4085,6 +4085,7 @@
   "dxf.entityLimitExceeded": "The DXF drawing exceeds the {count} entity limit.",
   "dxf.noEntitiesSection": "The DXF drawing has no ENTITIES section.",
   "dxf.noSupportedGeometry": "The DXF drawing contains no supported geometry.",
+  "dxf.modelScaleName": "DXF model 1:1 ({unit})",
   "dxf.noSupportedGeometryWithTypes": "No supported DXF geometry was found. Unsupported entities: {entities}.",
   "dxf.extentTooLargeForPhysicalScale": "The DXF drawing is too large to preserve its physical scale in a PDF. Reduce the drawing extents or split the drawing.",
   "raster.invalidPng": "The PNG drawing is invalid or has no IHDR header.",
