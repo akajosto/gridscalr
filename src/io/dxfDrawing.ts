@@ -101,7 +101,11 @@ function dxfDrawingUnit(pairs: readonly DxfPair[]): DxfUnit {
     const unit = Number.isInteger(code) ? DXF_UNITS[code as number] : undefined;
     return unit
       ? { code: code as number, name: unit.name, pointsPerUnit: unit.pointsPerUnit }
-      : { code: Number.isInteger(code) ? (code as number) : null, name: "unknown", pointsPerUnit: null };
+      : {
+          code: Number.isInteger(code) ? (code as number) : null,
+          name: "unknown",
+          pointsPerUnit: null,
+        };
   }
   return { code: null, name: "unitless", pointsPerUnit: null };
 }
