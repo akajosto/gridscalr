@@ -49,8 +49,9 @@ jobs:
           npm run test:ui
           npm run test:canvas
           npm run test:touch
-      - name: Targeted zoom and raster unit tests
-        run: npm test -- tests/canvasPointerNavigation.test.ts tests/rasterController.test.ts tests/viewport.test.ts tests/wheel.test.ts
+      - name: Focused DXF, calibration and viewport tests
+        if: always()
+        run: npm test -- tests/dxfDrawing.test.ts tests/calibration.test.ts tests/viewport.test.ts
 
   windows-debug:
     name: Build Windows debug executable
