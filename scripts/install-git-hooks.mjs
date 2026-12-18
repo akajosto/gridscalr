@@ -32,7 +32,7 @@ node "$REPO_ROOT/scripts/format-staged.mjs"
 if (existsSync(hookPath)) {
   const existing = readFileSync(hookPath, "utf8");
   if (!existing.includes(marker)) {
-    writeFileSync(hookPath, `${existing.replace(/\\s*$/, "")}\n\n${hook}`);
+    writeFileSync(hookPath, `${existing.replace(/\s*$/, "")}\n\n${hook}`);
   }
 } else {
   writeFileSync(hookPath, hook);
