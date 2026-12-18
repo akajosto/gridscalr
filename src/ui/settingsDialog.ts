@@ -51,7 +51,12 @@ export function openSettingsDialog(initialCategory: SettingsCategory = "project"
   refresh = layout.refresh;
 
   const unsubscribe = store.subscribe((reason) => {
-    if (reason === "project" || reason === "change" || reason === "selection" || reason === "page") {
+    if (
+      reason === "project" ||
+      reason === "change" ||
+      reason === "selection" ||
+      reason === "page"
+    ) {
       layout.refresh();
     }
   });
