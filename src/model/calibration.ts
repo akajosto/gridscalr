@@ -216,18 +216,19 @@ export function pageCalibrationForPoints(
   const entries = pageCalibrations(project, pageId);
   const regional = entries
     .filter((entry) => {
-      if (!entry.region || !points.every((point) => pointInCalibrationRegion(point, entry.region!))) {
+      const region = entry.region;
+      if (!region || !points.every((point) => pointInCalibrationRegion(point, region))) {
         return false;
       }
       for (let index = 1; index < points.length; index += 1) {
-        if (!segmentInsideCalibrationRegion(points[index - 1], points[index], entry.region)) {
+        if (!segmentInsideCalibrationRegion(points[index - 1], points[index], region)) {
           return false;
         }
       }
       return (
         !closed ||
         points.length < 3 ||
-        segmentInsideCalibrationRegion(points[points.length - 1], points[0], entry.region)
+        segmentInsideCalibrationRegion(points[points.length - 1], points[0], region)
       );
     })
     .sort(
