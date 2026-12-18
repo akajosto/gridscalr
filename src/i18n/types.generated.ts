@@ -4091,6 +4091,7 @@ export type MessageKey =
   | "calibration.duplicateName"
   | "settings.activePageScale"
   | "settings.scaleAddAnother"
+  | "settings.scaleSetFirst"
   | "settings.scaleRegionAssigned"
   | "settings.scaleRegionPageWide"
   | "settings.scaleRegionNeedsBase"
