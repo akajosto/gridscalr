@@ -4089,6 +4089,7 @@
   "calibration.duplicateName": "En kalibrering med det namnet finns redan på den här sidan.",
   "settings.activePageScale": "Aktiv sidskala",
   "settings.scaleAddAnother": "Lägg till ytterligare skala",
+  "settings.scaleSetFirst": "Ange sidskala",
   "settings.scaleRegionAssigned": "Den aktiva skalan gäller inom det tilldelade polygonområdet.",
   "settings.scaleRegionPageWide": "Den aktiva skalan gäller för hela sidan.",
   "settings.scaleRegionNeedsBase": "Lägg till en grundskala för hela sidan innan du tilldelar en regional skala.",
