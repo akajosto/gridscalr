@@ -4093,6 +4093,7 @@ export type MessageKey =
   | "settings.scaleAddAnother"
   | "settings.scaleRegionAssigned"
   | "settings.scaleRegionPageWide"
+  | "settings.scaleRegionNeedsBase"
   | "settings.scaleUseSelectedArea"
   | "settings.scaleClearRegion"
   | "dialogs.calibration.scaleName"
