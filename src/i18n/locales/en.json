@@ -1793,7 +1793,7 @@
   "sourceStorage.action.copyIntoProject": "Copy into project",
   "settings.scaleTitle": "Page scale",
   "settings.scaleNote": "Scale is stored per page and can be locked.",
-  "settings.scaleHint": "Use the page scale chip in the status bar to calibrate the current page, enter a manual 1:N scale, apply it to all pages, or lock it.",
+  "settings.scaleHint": "Choose the active scale below. Use Add another scale to calibrate a different part of this drawing; existing scales remain available. You can also enter a manual 1:N scale or lock the page scale.",
   "settings.unitsTitle": "Units",
   "settings.unitsNote": "Project-wide units for measurements and quantity reports.",
   "settings.length": "Length",
