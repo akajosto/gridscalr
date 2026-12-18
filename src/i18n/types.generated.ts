@@ -4080,6 +4080,7 @@ export type MessageKey =
   | "dxf.noEntitiesSection"
   | "dxf.noSupportedGeometry"
   | "dxf.noSupportedGeometryWithTypes"
+  | "dxf.extentTooLargeForPhysicalScale"
   | "raster.invalidPng"
   | "raster.invalidJpeg"
   | "raster.jpegFrameUnsupported"
