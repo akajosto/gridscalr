@@ -102,9 +102,7 @@ export function scaleSection(): HTMLElement {
     selectedAreaId && selected ? selected.points.map((point) => ({ ...point })) : null;
 
   const hasFallbackScale = (scaleId: string) =>
-    pageCalibrations(store.project, pageId).some(
-      (entry) => entry.id !== scaleId && !entry.region,
-    );
+    pageCalibrations(store.project, pageId).some((entry) => entry.id !== scaleId && !entry.region);
   const refreshRegionControls = () => {
     const selectedScale = activePageCalibration(store.project, pageId);
     regionStatus.textContent = selectedScale?.region
