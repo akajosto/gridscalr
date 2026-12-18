@@ -4087,6 +4087,7 @@ export type MessageKey =
   | "dxf.entityLimitExceeded"
   | "dxf.noEntitiesSection"
   | "dxf.noSupportedGeometry"
+  | "dxf.modelScaleName"
   | "dxf.noSupportedGeometryWithTypes"
   | "dxf.extentTooLargeForPhysicalScale"
   | "raster.invalidPng"
