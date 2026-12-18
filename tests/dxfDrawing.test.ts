@@ -70,6 +70,28 @@ describe("DXF drawing conversion", () => {
     expect(result.skippedEntityTypes).toEqual([]);
   });
 
+  it("renders LWPOLYLINE bulges as smooth vector arcs rather than straight chords", async () => {
+    const dxf = [
+      "0", "SECTION", "2", "ENTITIES",
+      "0", "LWPOLYLINE", "90", "2", "70", "0",
+      "10", "0", "20", "0", "42", "1",
+      "10", "100", "20", "0",
+      "0", "ENDSEC", "0", "EOF",
+    ].join("\n");
+    const straight = [
+      "0", "SECTION", "2", "ENTITIES",
+      "0", "LWPOLYLINE", "90", "2", "70", "0",
+      "10", "0", "20", "0",
+      "10", "100", "20", "0",
+      "0", "ENDSEC", "0", "EOF",
+    ].join("\n");
+
+    const curvedPdf = await dxfDrawingToPdf(new TextEncoder().encode(dxf));
+    const straightPdf = await dxfDrawingToPdf(new TextEncoder().encode(straight));
+    expect(curvedPdf.entityCount).toBe(1);
+    expect(curvedPdf.bytes.byteLength).toBeGreaterThan(straightPdf.bytes.byteLength);
+  });
+
   it("reports unsupported entity types when no supported geometry is present", async () => {
     const unsupported = [
       "0",
