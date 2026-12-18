@@ -909,6 +909,7 @@ export class CanvasView {
           : `Scale ${existingScales.length + 1}`,
       existingNames: existingScales.map((entry) => entry.name),
       allowApplyToAll,
+      allowUpdateMeasurements: !assignSelectedRegion,
     });
     if (!result) {
       this.drawInteraction();
