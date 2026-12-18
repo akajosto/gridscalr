@@ -1,5 +1,5 @@
 import { measurementCategory, normalizeRoom } from "../../model/categories";
-import { calibrationScaleSnapshot, makeId, pageCalibrationAtPoint } from "../../model/calibration";
+import { calibrationScaleSnapshot, makeId, pageCalibrationForPoints } from "../../model/calibration";
 import { CLOUD_FILL_OPACITY, cloudFillColor } from "../../model/cloud";
 import { normalizeColor } from "../../model/color";
 import {
@@ -78,7 +78,12 @@ export function createItemInStore(
   }
   let layerId = "";
   let itemId = "";
-  const selectedCalibration = pageCalibrationAtPoint(project, pageId, points[0] ?? { x: 0, y: 0 });
+  const selectedCalibration = pageCalibrationForPoints(
+    project,
+    pageId,
+    points,
+    kind === "area" || kind === "volume",
+  );
   const scale = selectedCalibration
     ? calibrationScaleSnapshot(selectedCalibration.calibration)
     : null;
