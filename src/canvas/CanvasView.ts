@@ -874,9 +874,23 @@ export class CanvasView {
       return;
     }
     const existingScales = pageCalibrations(project, pageId);
-    const allowApplyToAll = project.pages.every(
-      (record) => pageCalibrations(project, record.id).length === 0,
-    );
+    const selectedItem = store.primarySelection
+      ? findItem(project, store.primarySelection.itemId)?.item
+      : undefined;
+    const selectedRegionItemId =
+      selectedItem?.pageId === pageId &&
+      selectedItem.kind === "area" &&
+      selectedItem.areaShape === "polygon" &&
+      selectedItem.points.length >= 3 &&
+      !selectedItem.areaContours?.length
+        ? selectedItem.id
+        : null;
+    const selectedRegion = selectedRegionItemId && selectedItem
+      ? selectedItem.points.map((point) => ({ ...point }))
+      : undefined;
+    const allowApplyToAll =
+      !selectedRegion &&
+      project.pages.every((record) => pageCalibrations(project, record.id).length === 0);
     const targetPageIds = allowApplyToAll ? project.pages.map((record) => record.id) : [pageId];
     const pagesAffected = project.layers.some(
       (layer) =>
@@ -903,9 +917,21 @@ export class CanvasView {
     store.mutate((project) => {
       const targets = result.applyToAll ? project.pages.map((record) => record.id) : [pageId];
       for (const targetId of targets) {
-        if (addNamedPageCalibration(project, targetId, calibration, result.name)) {
+        if (
+          addNamedPageCalibration(
+            project,
+            targetId,
+            calibration,
+            result.name,
+            targetId === pageId ? selectedRegion : undefined,
+          )
+        ) {
           changed.push(targetId);
         }
+      }
+      if (selectedRegionItemId && selectedRegion && changed.includes(pageId)) {
+        const sourceArea = findItem(project, selectedRegionItemId);
+        if (sourceArea?.item.kind === "area") sourceArea.item.excludedFromTakeoff = true;
       }
       if (result.updateMeasurements) {
         const snapshot = calibrationScaleSnapshot(calibration);
