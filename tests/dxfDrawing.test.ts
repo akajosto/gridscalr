@@ -63,6 +63,31 @@ const SIMPLE_DXF = [
   "EOF",
 ].join("\n");
 
+const SOLID_HATCH_DXF = [
+  "0", "SECTION", "2", "HEADER",
+  "9", "$INSUNITS", "70", "4",
+  "0", "ENDSEC",
+  "0", "SECTION", "2", "ENTITIES",
+  "0", "HATCH", "8", "PDF_Solid Fills", "62", "7",
+  "2", "SOLID", "70", "1", "71", "0", "91", "2",
+  "92", "3", "72", "0", "73", "1", "93", "4",
+  "10", "0", "20", "0",
+  "10", "100", "20", "0",
+  "10", "100", "20", "100",
+  "10", "0", "20", "100",
+  "97", "0",
+  "92", "3", "72", "0", "73", "1", "93", "4",
+  "10", "25", "20", "25",
+  "10", "75", "20", "25",
+  "10", "75", "20", "75",
+  "10", "25", "20", "75",
+  "97", "0",
+  "75", "0", "76", "1", "98", "0",
+  "0", "LINE", "62", "252", "370", "0",
+  "10", "0", "20", "0", "11", "100", "21", "100",
+  "0", "ENDSEC", "0", "EOF",
+].join("\n");
+
 describe("DXF drawing conversion", () => {
   it("converts common ASCII DXF entities into a vector PDF", async () => {
     const result = await dxfDrawingToPdf(new TextEncoder().encode(SIMPLE_DXF));
@@ -113,6 +138,30 @@ describe("DXF drawing conversion", () => {
     const page = pdf.getPages()[0];
     const userUnit = page.node.lookup(PDFName.of("UserUnit"), PDFNumber).asNumber();
     expect(page.getWidth() * userUnit).toBeCloseTo(expectedDrawingWidth + 36, 5);
+  });
+
+  it("normalizes ordinary millimetre drawings into physical PDF points", async () => {
+    const dxf = [
+      "0", "SECTION", "2", "HEADER",
+      "9", "$INSUNITS", "70", "4",
+      "0", "ENDSEC",
+      "0", "SECTION", "2", "ENTITIES",
+      "0", "LINE", "10", "0", "20", "0", "11", "100", "21", "0",
+      "0", "ENDSEC", "0", "EOF",
+    ].join("\n");
+    const result = await dxfDrawingToPdf(new TextEncoder().encode(dxf));
+    const expectedDrawingWidth = 100 * (72 / 25.4);
+    expect(result.pageUserUnit).toBe(1);
+    expect(result.pageWidthPoints).toBeCloseTo(expectedDrawingWidth + 36, 5);
+  });
+
+  it("renders SOLID HATCH loops with even-odd holes and preserves ACI grey line colour", async () => {
+    const result = await dxfDrawingToPdf(new TextEncoder().encode(SOLID_HATCH_DXF));
+    const pdfText = new TextDecoder().decode(result.bytes);
+    expect(result.renderedHatchCount).toBe(1);
+    expect(result.skippedEntityTypes).toEqual([]);
+    expect(pdfText).toContain("f*");
+    expect(pdfText).toContain("0.4 0.4 0.4 RG");
   });
 
   it("reports unitless DXF files so physical manual scale is not silently assumed", async () => {
