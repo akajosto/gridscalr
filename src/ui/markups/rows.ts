@@ -15,6 +15,12 @@ import {
 import { t } from "../../i18n";
 import { selectionAfterClick } from "../../features/listInteraction";
 import { categoryForItem } from "../../model/categories";
+import {
+  activePageCalibration,
+  calibrationScaleSnapshot,
+  pageCalibrations,
+  scaleRatio,
+} from "../../model/calibration";
 import { buildLayerHierarchy } from "../../model/layerHierarchy";
 import { setItemsLocked, setItemsStatus, setItemsVisible } from "../../model/commands";
 import { setItemLabel } from "../../model/commands/editorLabels";
@@ -30,7 +36,15 @@ import {
   moveItemsToLayer,
   moveTargetLayers,
 } from "../../model/layers";
-import { itemKindLabel, itemLabel, itemMetrics, itemScaleWarning } from "../../model/measure";
+import {
+  itemKindLabel,
+  itemLabel,
+  itemMetrics,
+  itemNeedsPageScale,
+  itemScaleWarning,
+} from "../../model/measure";
+import { formatScaleRatio } from "../../model/units";
+import { setItemCalibration } from "../../model/commands/itemMeta";
 import { isCountedInTakeoff } from "../../model/takeoff";
 import { selectionKey } from "../../model/selection";
 import type { InspectionStatus, Project, SelectionRef } from "../../model/types";
@@ -230,6 +244,54 @@ export function markupRowElement(
     valueCell.append(badge);
   }
   cells.set("value", valueCell);
+
+  const scaleCell = el("td", "markups-scale-cell");
+  if (itemNeedsPageScale(item)) {
+    const entries = pageCalibrations(project, item.pageId);
+    const active = activePageCalibration(project, item.pageId);
+    const currentScale = item.scale ?? (active ? calibrationScaleSnapshot(active.calibration) : null);
+    const assigned = item.calibrationId
+      ? entries.find((entry) => entry.id === item.calibrationId)
+      : entries.find((entry) => {
+          if (!currentScale) return false;
+          const snapshot = calibrationScaleSnapshot(entry.calibration);
+          return (
+            Math.abs(currentScale.pointsPerMeter - snapshot.pointsPerMeter) <=
+            Math.max(1, snapshot.pointsPerMeter) * 0.0005
+          );
+        }) ?? active;
+    const scaleSelect = el("select", "markups-layer-select");
+    scaleSelect.setAttribute("aria-label", `${t("status.pageScale")} · ${labelText}`);
+    scaleSelect.title = t("status.pageScale");
+    if (!assigned && currentScale) {
+      scaleSelect.append(option("", formatScaleRatio(scaleRatio(currentScale)), true));
+    } else if (!assigned) {
+      scaleSelect.append(option("", t("status.noPageScale"), true));
+    }
+    for (const entry of entries) {
+      const snapshot = calibrationScaleSnapshot(entry.calibration);
+      scaleSelect.append(
+        option(
+          entry.id,
+          `${entry.name} · ${formatScaleRatio(scaleRatio(snapshot))}`,
+          entry.id === assigned?.id,
+        ),
+      );
+    }
+    scaleSelect.disabled = locked || store.readOnly || entries.length === 0;
+    scaleSelect.addEventListener("click", (event) => event.stopPropagation());
+    scaleSelect.addEventListener("change", (event) => {
+      event.stopPropagation();
+      if (!scaleSelect.value) return;
+      store.mutate((project) => {
+        setItemCalibration(project, [ref], scaleSelect.value);
+      }, "change");
+    });
+    scaleCell.append(scaleSelect);
+  } else {
+    scaleCell.textContent = "–";
+  }
+  cells.set("scale", scaleCell);
 
   cells.set(
     "countType",
