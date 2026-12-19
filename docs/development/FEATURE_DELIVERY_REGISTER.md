@@ -18,6 +18,9 @@ This register tracks the feature work required to reach one complete, integrated
 
 | Work item | Location | Status | Notes |
 |---|---|---|---|
+| Integration build repair | PR #5; `fix/integration-build-and-dxf-test-2026-12-19` | Draft / CI validation incomplete | Repairs three TypeScript build errors and replaces an invalid assertion against compressed PDF bytes. PR CI is currently blocked at the repository-wide Prettier gate; Windows build has not yet rerun. |
+| Persistent count numbering | PR #6; `feature/count-definitions-and-incremental-counter` | Draft / CI running | Adds per-count-type persistent sequence high-water marks, stable item sequence metadata and numbered Markups labels. Parameter definitions and quantity formulas remain outstanding. |
+|---|---|---|---|
 | Zoom-preserving integration | PR #2; `integration/zoom-preserving-rebase-2026-12-16` | Draft / not approved for main | Keep open. |
 | Mixed-drawing ZIP safety inspection | PR #3; `feature/stage1-mixed-drawing-archive-2026-12-16` | Draft / partial | ZIP inspection only; no DXF/raster rendering, import preview, or project persistence integration yet. |
 | Page and named calibration / DXF unit handling | Integration baseline | Implemented previously; regression status partial | Existing focused tests were reported passing, but the full repository gate had unrelated failures. |
@@ -27,7 +30,7 @@ This register tracks the feature work required to reach one complete, integrated
 
 | ID | Feature | Branch | Depends on | Acceptance criteria | Status |
 |---|---|---|---|---|---|
-| F01 | Count definitions and persistent incremental counters | `feature/count-definitions-and-incremental-counter` | Baseline | User can define object types (column, beam, door, window, etc.), select one, place/count objects incrementally, switch types and resume each sequence. IDs are stable and never reused after deletion. |
+| F01 | Count definitions and persistent incremental counters | `feature/count-definitions-and-incremental-counter`; PR #6 | Partial implementation | Per-type sequence allocation and persistent object numbers are implemented in draft. Full parameter editing and object-definition workflow remain outstanding. |
 | F02 | Count parameters and instance data | `feature/count-parameters-and-instance-data` | F01 | Definitions have typed parameter schemas and defaults; each instance can override dimensions/attributes; bulk edit supported; object identity and source drawing/page/position persist. |
 | F03 | Formula-driven quantities and BOQ linking | `feature/formula-quantity-engine-and-boq-linking` | F01, F02 | Explicit user-defined rules generate one or more dimensionally valid BOQ quantities per source object; quantities retain provenance; edits recalculate; no automatic deduction/linking; manual BOQ adjustments are preserved. |
 | F04 | Project multi-drawing tabs | `feature/project-multidrawing-tabs` | Baseline; coordinate with F05/F06 | Multiple drawings open in one project; each drawing owns its pages, calibrations, layers and measurements; switching tabs does not leak state; save/reopen restores the project. |
@@ -57,6 +60,13 @@ Feature branches are created from the same baseline checkpoint to prevent one un
 - Known limitations and unsupported cases.
 - Windows build impact.
 - Confirmation that no unrelated feature or PDF renderer behaviour was changed.
+
+## CI findings recorded 2026-12-19
+
+- The integration commit `69524f5f56b7618ed84e8cd6b203f270f91c56d4` did not produce a valid Windows executable. Its Windows build reported an unused DXF import, a missing Markups Scale column width, and an incorrect calibration argument type. The focused DXF test also inspected compressed PDF stream bytes as raw text.
+- PR #5 addresses those specific issues. Its first CI attempt passed dependency and Rust checks but stopped at `npm run format:check`; therefore the TypeScript build fixes are not yet verified by CI.
+- PR #4's documentation-only CI run also stopped at the same repository-wide formatting gate. The five reported files were `src/io/dxfDrawing.ts`, `src/io/dxfEntities.ts`, `src/ui/markups/rowModel.ts`, `src/ui/markups/rows.ts`, and `tests/dxfDrawing.test.ts`.
+- No executable should be distributed from the current integration head until the formatting gate, TypeScript build, Windows Rust tests, and Windows executable build all pass.
 
 ## Current guardrails
 
