@@ -1,4 +1,6 @@
 import { normalizeRoom } from "../categories";
+import { calibrationScaleSnapshot, pageCalibrations } from "../calibration";
+import { itemNeedsPageScale } from "../measure";
 import { isMeasurementKind } from "../layers";
 import type { AreaMode, CountType, Project, SelectionRef } from "../types";
 import { applyItemCommand, emptyResult, type ItemCommandResult } from "./shared";
@@ -81,6 +83,24 @@ export function setItemCountQuantity(
     if (item.kind !== "count") return false;
     if (pieces > 1) item.countQuantity = pieces;
     else delete item.countQuantity;
+    return true;
+  });
+}
+
+/** Rebinds a measurement to a named page calibration without changing its geometry. */
+export function setItemCalibration(
+  project: Project,
+  refs: SelectionRef[],
+  calibrationId: string,
+): ItemCommandResult {
+  return applyItemCommand(project, refs, (item) => {
+    if (!itemNeedsPageScale(item)) return false;
+    const calibration = pageCalibrations(project, item.pageId).find(
+      (entry) => entry.id === calibrationId,
+    );
+    if (!calibration) return false;
+    item.scale = calibrationScaleSnapshot(calibration.calibration);
+    item.calibrationId = calibration.id;
     return true;
   });
 }
