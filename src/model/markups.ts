@@ -18,6 +18,7 @@ export const MARKUPS_COLUMN_IDS: MarkupsColumnId[] = [
   "page",
   "layer",
   "value",
+  "scale",
   "countType",
   "category",
   "room",
@@ -35,7 +36,7 @@ export const MARKUPS_COLUMN_LABELS: Record<MarkupsColumnId, string> = Object.fro
 ) as Record<MarkupsColumnId, string>;
 
 export function markupsColumnLabel(id: MarkupsColumnId): string {
-  return t(`markups.column.${id}` as MessageKey);
+  return id === "scale" ? t("status.pageScale") : t(`markups.column.${id}` as MessageKey);
 }
 
 export function markupsGroupPresetLabel(preset: MarkupsGroupPreset): string {
