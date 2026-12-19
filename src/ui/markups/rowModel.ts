@@ -1,4 +1,5 @@
 import { matchesFilterText, normalizeFilterQuery } from "../../model/textFilter";
+import { calibrationScaleSnapshot, itemScale, pageCalibrations, scaleRatio } from "../../model/calibration";
 import { t } from "../../i18n";
 import { categoryForItem } from "../../model/categories";
 import { countTypeLabel } from "../../model/countTypes";
@@ -8,6 +9,7 @@ import { isMeasurementKind, itemIsLocked, itemIsVisible } from "../../model/laye
 import type { MarkupsViewSettings } from "../../model/markups";
 import { itemKindLabel, itemLabel, itemMetrics } from "../../model/measure";
 import { isCountedInTakeoff } from "../../model/takeoff";
+import { formatScaleRatio } from "../../model/units";
 import { pageBuilding, pageDisplayName, pageFloor, pageNumber } from "../../model/pages";
 import {
   inspectionStatusLabel,
@@ -132,6 +134,22 @@ export function sortValue(
       return row.layer.name.toLocaleLowerCase();
     case "value":
       return itemMetrics(row.item, project)?.rawPoints ?? 0;
+    case "scale": {
+      const entries = pageCalibrations(project, row.item.pageId);
+      const assigned = row.item.calibrationId
+        ? entries.find((entry) => entry.id === row.item.calibrationId)
+        : entries.find((entry) => {
+            const snapshot = calibrationScaleSnapshot(entry.calibration);
+            const current = itemScale(row.item, project);
+            return Boolean(
+              current &&
+                Math.abs(current.pointsPerMeter - snapshot.pointsPerMeter) <=
+                  Math.max(1, snapshot.pointsPerMeter) * 0.0005,
+            );
+          });
+      const scale = assigned ? calibrationScaleSnapshot(assigned.calibration) : itemScale(row.item, project);
+      return (assigned?.name ?? (scale ? formatScaleRatio(scaleRatio(scale)) : "")).toLocaleLowerCase();
+    }
     case "countType":
       return row.item.kind === "count"
         ? countTypeLabel(project, row.item.countType).toLocaleLowerCase()
