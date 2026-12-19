@@ -417,6 +417,7 @@ export type MarkupsColumnId =
   | "page"
   | "layer"
   | "value"
+  | "scale"
   | "countType"
   | "category"
   | "room"
