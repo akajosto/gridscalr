@@ -1,5 +1,21 @@
 import { t } from "../i18n";
-import { PDFDocument, PDFName, PDFNumber, StandardFonts, rgb } from "pdf-lib";
+import {
+  PDFDocument,
+  PDFName,
+  PDFNumber,
+  PDFOperator,
+  PDFOperatorNames,
+  StandardFonts,
+  closePath,
+  concatTransformationMatrix,
+  degrees,
+  lineTo,
+  moveTo,
+  popGraphicsState,
+  pushGraphicsState,
+  rgb,
+  setFillingRgbColor,
+} from "pdf-lib";
 
 export const MAX_DXF_DRAWING_BYTES = 100 * 1024 * 1024;
 export const MAX_DXF_ENTITIES = 100_000;
@@ -24,10 +40,28 @@ interface Point {
   y: number;
 }
 
+type DxfRgb = readonly [number, number, number];
+
 type DrawCommand =
-  | { kind: "polyline"; points: Point[]; closed: boolean }
-  | { kind: "text"; point: Point; text: string; height: number }
-  | { kind: "point"; point: Point };
+  | {
+      kind: "polyline";
+      points: Point[];
+      closed: boolean;
+      color: DxfRgb;
+      lineWeightMm: number;
+    }
+  | { kind: "fill"; loops: Point[][]; color: DxfRgb }
+  | {
+      kind: "text";
+      point: Point;
+      text: string;
+      height: number;
+      rotation: number;
+      widthFactor: number;
+      fitWidth?: number;
+      color: DxfRgb;
+    }
+  | { kind: "point"; point: Point; color: DxfRgb };
 
 export interface DxfConversion {
   bytes: Uint8Array;
@@ -39,6 +73,7 @@ export interface DxfConversion {
   pageUserUnit: number;
   pageWidthPoints: number;
   pageHeightPoints: number;
+  renderedHatchCount: number;
 }
 
 function parsePairs(bytes: Uint8Array): DxfPair[] {
@@ -320,6 +355,102 @@ function cleanText(value: string): string {
     .trim();
 }
 
+
+const ACI_COLORS: Readonly<Record<number, DxfRgb>> = {
+  1: [255, 0, 0],
+  2: [255, 255, 0],
+  3: [0, 255, 0],
+  4: [0, 255, 255],
+  5: [0, 0, 255],
+  6: [255, 0, 255],
+  // ACI 7 is white on a dark CAD background; the converted PDF is white.
+  7: [0, 0, 0],
+  8: [128, 128, 128],
+  9: [192, 192, 192],
+  67: [66, 76, 38],
+  252: [102, 102, 102],
+};
+
+function entityColor(entity: DxfEntity): DxfRgb {
+  const trueColor = first(entity, 420);
+  if (trueColor !== undefined) {
+    const value = Number(trueColor);
+    if (Number.isInteger(value) && value >= 0 && value <= 0xffffff) {
+      return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff];
+    }
+  }
+  const rawIndex = Number(first(entity, 62));
+  const index =
+    Number.isInteger(rawIndex) && rawIndex !== 0 && rawIndex !== 256 ? Math.abs(rawIndex) : 7;
+  return ACI_COLORS[index] ?? [0, 0, 0];
+}
+
+function entityLineWeightMm(entity: DxfEntity): number {
+  const value = Number(first(entity, 370));
+  return Number.isFinite(value) && value >= 0 ? value / 100 : 0;
+}
+
+/** Reads SOLID HATCH polyline boundary loops, retaining holes for even-odd filling. */
+function hatchLoops(entity: DxfEntity): Point[][] {
+  const loops: Point[][] = [];
+  let index = 0;
+  while (index < entity.pairs.length) {
+    if (entity.pairs[index].code !== 92) {
+      index += 1;
+      continue;
+    }
+    const flags = Number(entity.pairs[index].value);
+    index += 1;
+    if (!Number.isInteger(flags) || (flags & 2) === 0) {
+      while (index < entity.pairs.length && entity.pairs[index].code !== 92) index += 1;
+      continue;
+    }
+
+    let closed = false;
+    const vertices: BulgedVertex[] = [];
+    while (
+      index < entity.pairs.length &&
+      entity.pairs[index].code !== 92 &&
+      ![75, 76, 98].includes(entity.pairs[index].code)
+    ) {
+      const pair = entity.pairs[index];
+      if (pair.code === 73) {
+        closed = Number(pair.value) === 1;
+        index += 1;
+        continue;
+      }
+      if (pair.code === 10) {
+        const x = Number(pair.value);
+        const yPair = entity.pairs[index + 1];
+        if (
+          Number.isFinite(x) &&
+          yPair?.code === 20 &&
+          Number.isFinite(Number(yPair.value))
+        ) {
+          const vertex: BulgedVertex = {
+            point: { x, y: Number(yPair.value) },
+            bulge: 0,
+          };
+          index += 2;
+          if (entity.pairs[index]?.code === 42) {
+            const bulge = Number(entity.pairs[index].value);
+            if (Number.isFinite(bulge)) vertex.bulge = bulge;
+            index += 1;
+          }
+          vertices.push(vertex);
+          continue;
+        }
+      }
+      index += 1;
+    }
+    if (closed && vertices.length >= 3) {
+      const points = pointsFromBulges(vertices, true);
+      if (points.length >= 4) loops.push(points);
+    }
+  }
+  return loops;
+}
+
 function toCommands(entities: readonly DxfEntity[]): {
   commands: DrawCommand[];
   skippedEntityTypes: string[];
@@ -412,9 +543,24 @@ function toCommands(entities: readonly DxfEntity[]): {
         }
         closed = true;
         break;
+      case "HATCH": {
+        if (first(entity, 2) === "SOLID" && (numeric(entity, 70) & 1) === 1) {
+          const loops = hatchLoops(entity);
+          if (loops.length) {
+            commands.push({ kind: "fill", loops, color: entityColor(entity) });
+          } else {
+            skipped.add(entity.type);
+          }
+        } else {
+          skipped.add(entity.type);
+        }
+        continue;
+      }
       case "POINT": {
         const location = point(entity, 10, 20);
-        if (location) commands.push({ kind: "point", point: location });
+        if (location) {
+          commands.push({ kind: "point", point: location, color: entityColor(entity) });
+        }
         continue;
       }
       case "TEXT":
@@ -427,11 +573,19 @@ function toCommands(entities: readonly DxfEntity[]): {
             .join(""),
         );
         if (location && text) {
+          const alignment = entity.type === "TEXT" ? point(entity, 11, 21) : null;
+          const justification = numeric(entity, 72);
           commands.push({
             kind: "text",
             point: location,
             text,
             height: Math.max(0.1, numeric(entity, 40, 2.5)),
+            rotation: numeric(entity, 50),
+            widthFactor: entity.type === "TEXT" ? Math.max(0.01, numeric(entity, 41, 1)) : 1,
+            ...(justification === 5 && alignment
+              ? { fitWidth: Math.hypot(alignment.x - location.x, alignment.y - location.y) }
+              : {}),
+            color: entityColor(entity),
           });
         }
         continue;
@@ -440,7 +594,15 @@ function toCommands(entities: readonly DxfEntity[]): {
         skipped.add(entity.type);
         continue;
     }
-    if (points.length >= 2) commands.push({ kind: "polyline", points, closed });
+    if (points.length >= 2) {
+      commands.push({
+        kind: "polyline",
+        points,
+        closed,
+        color: entityColor(entity),
+        lineWeightMm: entityLineWeightMm(entity),
+      });
+    }
   }
   return { commands, skippedEntityTypes: [...skipped].sort() };
 }
@@ -479,8 +641,9 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
   const physicalUnit = pointsPerDrawingUnit ?? 1;
   const physicalWidth = drawingWidth * physicalUnit;
   const physicalHeight = drawingHeight * physicalUnit;
+  // Keep ordinary drawings in physical PDF points. A non-unit PDF UserUnit
+  // is only needed when the physical sheet would exceed the PDF page limit.
   const scale = Math.min(
-    1,
     physicalUnit,
     MAX_PAGE_POINTS / Math.max(physicalWidth, physicalHeight),
   );
@@ -507,15 +670,37 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
     y: margin + (value.y - minY) * scale,
   });
 
+  const pdfColor = (color: DxfRgb) => rgb(color[0] / 255, color[1] / 255, color[2] / 255);
   for (const command of commands) {
     if (command.kind === "text") {
+      const location = map(command.point);
+      const size = command.height * scale;
+      const naturalWidth = font.widthOfTextAtSize(command.text, size);
+      const widthFactor = command.fitWidth
+        ? (command.fitWidth * scale) / Math.max(naturalWidth, 1e-9)
+        : command.widthFactor;
+      const angle = (command.rotation * Math.PI) / 180;
+      const cosine = Math.cos(angle);
+      const sine = Math.sin(angle);
+      const delta = widthFactor - 1;
+      const a = 1 + delta * cosine * cosine;
+      const b = delta * sine * cosine;
+      const c = b;
+      const d = 1 + delta * sine * sine;
+      const e = location.x - a * location.x - c * location.y;
+      const f = location.y - b * location.x - d * location.y;
+      if (Math.abs(widthFactor - 1) > 1e-6) {
+        page.pushOperators(pushGraphicsState(), concatTransformationMatrix(a, b, c, d, e, f));
+      }
       page.drawText(command.text, {
-        x: map(command.point).x,
-        y: map(command.point).y,
-        size: command.height * scale,
+        x: location.x,
+        y: location.y,
+        size,
         font,
-        color: rgb(0, 0, 0),
+        color: pdfColor(command.color),
+        rotate: degrees(command.rotation),
       });
+      if (Math.abs(widthFactor - 1) > 1e-6) page.pushOperators(popGraphicsState());
       continue;
     }
     if (command.kind === "point") {
@@ -524,25 +709,46 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
         x: location.x,
         y: location.y,
         size: 0.5 / pageUserUnit,
-        color: rgb(0, 0, 0),
+        color: pdfColor(command.color),
       });
       continue;
     }
+    if (command.kind === "fill") {
+      page.pushOperators(
+        pushGraphicsState(),
+        setFillingRgbColor(
+          command.color[0] / 255,
+          command.color[1] / 255,
+          command.color[2] / 255,
+        ),
+      );
+      for (const loop of command.loops) {
+        const points = loop.map(map);
+        page.pushOperators(moveTo(points[0].x, points[0].y));
+        for (let index = 1; index < points.length; index += 1) {
+          page.pushOperators(lineTo(points[index].x, points[index].y));
+        }
+        page.pushOperators(closePath());
+      }
+      page.pushOperators(PDFOperator.of(PDFOperatorNames.FillEvenOdd), popGraphicsState());
+      continue;
+    }
     const points = command.points.map(map);
+    const thickness = (command.lineWeightMm * 72) / 25.4 / pageUserUnit;
     for (let index = 1; index < points.length; index += 1) {
       page.drawLine({
         start: points[index - 1],
         end: points[index],
-        thickness: 0,
-        color: rgb(0, 0, 0),
+        thickness,
+        color: pdfColor(command.color),
       });
     }
     if (command.closed && points.length > 2) {
       page.drawLine({
         start: points[points.length - 1],
         end: points[0],
-        thickness: 0,
-        color: rgb(0, 0, 0),
+        thickness,
+        color: pdfColor(command.color),
       });
     }
   }
@@ -552,6 +758,7 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
     bytes: saved instanceof Uint8Array ? saved : new Uint8Array(saved),
     entityCount: commands.length,
     skippedEntityTypes,
+    renderedHatchCount: commands.filter((command) => command.kind === "fill").length,
     unitCode: unit.code,
     unitName: unit.name,
     pointsPerDrawingUnit,
