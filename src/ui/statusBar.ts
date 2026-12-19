@@ -305,6 +305,7 @@ function scaleItems(project: Project, actions: PanelActions): PopoverItem[] {
   const page = store.ui.page;
   const pageId = pageIdAt(project, page) ?? "";
   const calibration = pageCalibration(project, pageId);
+  const calibrations = pageCalibrations(project, pageId);
   const locked = pageScaleLocked(project, pageId);
   const items: PopoverItem[] = [
     {
@@ -313,6 +314,16 @@ function scaleItems(project: Project, actions: PanelActions): PopoverItem[] {
       action: actions.startCalibration,
       disabled: locked,
     },
+    ...(calibration
+      ? [
+          {
+            label: t("settings.scaleAddAnother"),
+            icon: "plus",
+            action: actions.startCalibration,
+            disabled: locked,
+          },
+        ]
+      : []),
     {
       label: t("status.manualScaleAction"),
       icon: "grid",
@@ -320,7 +331,6 @@ function scaleItems(project: Project, actions: PanelActions): PopoverItem[] {
       disabled: locked,
     },
   ];
-  const calibrations = pageCalibrations(project, pageId);
   if (calibrations.length > 1) {
     const activeId = calibrations.find((entry) => entry.calibration.id === calibration?.id)?.id;
     items.push(
