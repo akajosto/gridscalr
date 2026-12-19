@@ -97,6 +97,11 @@ export function normalizeCountTypes(
         label: uniqueCountTypeName(types, label),
         glyph: isCountGlyph(raw.glyph) ? raw.glyph : "other",
       };
+      if (Number.isSafeInteger(raw.nextSequence) && (raw.nextSequence ?? 0) > 0 && (raw.nextSequence ?? 0) <= 1_000_000_000) {
+        type.nextSequence = raw.nextSequence;
+      } else if (raw.nextSequence !== undefined) {
+        report?.("repairedCountTypeSequence");
+      }
       if (isCountSummaryRole(raw.summaryRole)) {
         type.summaryRole = raw.summaryRole;
       } else if (raw.summaryRole !== undefined) {
@@ -230,6 +235,27 @@ export function countTypeGlyph(project: Project, id: CountType | undefined): Cou
   return countTypeFor(project, id).glyph;
 }
 
+/** Allocates the next stable object number for one count type. The high-water mark is stored on the type, so deleting a count never reuses its number. */
+export function allocateCountSequence(project: Project, id: CountType): number {
+  const type = countTypeFor(project, id);
+  let highestExisting = 0;
+  for (const layer of project.layers) {
+    for (const item of layer.items) {
+      if (item.kind !== "count" || (item.countType ?? "other") !== type.id) continue;
+      if (Number.isSafeInteger(item.countSequence) && (item.countSequence ?? 0) > highestExisting) {
+        highestExisting = item.countSequence ?? 0;
+      }
+    }
+  }
+  const existingCount = countTypeItemCount(project, type.id);
+  const storedNext = Number.isSafeInteger(type.nextSequence) && (type.nextSequence ?? 0) > 0
+    ? type.nextSequence ?? 1
+    : existingCount + 1;
+  const sequence = Math.max(1, storedNext, highestExisting + 1, existingCount + 1);
+  type.nextSequence = sequence + 1;
+  return sequence;
+}
+
 export function countTypeItemCount(project: Project, id: CountType): number {
   let count = 0;
   for (const layer of project.layers) {
@@ -270,6 +296,7 @@ export function addCountType(
     id,
     label: uniqueCountTypeName(project.countTypes, normalizeCountTypeName(name)),
     glyph: isCountGlyph(glyph) ? glyph : "other",
+    nextSequence: 1,
   };
   project.countTypes.push(type);
   return type;
