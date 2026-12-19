@@ -150,6 +150,8 @@ export interface CountTypeDef {
   glyph: CountGlyph;
   /** Schema 28: optional role used by the summary cards. Never inferred. */
   summaryRole?: CountSummaryRole;
+  /** Next per-type object number; persists the high-water mark so deleted numbers are never reused. */
+  nextSequence?: number;
 }
 
 export type CountSummaryRole = "door" | "window" | "fixture" | "other";
@@ -275,6 +277,8 @@ export interface MarkupItem {
   countType?: CountType;
   /** Count items only. Pieces represented by this object. Missing means 1. */
   countQuantity?: number;
+  /** Count items only. Stable per-type object number assigned at placement. */
+  countSequence?: number;
   /** Symbols only: stable built-in symbol id. */
   symbolId?: string;
   /** Symbols only: plate size in PDF points. Missing means the 24 pt default. */
