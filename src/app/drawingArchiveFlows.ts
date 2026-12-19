@@ -123,7 +123,10 @@ export async function importDrawingArchiveFlow(host: DroppedDrawingHost): Promis
           );
         } else {
           initialScale = {
-            ratio: 1,
+            // The PDF coordinate system is normally normalized to points.
+            // When a huge sheet needs PDF /UserUnit, include that factor so
+            // the automatic DXF model scale remains physically exact.
+            ratio: conversion.pageUserUnit,
             name: t("dxf.modelScaleName", { unit: conversion.unitName }),
           };
         }
