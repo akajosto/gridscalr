@@ -1,24 +1,24 @@
 const MAX_COORDINATE = 1_000_000_000_000;
 const FULL_TURN = Math.PI * 2;
 
-interface DxfPair {
+export interface DxfPair {
   code: number;
   value: string;
 }
 
-interface DxfEntity {
+export interface DxfEntity {
   type: string;
   pairs: DxfPair[];
 }
 
-interface Point {
+export interface Point {
   x: number;
   y: number;
 }
 
-type DxfRgb = readonly [number, number, number];
+export type DxfRgb = readonly [number, number, number];
 
-type DrawCommand =
+export type DrawCommand =
   | {
       kind: "polyline";
       points: Point[];
