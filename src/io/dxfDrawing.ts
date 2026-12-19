@@ -23,6 +23,44 @@ export const MAX_DXF_ENTITIES = 100_000;
 const MAX_PAGE_POINTS = 14_000;
 const MAX_PDF_USER_UNIT = 75_000;
 const PAGE_MARGIN = 18;
+
+export interface DxfConversion {
+  bytes: Uint8Array;
+  entityCount: number;
+  skippedEntityTypes: string[];
+  unitCode: number | null;
+  unitName: string;
+  pointsPerDrawingUnit: number | null;
+  pageUserUnit: number;
+  pageWidthPoints: number;
+  pageHeightPoints: number;
+  renderedHatchCount: number;
+}
+
+function parsePairs(bytes: Uint8Array): DxfPair[] {
+  if (bytes.byteLength > MAX_DXF_DRAWING_BYTES) {
+    throw new Error(t("dxf.tooLarge"));
+  }
+  const signature = new TextDecoder().decode(bytes.subarray(0, 18));
+  if (signature.startsWith("AutoCAD Binary DXF")) {
+    throw new Error(t("dxf.binaryUnsupported"));
+  }
+  const text = new TextDecoder("utf-8").decode(bytes).replace(/^\uFEFF/, "");
+  const lines = text.split(/\r\n|\n|\r/);
+  if (lines.length < 4) throw new Error(t("dxf.invalid"));
+  const pairs: DxfPair[] = [];
+  for (let index = 0; index + 1 < lines.length; index += 2) {
+    const code = Number(lines[index].trim());
+    if (!Number.isInteger(code)) {
+      throw new Error(t("dxf.invalidGroupCode", { line: index + 1 }));
+    }
+    pairs.push({ code, value: lines[index + 1].trimEnd() });
+    if (pairs.length > MAX_DXF_ENTITIES * 20) {
+      throw new Error(t("dxf.tooMuchEntityData"));
+    }
+  }
+  return pairs;
+}
 interface DxfUnit {
   code: number | null;
   name: string;
@@ -121,7 +159,12 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
   }
   const bounds = commands.reduce(
     (current, command) => {
-      const points = command.kind === "polyline" ? command.points : [command.point];
+      const points =
+        command.kind === "polyline"
+          ? command.points
+          : command.kind === "fill"
+            ? command.loops.flat()
+            : [command.point];
       for (const value of points) {
         current.minX = Math.min(current.minX, value.x);
         current.maxX = Math.max(current.maxX, value.x);
