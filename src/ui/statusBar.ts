@@ -1,9 +1,11 @@
 import {
   isManualCalibration,
   pageCalibration,
+  pageCalibrations,
   pageScale,
   pageScaleLocked,
   scaleRatio,
+  setActivePageCalibration,
 } from "../model/calibration";
 import { pageIdAt } from "../model/pages";
 import {
@@ -180,10 +182,14 @@ export function updateStatus(refs: ShellRefs, actions: PanelActions): void {
   const page = store.ui.page;
   const pageId = pageIdAt(project, page) ?? "";
   const calibration = pageCalibration(project, pageId);
+  const calibrations = pageCalibrations(project, pageId);
   const scale = pageScale(project, pageId);
   const locked = pageScaleLocked(project, pageId);
   const isSheet = templateDocumentForPage(project, page) ? 1 : 0;
-  const key = `${project.id}|${pageId}|${calibration ? 1 : 0}|${locked ? 1 : 0}|${scale}|${isSheet}`;
+  const calibrationSignature = calibrations
+    .map((entry) => `${entry.id}:${entry.name}:${entry.region ? "regional" : "page"}`)
+    .join(",");
+  const key = `${project.id}|${pageId}|${calibration ? 1 : 0}|${locked ? 1 : 0}|${scale}|${calibrationSignature}|${isSheet}`;
   if (key !== scaleChipKey) {
     scaleChipKey = key;
     clear(refs.statusCalibration);
@@ -314,6 +320,28 @@ function scaleItems(project: Project, actions: PanelActions): PopoverItem[] {
       disabled: locked,
     },
   ];
+  const calibrations = pageCalibrations(project, pageId);
+  if (calibrations.length > 1) {
+    const activeId = calibrations.find((entry) => entry.calibration.id === calibration?.id)?.id;
+    items.push(
+      { separator: true },
+      {
+        label: t("status.pageScale"),
+        icon: "ruler",
+        disabled: locked,
+        children: calibrations.map((entry) => ({
+          label: `${entry.name} · ${formatScaleRatio(scaleRatio(entry.calibration) ?? 0)}`,
+          checked: entry.id === activeId,
+          disabled: locked,
+          action: () => {
+            store.mutate((current) => {
+              setActivePageCalibration(current, pageId, entry.id);
+            }, "change");
+          },
+        })),
+      },
+    );
+  }
   if (calibration) {
     items.push(
       { separator: true },
