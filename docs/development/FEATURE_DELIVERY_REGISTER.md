@@ -1,6 +1,6 @@
 # GridScalr Feature Delivery Register
 
-Last updated: 2026-12-19
+Last updated: 2026-12-20
 
 ## Purpose and merge policy
 
@@ -18,8 +18,8 @@ This register tracks the feature work required to reach one complete, integrated
 
 | Work item | Location | Status | Notes |
 |---|---|---|---|
-| Integration build repair | PR #5; `fix/integration-build-and-dxf-test-2026-12-19` | Draft / CI validation incomplete | Repairs three TypeScript build errors and replaces an invalid assertion against compressed PDF bytes. PR CI is currently blocked at the repository-wide Prettier gate; Windows build has not yet rerun. |
-| Persistent count numbering | PR #6; `feature/count-definitions-and-incremental-counter` | Draft / CI running | Adds per-count-type persistent sequence high-water marks, stable item sequence metadata and numbered Markups labels. Parameter definitions and quantity formulas remain outstanding. |
+| Integration build repair | PR #5; `fix/integration-build-and-dxf-test-2026-12-19` | Draft / formatting repaired; build validation pending | Repairs the scale-ratio argument, missing Markups Scale column width, unused DXF import and invalid compressed-PDF assertion. Prettier has now been run on all five files reported by the gate. No post-format TypeScript or Windows build result is available yet. |
+| Persistent count numbering | PR #6; `feature/count-definitions-and-incremental-counter` | Draft / formatting and file-budget repairs applied; full validation pending | Adds per-count-type persistent sequence high-water marks, stable item sequence metadata and numbered Markups labels. Extracts count contracts from src/model/types.ts to satisfy the 700-line module budget. Prettier has been run on the changed files. Parameter definitions and quantity formulas remain outstanding. |
 |---|---|---|---|
 | Zoom-preserving integration | PR #2; `integration/zoom-preserving-rebase-2026-12-16` | Draft / not approved for main | Keep open. |
 | Mixed-drawing ZIP safety inspection | PR #3; `feature/stage1-mixed-drawing-archive-2026-12-16` | Draft / partial | ZIP inspection only; no DXF/raster rendering, import preview, or project persistence integration yet. |
@@ -67,6 +67,14 @@ Feature branches are created from the same baseline checkpoint to prevent one un
 - PR #5 addresses those specific issues. Its first CI attempt passed dependency and Rust checks but stopped at `npm run format:check`; therefore the TypeScript build fixes are not yet verified by CI.
 - PR #4's documentation-only CI run also stopped at the same repository-wide formatting gate. The five reported files were `src/io/dxfDrawing.ts`, `src/io/dxfEntities.ts`, `src/ui/markups/rowModel.ts`, `src/ui/markups/rows.ts`, and `tests/dxfDrawing.test.ts`.
 - No executable should be distributed from the current integration head until the formatting gate, TypeScript build, Windows Rust tests, and Windows executable build all pass.
+
+## CI findings recorded 2026-12-20
+
+- The count feature initially exceeded the src/model/types.ts file budget (704 lines against 700). Count contracts were extracted to src/model/countTypeTypes.ts; the subsequent frontend gate reported the file-budget check passing.
+- The repository-wide Prettier gate was addressed with actual Prettier runs in GitHub Actions: five build-repair files on PR #5 and nine count/build files on PR #6. The formatter jobs completed successfully. These formatter runs are not substitutes for the normal test/build workflow.
+- PR #6's last full CI run before formatting stopped at npm run format:check; its dependency/advisory, file-budget, module-boundary, cycle, security, action-pin and documentation/site checks passed. Tests and build were skipped after the formatting failure.
+- PR #5's last normal CI run also stopped at npm run format:check. The scale/type fixes and DXF regression test have not yet been validated by a fresh TypeScript build or Windows build.
+- No fresh Windows executable has been produced from the current integration state. Keep Stage 7 user testing deferred until the Windows build and regression gates complete.
 
 ## Current guardrails
 
