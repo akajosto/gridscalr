@@ -150,7 +150,7 @@ function entityRecords(pairs: readonly DxfPair[]): DxfEntity[] {
   return entities;
 }
 
-/** Converts common ASCII DXF model-space entities into a vector PDF sheet. */
+/** Converts supported ASCII DXF model-space geometry into a vector PDF sheet, preserving physical units. */
 export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion> {
   const pairs = parsePairs(bytes);
   const unit = dxfDrawingUnit(pairs);
