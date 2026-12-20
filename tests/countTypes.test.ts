@@ -90,6 +90,18 @@ describe("count type model", () => {
     expect(allocateCountSequence(project, "door")).toBe(3);
   });
 
+  it("does not reuse a number after its count item is deleted", () => {
+    const project = makeProject();
+    const item = countItem(project, {
+      countType: "door",
+      countSequence: allocateCountSequence(project, "door"),
+    });
+    expect(item.countSequence).toBe(1);
+    const layer = layersForKind(project, "measure")[0];
+    layer.items = layer.items.filter((entry) => entry.id !== item.id);
+    expect(allocateCountSequence(project, "door")).toBe(2);
+  });
+
   it("protects built-in types from deletion", () => {
     const project = makeProject();
     expect(removeCountType(project, "door")).toEqual({ removed: false, reason: "builtin" });
