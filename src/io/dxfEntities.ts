@@ -39,7 +39,6 @@ export type DrawCommand =
     }
   | { kind: "point"; point: Point; color: DxfRgb };
 
-
 function first(entity: DxfEntity, code: number): string | undefined {
   return entity.pairs.find((pair) => pair.code === code)?.value;
 }
@@ -211,7 +210,6 @@ function cleanText(value: string): string {
     .trim();
 }
 
-
 const ACI_COLORS: Readonly<Record<number, DxfRgb>> = {
   1: [255, 0, 0],
   2: [255, 255, 0],
@@ -278,11 +276,7 @@ function hatchLoops(entity: DxfEntity): Point[][] {
       if (pair.code === 10) {
         const x = Number(pair.value);
         const yPair = entity.pairs[index + 1];
-        if (
-          Number.isFinite(x) &&
-          yPair?.code === 20 &&
-          Number.isFinite(Number(yPair.value))
-        ) {
+        if (Number.isFinite(x) && yPair?.code === 20 && Number.isFinite(Number(yPair.value))) {
           const vertex: BulgedVertex = {
             point: { x, y: Number(yPair.value) },
             bulge: 0,
@@ -462,4 +456,3 @@ export function toDxfDrawCommands(entities: readonly DxfEntity[]): {
   }
   return { commands, skippedEntityTypes: [...skipped].sort() };
 }
-
