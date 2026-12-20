@@ -240,6 +240,7 @@ export function countTypeGlyph(project: Project, id: CountType | undefined): Cou
 }
 
 /** Allocates the next stable object number for one count type. The high-water mark is stored on the type, so deleting a count never reuses its number. */
+/** Allocates a monotonic per-type number; persisted high-water marks prevent reuse after deletion. */
 export function allocateCountSequence(project: Project, id: CountType): number {
   const type = countTypeFor(project, id);
   let highestExisting = 0;
