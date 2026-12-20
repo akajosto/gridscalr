@@ -11,46 +11,24 @@ permissions:
   contents: write
 
 jobs:
-  format-build-repair:
+  format:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: fix/integration-build-and-dxf-test-2026-12-19
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx prettier --write src/io/dxfDrawing.ts src/io/dxfEntities.ts src/ui/markups/rowModel.ts src/ui/markups/rows.ts tests/dxfDrawing.test.ts
-      - name: Commit formatted build-repair files
+      - run: npx prettier --write src/model/measure.ts
+      - name: Commit formatted scale warning
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/io/dxfDrawing.ts src/io/dxfEntities.ts src/ui/markups/rowModel.ts src/ui/markups/rows.ts tests/dxfDrawing.test.ts
+          git add src/model/measure.ts
           if ! git diff --cached --quiet; then
-            git commit -m "Format integration build repair files"
-            git push origin HEAD:fix/integration-build-and-dxf-test-2026-12-19
+            git commit -m "Format named calibration scale warning"
           fi
-
-  format-count-feature:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: feature/count-definitions-and-incremental-counter
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx prettier --write src/canvas/pointer/itemFactory.ts src/io/dxfDrawing.ts src/io/dxfEntities.ts src/io/projectFile/items.ts src/model/countTypes.ts src/model/types.ts src/ui/markups/rowModel.ts src/ui/markups/rows.ts tests/dxfDrawing.test.ts tests/countTypes.test.ts
-      - name: Commit formatted count-feature files
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+akajosto@users.noreply.github.com"
-          git add src/canvas/pointer/itemFactory.ts src/io/dxfDrawing.ts src/io/dxfEntities.ts src/io/projectFile/items.ts src/model/countTypes.ts src/model/types.ts src/ui/markups/rowModel.ts src/ui/markups/rows.ts tests/dxfDrawing.test.ts tests/countTypes.test.ts
-          if ! git diff --cached --quiet; then
-            git commit -m "Format persistent count numbering changes"
-            git push origin HEAD:feature/count-definitions-and-incremental-counter
-          fi
+          git fetch origin integration/zoom-preserving-rebase-2026-12-16
+          git rebase FETCH_HEAD
+          git push origin HEAD:integration/zoom-preserving-rebase-2026-12-16
