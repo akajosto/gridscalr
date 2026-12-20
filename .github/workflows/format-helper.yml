@@ -1,34 +1,48 @@
-name: Temporary scale formatting
+name: Temporary PR formatting
 
 on:
-  push:
+  pull_request:
     branches:
       - integration/zoom-preserving-rebase-2026-12-16
+    types: [opened, synchronize, reopened]
     paths:
-      - ".github/workflows/format-helper.yml"
+      - "src/**/*.ts"
+      - "tests/**/*.ts"
 
 permissions:
   contents: write
 
 jobs:
   format:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.head.ref == 'fix/integration-build-and-dxf-test-2026-12-19' ||
+       github.event.pull_request.head.ref == 'feature/count-definitions-and-incremental-counter')
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx prettier --write src/model/measure.ts
-      - name: Commit formatted scale warning
+      - name: Format only the files failing the current PR gate
+        shell: bash
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/model/measure.ts
-          if ! git diff --cached --quiet; then
-            git commit -m "Format named calibration scale warning"
+          if [[ "${{ github.event.pull_request.head.ref }}" == "feature/count-definitions-and-incremental-counter" ]]; then
+            npx prettier --write src/canvas/pointer/itemFactory.ts src/io/dxfDrawing.ts src/io/dxfEntities.ts src/io/projectFile/items.ts src/model/countTypes.ts src/model/types.ts src/ui/markups/rowModel.ts src/ui/markups/rows.ts tests/dxfDrawing.test.ts
+            git add src/canvas/pointer/itemFactory.ts src/io/dxfDrawing.ts src/io/dxfEntities.ts src/io/projectFile/items.ts src/model/countTypes.ts src/model/types.ts src/ui/markups/rowModel.ts src/ui/markups/rows.ts tests/dxfDrawing.test.ts
+          else
+            npx prettier --write src/io/dxfDrawing.ts src/io/dxfEntities.ts src/ui/markups/rowModel.ts src/ui/markups/rows.ts tests/dxfDrawing.test.ts
+            git add src/io/dxfDrawing.ts src/io/dxfEntities.ts src/ui/markups/rowModel.ts src/ui/markups/rows.ts tests/dxfDrawing.test.ts
           fi
-          git fetch origin integration/zoom-preserving-rebase-2026-12-16
-          git rebase FETCH_HEAD
-          git push origin HEAD:integration/zoom-preserving-rebase-2026-12-16
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Apply Prettier formatting to changed files"
+            git push origin HEAD:"${{ github.event.pull_request.head.ref }}"
+          fi
