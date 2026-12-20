@@ -249,17 +249,18 @@ export function markupRowElement(
   if (itemNeedsPageScale(item)) {
     const entries = pageCalibrations(project, item.pageId);
     const active = activePageCalibration(project, item.pageId);
-    const currentScale = item.scale ?? (active ? calibrationScaleSnapshot(active.calibration) : null);
+    const currentScale =
+      item.scale ?? (active ? calibrationScaleSnapshot(active.calibration) : null);
     const assigned = item.calibrationId
       ? entries.find((entry) => entry.id === item.calibrationId)
-      : entries.find((entry) => {
+      : (entries.find((entry) => {
           if (!currentScale) return false;
           const snapshot = calibrationScaleSnapshot(entry.calibration);
           return (
             Math.abs(currentScale.pointsPerMeter - snapshot.pointsPerMeter) <=
             Math.max(1, snapshot.pointsPerMeter) * 0.0005
           );
-        }) ?? active;
+        }) ?? active);
     const scaleSelect = el("select", "markups-layer-select");
     scaleSelect.setAttribute("aria-label", `${t("status.pageScale")} · ${labelText}`);
     scaleSelect.title = t("status.pageScale");
