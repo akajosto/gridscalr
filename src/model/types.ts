@@ -1,6 +1,12 @@
 import type { AreaContour, AreaMode, AreaShape, HighlightShape } from "./areaTypes";
 import type { CountPreset, CountType, CountTypeDef } from "./countTypeTypes";
-export type { CountGlyph, CountPreset, CountSummaryRole, CountType, CountTypeDef } from "./countTypeTypes";
+export type {
+  CountGlyph,
+  CountPreset,
+  CountSummaryRole,
+  CountType,
+  CountTypeDef,
+} from "./countTypeTypes";
 import type {
   Category,
   CustomSummaryCard,

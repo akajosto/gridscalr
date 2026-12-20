@@ -1,5 +1,10 @@
 import { matchesFilterText, normalizeFilterQuery } from "../../model/textFilter";
-import { calibrationScaleSnapshot, itemScale, pageCalibrations, scaleRatio } from "../../model/calibration";
+import {
+  calibrationScaleSnapshot,
+  itemScale,
+  pageCalibrations,
+  scaleRatio,
+} from "../../model/calibration";
 import { t } from "../../i18n";
 import { categoryForItem } from "../../model/categories";
 import { countTypeLabel } from "../../model/countTypes";
@@ -143,12 +148,16 @@ export function sortValue(
             const current = itemScale(row.item, project);
             return Boolean(
               current &&
-                Math.abs(current.pointsPerMeter - snapshot.pointsPerMeter) <=
-                  Math.max(1, snapshot.pointsPerMeter) * 0.0005,
+              Math.abs(current.pointsPerMeter - snapshot.pointsPerMeter) <=
+                Math.max(1, snapshot.pointsPerMeter) * 0.0005,
             );
           });
-      const scale = assigned ? calibrationScaleSnapshot(assigned.calibration) : itemScale(row.item, project);
-      return (assigned?.name ?? (scale ? formatScaleRatio(scaleRatio(scale)) : "")).toLocaleLowerCase();
+      const scale = assigned
+        ? calibrationScaleSnapshot(assigned.calibration)
+        : itemScale(row.item, project);
+      return (
+        assigned?.name ?? (scale ? formatScaleRatio(scaleRatio(scale)) : "")
+      ).toLocaleLowerCase();
     }
     case "countType":
       return row.item.kind === "count"

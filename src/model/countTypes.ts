@@ -97,7 +97,11 @@ export function normalizeCountTypes(
         label: uniqueCountTypeName(types, label),
         glyph: isCountGlyph(raw.glyph) ? raw.glyph : "other",
       };
-      if (Number.isSafeInteger(raw.nextSequence) && (raw.nextSequence ?? 0) > 0 && (raw.nextSequence ?? 0) <= 1_000_000_000) {
+      if (
+        Number.isSafeInteger(raw.nextSequence) &&
+        (raw.nextSequence ?? 0) > 0 &&
+        (raw.nextSequence ?? 0) <= 1_000_000_000
+      ) {
         type.nextSequence = raw.nextSequence;
       } else if (raw.nextSequence !== undefined) {
         report?.("repairedCountTypeSequence");
@@ -248,9 +252,10 @@ export function allocateCountSequence(project: Project, id: CountType): number {
     }
   }
   const existingCount = countTypeItemCount(project, type.id);
-  const storedNext = Number.isSafeInteger(type.nextSequence) && (type.nextSequence ?? 0) > 0
-    ? type.nextSequence ?? 1
-    : existingCount + 1;
+  const storedNext =
+    Number.isSafeInteger(type.nextSequence) && (type.nextSequence ?? 0) > 0
+      ? (type.nextSequence ?? 1)
+      : existingCount + 1;
   const sequence = Math.max(1, storedNext, highestExisting + 1, existingCount + 1);
   type.nextSequence = sequence + 1;
   return sequence;

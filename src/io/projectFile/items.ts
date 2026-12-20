@@ -431,7 +431,9 @@ export function normalizeItem(
     showLegend,
     countType: raw.kind === "count" ? (countTypeValid ? raw.countType : "other") : undefined,
     countSequence:
-      raw.kind === "count" && Number.isSafeInteger(raw.countSequence) && (raw.countSequence ?? 0) > 0
+      raw.kind === "count" &&
+      Number.isSafeInteger(raw.countSequence) &&
+      (raw.countSequence ?? 0) > 0
         ? Math.min(1_000_000_000, raw.countSequence ?? 1)
         : undefined,
     countQuantity:

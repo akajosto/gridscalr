@@ -1,5 +1,11 @@
 import { t } from "../i18n";
-import { toDxfDrawCommands, type DxfEntity, type DxfPair, type Point, type DxfRgb } from "./dxfEntities";
+import {
+  toDxfDrawCommands,
+  type DxfEntity,
+  type DxfPair,
+  type Point,
+  type DxfRgb,
+} from "./dxfEntities";
 import {
   PDFDocument,
   PDFName,
@@ -185,10 +191,7 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
   const physicalHeight = drawingHeight * physicalUnit;
   // Keep ordinary drawings in physical PDF points. A non-unit PDF UserUnit
   // is only needed when the physical sheet would exceed the PDF page limit.
-  const scale = Math.min(
-    physicalUnit,
-    MAX_PAGE_POINTS / Math.max(physicalWidth, physicalHeight),
-  );
+  const scale = Math.min(physicalUnit, MAX_PAGE_POINTS / Math.max(physicalWidth, physicalHeight));
   const pageUserUnit = physicalUnit / scale;
   if (!Number.isFinite(pageUserUnit) || pageUserUnit > MAX_PDF_USER_UNIT) {
     throw new Error(t("dxf.extentTooLargeForPhysicalScale"));
@@ -258,11 +261,7 @@ export async function dxfDrawingToPdf(bytes: Uint8Array): Promise<DxfConversion>
     if (command.kind === "fill") {
       page.pushOperators(
         pushGraphicsState(),
-        setFillingRgbColor(
-          command.color[0] / 255,
-          command.color[1] / 255,
-          command.color[2] / 255,
-        ),
+        setFillingRgbColor(command.color[0] / 255, command.color[1] / 255, command.color[2] / 255),
       );
       for (const loop of command.loops) {
         const points = loop.map(map);

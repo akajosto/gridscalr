@@ -100,7 +100,8 @@ export function createItemInStore(
     const category = isMeasure
       ? measurementCategory(project, store.ui.measureCategoryId)
       : undefined;
-    const countType = kind === "count" ? countTypeFor(project, store.ui.measureCountType) : undefined;
+    const countType =
+      kind === "count" ? countTypeFor(project, store.ui.measureCountType) : undefined;
     const countSequence = countType ? allocateCountSequence(project, countType.id) : undefined;
     const highlightShape = kind === "highlight" ? (options.highlightShape ?? "stroke") : undefined;
     const shapeLike = kind === "rect" || kind === "ellipse";
