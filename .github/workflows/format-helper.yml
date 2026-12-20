@@ -14,20 +14,20 @@ jobs:
   format:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx prettier --write src/model/measure.ts
-      - name: Commit formatted scale warning
+      - run: npx prettier --write src/io/dxfDrawing.ts src/io/dxfEntities.ts src/ui/markups/rowModel.ts src/ui/markups/rows.ts tests/dxfDrawing.test.ts
+      - name: Commit formatted files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/model/measure.ts
+          git add src/io/dxfDrawing.ts src/io/dxfEntities.ts src/ui/markups/rowModel.ts src/ui/markups/rows.ts tests/dxfDrawing.test.ts
           if ! git diff --cached --quiet; then
-            git commit -m "Format named calibration scale warning"
+            git commit -m "Format integration build repair files"
           fi
           git fetch origin integration/zoom-preserving-rebase-2026-12-16
           git rebase FETCH_HEAD
