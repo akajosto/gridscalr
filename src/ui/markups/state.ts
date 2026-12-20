@@ -13,6 +13,7 @@ export const COLUMN_WIDTHS: Record<MarkupsColumnId, number> = {
   page: 5,
   layer: 11,
   value: 6,
+  scale: 8,
   countType: 8,
   category: 8,
   room: 6,

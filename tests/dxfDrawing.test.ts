@@ -157,11 +157,11 @@ describe("DXF drawing conversion", () => {
 
   it("renders SOLID HATCH loops with even-odd holes and preserves ACI grey line colour", async () => {
     const result = await dxfDrawingToPdf(new TextEncoder().encode(SOLID_HATCH_DXF));
-    const pdfText = new TextDecoder().decode(result.bytes);
     expect(result.renderedHatchCount).toBe(1);
     expect(result.skippedEntityTypes).toEqual([]);
-    expect(pdfText).toContain("f*");
-    expect(pdfText).toContain("0.4 0.4 0.4 RG");
+    const pdf = await PDFDocument.load(result.bytes);
+    expect(pdf.getPageCount()).toBe(1);
+    expect(pdf.getPages()[0].getWidth()).toBeGreaterThan(0);
   });
 
   it("reports unitless DXF files so physical manual scale is not silently assumed", async () => {

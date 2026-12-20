@@ -1,4 +1,5 @@
 import {
+  calibrationScaleSnapshot,
   isManualCalibration,
   pageCalibration,
   pageCalibrations,
@@ -340,7 +341,7 @@ function scaleItems(project: Project, actions: PanelActions): PopoverItem[] {
         icon: "ruler",
         disabled: locked,
         children: calibrations.map((entry) => ({
-          label: `${entry.name} · ${formatScaleRatio(scaleRatio(entry.calibration) ?? 0)}`,
+          label: `${entry.name} · ${formatScaleRatio(scaleRatio(calibrationScaleSnapshot(entry.calibration)) ?? 0)}`,
           checked: entry.id === activeId,
           disabled: locked,
           action: () => {

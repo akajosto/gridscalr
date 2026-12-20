@@ -186,7 +186,10 @@ export function itemScaleWarning(item: MarkupItem, project: Project): string | n
 
 export function itemLabel(item: MarkupItem, project: Project): string {
   if (item.label) return item.label;
-  if (item.kind === "count") return countTypeLabel(project, item.countType);
+  if (item.kind === "count") {
+    const type = countTypeLabel(project, item.countType);
+    return item.countSequence ? `${type} ${String(item.countSequence).padStart(3, "0")}` : type;
+  }
   const metrics = itemMetrics(item, project);
   if (metrics) return metrics.primary;
   if (item.kind === "text" || item.kind === "textbox") {

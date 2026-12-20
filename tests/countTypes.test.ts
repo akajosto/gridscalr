@@ -4,9 +4,10 @@ import { pageIdFor, withTestPageIds } from "./helpers/pages";
 import { setLanguagePreference } from "../src/i18n";
 import { addItem, createProject, defaultDocument, layersForKind } from "../src/model/layers";
 import { calculateQuantities } from "../src/model/quantity";
-import { itemMetrics } from "../src/model/measure";
+import { itemLabel, itemMetrics } from "../src/model/measure";
 import {
   addCountPreset,
+  allocateCountSequence,
   addCountType,
   countPresetLabel,
   countQuantityOf,
@@ -78,6 +79,17 @@ describe("count type model", () => {
     expect(project.countTypes.some((entry) => entry.id === type!.id)).toBe(false);
   });
 
+  it("allocates persistent per-type object numbers without reusing deleted numbers", () => {
+    const project = makeProject();
+    expect(allocateCountSequence(project, "door")).toBe(1);
+    expect(allocateCountSequence(project, "window")).toBe(1);
+    expect(allocateCountSequence(project, "door")).toBe(2);
+    const normalized = normalizeCountTypes(project.countTypes);
+    expect(normalized.find((entry) => entry.id === "door")?.nextSequence).toBe(3);
+    project.countTypes = normalized;
+    expect(allocateCountSequence(project, "door")).toBe(3);
+  });
+
   it("protects built-in types from deletion", () => {
     const project = makeProject();
     expect(removeCountType(project, "door")).toEqual({ removed: false, reason: "builtin" });
@@ -126,6 +138,14 @@ describe("count quantities", () => {
     expect(countQuantityOf({ countQuantity: -3 })).toBe(1);
     expect(countQuantityOf({ countQuantity: 2.4 })).toBe(2);
     expect(countQuantityOf({ countQuantity: Number.NaN })).toBe(1);
+  });
+
+  it("shows the stable object number in the markup label", () => {
+    const project = makeProject();
+    const item = countItem(project, { countType: "door", countSequence: 7 });
+    expect(itemLabel(item, project)).toBe("Door 007");
+    item.label = "Entrance A";
+    expect(itemLabel(item, project)).toBe("Entrance A");
   });
 
   it("uses the quantity in item metrics and quantity rows", () => {

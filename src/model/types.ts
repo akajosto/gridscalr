@@ -1,4 +1,6 @@
 import type { AreaContour, AreaMode, AreaShape, HighlightShape } from "./areaTypes";
+import type { CountPreset, CountType, CountTypeDef } from "./countTypeTypes";
+export type { CountGlyph, CountPreset, CountSummaryRole, CountType, CountTypeDef } from "./countTypeTypes";
 import type {
   Category,
   CustomSummaryCard,
@@ -67,8 +69,6 @@ export type LayerKind = "measure" | "draw";
 
 export type MeasurementKind =
   "length" | "area" | "count" | "radius" | "diameter" | "arc" | "angle" | "slope" | "volume";
-export type CountType = string;
-export type CountGlyph = "door" | "window" | "radiator" | "fixture" | "other";
 export type SignSymbolCategory = "fire" | "egress" | "hvac" | "electrical" | "building" | "waste";
 
 /** Categories shared by the facility signs and the schematic equipment sets. */
@@ -138,29 +138,6 @@ export interface ImageRef {
 export interface Point {
   x: number;
   y: number;
-}
-
-/** One count type available in the project. Order is display order. */
-export interface CountTypeDef {
-  /** Stable id stored on count items. Never reused. */
-  id: CountType;
-  /** Editable display name, unique per project, case-insensitive. */
-  label: string;
-  /** One of the built-in count glyphs. */
-  glyph: CountGlyph;
-  /** Schema 28: optional role used by the summary cards. Never inferred. */
-  summaryRole?: CountSummaryRole;
-}
-
-export type CountSummaryRole = "door" | "window" | "fixture" | "other";
-
-/** Reusable count settings: type, category, room and default pieces. */
-export interface CountPreset {
-  id: string;
-  countType: CountType;
-  categoryId: string;
-  room: string;
-  quantity: number;
 }
 
 export interface ScaleSnapshot {
@@ -275,6 +252,8 @@ export interface MarkupItem {
   countType?: CountType;
   /** Count items only. Pieces represented by this object. Missing means 1. */
   countQuantity?: number;
+  /** Count items only. Stable per-type object number assigned at placement. */
+  countSequence?: number;
   /** Symbols only: stable built-in symbol id. */
   symbolId?: string;
   /** Symbols only: plate size in PDF points. Missing means the 24 pt default. */

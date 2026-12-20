@@ -17,6 +17,7 @@ import {
 } from "../../model/layers";
 import { buildLayerHierarchy } from "../../model/layerHierarchy";
 import { defaultRailRows, RAIL_ROW_SPACING } from "../../model/rail";
+import { allocateCountSequence, countTypeFor } from "../../model/countTypes";
 import { DEFAULT_MEASUREMENT_STROKE_WIDTH } from "../../model/style";
 import { stampStatusColor } from "../../model/stamps";
 import type {
@@ -99,6 +100,8 @@ export function createItemInStore(
     const category = isMeasure
       ? measurementCategory(project, store.ui.measureCategoryId)
       : undefined;
+    const countType = kind === "count" ? countTypeFor(project, store.ui.measureCountType) : undefined;
+    const countSequence = countType ? allocateCountSequence(project, countType.id) : undefined;
     const highlightShape = kind === "highlight" ? (options.highlightShape ?? "stroke") : undefined;
     const shapeLike = kind === "rect" || kind === "ellipse";
     const filledShape = !isMeasure && shapeLike && style.shapeFill === "filled";
@@ -182,7 +185,8 @@ export function createItemInStore(
       areaShape:
         kind === "area" || kind === "volume" ? (options.areaShape ?? "polygon") : undefined,
       areaContours: kind === "area" ? options.areaContours : undefined,
-      countType: kind === "count" ? store.ui.measureCountType : undefined,
+      countType: countType?.id,
+      countSequence,
       countQuantity:
         kind === "count" && store.ui.measureCountQuantity > 1
           ? store.ui.measureCountQuantity

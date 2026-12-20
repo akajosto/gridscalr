@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import { toDxfDrawCommands, type DxfEntity, type DxfPair, type Point, type DrawCommand, type DxfRgb } from "./dxfEntities";
+import { toDxfDrawCommands, type DxfEntity, type DxfPair, type Point, type DxfRgb } from "./dxfEntities";
 import {
   PDFDocument,
   PDFName,
