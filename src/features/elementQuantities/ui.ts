@@ -91,6 +91,7 @@ function parseOutputs(
       } catch (error) {
         throw new Error(
           `Output line ${index + 1}: ${error instanceof Error ? error.message : "invalid formula"}`,
+          { cause: error },
         );
       }
       const previous = existing.find(
