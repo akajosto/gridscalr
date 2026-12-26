@@ -1,5 +1,6 @@
 import type { Project } from "./types";
 import { itemIsVisible } from "./layers";
+import { buildLayerHierarchy } from "./layerHierarchy";
 
 /**
  * User-defined element-to-BOQ quantity rules.
@@ -280,10 +281,11 @@ export function quantityFormulaForAudit(expression: string): string {
 export function projectElementQuantityContributions(project: Project): QuantityContribution[] {
   const definitions = new Map(project.elementDefinitions.map((definition) => [definition.id, definition]));
   const contributions: QuantityContribution[] = [];
+  const hierarchy = buildLayerHierarchy(project.layers);
   for (const layer of project.layers) {
     for (const item of layer.items) {
       if (item.kind !== "count" || !item.elementDefinitionId || item.excludedFromTakeoff) continue;
-      if (!itemIsVisible(item, layer)) continue;
+      if (!itemIsVisible(item, layer, hierarchy)) continue;
       const definition = definitions.get(item.elementDefinitionId);
       if (!definition) continue;
       const instance: ElementInstance = {
