@@ -373,11 +373,17 @@ export function measuredMarkupQuantities(project: Project): Map<string, Measured
   forEachMeasuredItem(project, { page: "all", includeHidden: true }, (entry) => {
     const value = Math.abs(entry.gross || entry.deduction);
     const unit =
-      entry.type === "length" ? units.length :
-      entry.type === "area" ? units.area :
-      entry.type === "volume" ? units.volume :
-      entry.type === "angle" ? "°" :
-      entry.type === "slope" ? "%" : t("unit.pcs");
+      entry.type === "length"
+        ? units.length
+        : entry.type === "area"
+          ? units.area
+          : entry.type === "volume"
+            ? units.volume
+            : entry.type === "angle"
+              ? "°"
+              : entry.type === "slope"
+                ? "%"
+                : t("unit.pcs");
     result.set(entry.item.id, { value, unit, type: entry.type });
   });
   return result;

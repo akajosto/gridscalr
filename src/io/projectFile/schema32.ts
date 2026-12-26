@@ -1,15 +1,26 @@
 /** Schema 31 → 32: user-defined QS element definitions and item parameter overrides. */
-export interface Schema32MigrationResult { droppedElementDefinitions: number; droppedBoqItems: number; droppedMarkupBoqLinks: number; }
+export interface Schema32MigrationResult {
+  droppedElementDefinitions: number;
+  droppedBoqItems: number;
+  droppedMarkupBoqLinks: number;
+}
 
 export function migrateToSchema32(
   raw: Record<string, unknown>,
   schemaVersion: number,
 ): Schema32MigrationResult {
-  if (schemaVersion >= 32) return { droppedElementDefinitions: 0, droppedBoqItems: 0, droppedMarkupBoqLinks: 0 };
+  if (schemaVersion >= 32)
+    return { droppedElementDefinitions: 0, droppedBoqItems: 0, droppedMarkupBoqLinks: 0 };
   const droppedElementDefinitions = Array.isArray(raw.elementDefinitions)
     ? raw.elementDefinitions.length
-    : raw.elementDefinitions === undefined ? 0 : 1;
-  const droppedBoqItems = Array.isArray(raw.boqItems) ? raw.boqItems.length : raw.boqItems === undefined ? 0 : 1;
+    : raw.elementDefinitions === undefined
+      ? 0
+      : 1;
+  const droppedBoqItems = Array.isArray(raw.boqItems)
+    ? raw.boqItems.length
+    : raw.boqItems === undefined
+      ? 0
+      : 1;
   delete raw.elementDefinitions;
   delete raw.boqItems;
   let droppedMarkupBoqLinks = 0;

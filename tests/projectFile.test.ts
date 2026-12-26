@@ -76,22 +76,34 @@ describe("project files", () => {
 
   it("round-trips user-defined QS element definitions and count-instance parameters", () => {
     const project = makeProject();
-    project.boqItems = [{ id: "boq-paint", code: "P-01", description: "Door painting", trade: "Painting", unit: "m2" }];
-    project.elementDefinitions = [{
-      id: "door-single",
-      label: "D01 Single leaf door",
-      parameters: [{ id: "width", label: "Width", unit: "m", defaultValue: 0.9 }],
-      outputs: [{
-        id: "paint",
-        label: "Door painting",
-        unit: "m2",
-        boqItemId: "boq-paint",
-        formula: "=2*width*2.1",
-        sign: "add",
-        enabled: true,
+    project.boqItems = [
+      {
+        id: "boq-paint",
+        code: "P-01",
+        description: "Door painting",
         trade: "Painting",
-      }],
-    }];
+        unit: "m2",
+      },
+    ];
+    project.elementDefinitions = [
+      {
+        id: "door-single",
+        label: "D01 Single leaf door",
+        parameters: [{ id: "width", label: "Width", unit: "m", defaultValue: 0.9 }],
+        outputs: [
+          {
+            id: "paint",
+            label: "Door painting",
+            unit: "m2",
+            boqItemId: "boq-paint",
+            formula: "=2*width*2.1",
+            sign: "add",
+            enabled: true,
+            trade: "Painting",
+          },
+        ],
+      },
+    ];
     const count: MarkupItem = {
       id: "door-01",
       pageId: pageIdFor(1),
@@ -101,7 +113,17 @@ describe("project files", () => {
       strokeWidth: 2,
       elementDefinitionId: "door-single",
       elementParameters: { width: 1.0 },
-      boqLinks: [{ id: "manual-link", label: "Manual count output", boqItemId: "boq-paint", unit: "m2", formula: "=Measured", sign: "add", enabled: true }],
+      boqLinks: [
+        {
+          id: "manual-link",
+          label: "Manual count output",
+          boqItemId: "boq-paint",
+          unit: "m2",
+          formula: "=Measured",
+          sign: "add",
+          enabled: true,
+        },
+      ],
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.000Z",
     };
@@ -109,8 +131,13 @@ describe("project files", () => {
     const restored = parseProject(serializeProject(project));
     expect(restored.elementDefinitions).toEqual(project.elementDefinitions);
     expect(restored.boqItems).toEqual(project.boqItems);
-    expect(restored.layers.flatMap((layer) => layer.items).find((item) => item.id === "door-01"))
-      .toMatchObject({ elementDefinitionId: "door-single", elementParameters: { width: 1 }, boqLinks: [{ id: "manual-link", boqItemId: "boq-paint", formula: "=Measured" }] });
+    expect(
+      restored.layers.flatMap((layer) => layer.items).find((item) => item.id === "door-01"),
+    ).toMatchObject({
+      elementDefinitionId: "door-single",
+      elementParameters: { width: 1 },
+      boqLinks: [{ id: "manual-link", boqItemId: "boq-paint", formula: "=Measured" }],
+    });
   });
 
   it("round-trips multiple named page calibrations and measurement references", () => {

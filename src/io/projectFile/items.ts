@@ -335,37 +335,65 @@ export function normalizeItem(
           : undefined;
   const categoryValid = typeof raw.categoryId === "string" && categoryIds.has(raw.categoryId);
   if (isMeasure && !categoryValid) report?.("repairedItemCategory");
-  const boqLinks: MarkupQuantityLink[] =
-    isMeasure
-      ? (Array.isArray(raw.boqLinks) ? raw.boqLinks : []).slice(0, 100).flatMap((entry) => {
-          if (typeof entry !== "object" || entry === null) return [];
-          const link = entry as Partial<MarkupQuantityLink>;
-          const id = typeof link.id === "string" ? link.id.trim().slice(0, 80) : "";
-          const label = typeof link.label === "string" ? link.label.trim().slice(0, 120) : "";
-          const boqItemId = typeof link.boqItemId === "string" ? link.boqItemId.trim().slice(0, 80) : "";
-          const unit = typeof link.unit === "string" ? link.unit.trim().slice(0, 24) : "";
-          const formula = typeof link.formula === "string" ? link.formula.trim().slice(0, 500) : "";
-          if (!/^[A-Za-z0-9_-]+$/.test(id) || !label || !boqItemId || !unit || !formula) return [];
-          const parameters = typeof link.parameters === "object" && link.parameters !== null
-            ? Object.fromEntries(Object.entries(link.parameters).filter(([key, value]) =>
-                /^[A-Za-z_][A-Za-z0-9_]*$/.test(key) && typeof value === "number" && Number.isFinite(value)).slice(0, 100))
+  const boqLinks: MarkupQuantityLink[] = isMeasure
+    ? (Array.isArray(raw.boqLinks) ? raw.boqLinks : []).slice(0, 100).flatMap((entry) => {
+        if (typeof entry !== "object" || entry === null) return [];
+        const link = entry as Partial<MarkupQuantityLink>;
+        const id = typeof link.id === "string" ? link.id.trim().slice(0, 80) : "";
+        const label = typeof link.label === "string" ? link.label.trim().slice(0, 120) : "";
+        const boqItemId =
+          typeof link.boqItemId === "string" ? link.boqItemId.trim().slice(0, 80) : "";
+        const unit = typeof link.unit === "string" ? link.unit.trim().slice(0, 24) : "";
+        const formula = typeof link.formula === "string" ? link.formula.trim().slice(0, 500) : "";
+        if (!/^[A-Za-z0-9_-]+$/.test(id) || !label || !boqItemId || !unit || !formula) return [];
+        const parameters =
+          typeof link.parameters === "object" && link.parameters !== null
+            ? Object.fromEntries(
+                Object.entries(link.parameters)
+                  .filter(
+                    ([key, value]) =>
+                      /^[A-Za-z_][A-Za-z0-9_]*$/.test(key) &&
+                      typeof value === "number" &&
+                      Number.isFinite(value),
+                  )
+                  .slice(0, 100),
+              )
             : undefined;
-          const parameterUnits = typeof link.parameterUnits === "object" && link.parameterUnits !== null
-            ? Object.fromEntries(Object.entries(link.parameterUnits).filter(([key, value]) =>
-                /^[A-Za-z_][A-Za-z0-9_]*$/.test(key) && typeof value === "string" && value.trim()).slice(0, 100)
-              .map(([key, value]) => [key, (value as string).trim().slice(0, 24)]))
+        const parameterUnits =
+          typeof link.parameterUnits === "object" && link.parameterUnits !== null
+            ? Object.fromEntries(
+                Object.entries(link.parameterUnits)
+                  .filter(
+                    ([key, value]) =>
+                      /^[A-Za-z_][A-Za-z0-9_]*$/.test(key) &&
+                      typeof value === "string" &&
+                      value.trim(),
+                  )
+                  .slice(0, 100)
+                  .map(([key, value]) => [key, (value as string).trim().slice(0, 24)]),
+              )
             : undefined;
-          return [{
-            id, label, boqItemId, unit, formula,
-            sign: link.sign === "deduct" ? "deduct" as const : "add" as const,
+        return [
+          {
+            id,
+            label,
+            boqItemId,
+            unit,
+            formula,
+            sign: link.sign === "deduct" ? ("deduct" as const) : ("add" as const),
             enabled: link.enabled !== false,
-            ...(typeof link.trade === "string" && link.trade.trim() ? { trade: link.trade.trim().slice(0, 100) } : {}),
-            ...(typeof link.measurementRule === "string" && link.measurementRule.trim() ? { measurementRule: link.measurementRule.trim().slice(0, 500) } : {}),
+            ...(typeof link.trade === "string" && link.trade.trim()
+              ? { trade: link.trade.trim().slice(0, 100) }
+              : {}),
+            ...(typeof link.measurementRule === "string" && link.measurementRule.trim()
+              ? { measurementRule: link.measurementRule.trim().slice(0, 500) }
+              : {}),
             ...(parameters && Object.keys(parameters).length ? { parameters } : {}),
             ...(parameterUnits && Object.keys(parameterUnits).length ? { parameterUnits } : {}),
-          }];
-        })
-      : [];
+          },
+        ];
+      })
+    : [];
   const uniqueBoqLinkIds = new Set<string>();
   const normalizedBoqLinks = boqLinks.filter((link) => {
     if (uniqueBoqLinkIds.has(link.id)) return false;
@@ -470,12 +498,25 @@ export function normalizeItem(
     countType: raw.kind === "count" ? (countTypeValid ? raw.countType : "other") : undefined,
     boqLinks: normalizedBoqLinks.length ? normalizedBoqLinks : undefined,
     elementDefinitionId:
-      raw.kind === "count" && typeof raw.elementDefinitionId === "string" && raw.elementDefinitionId.trim()
+      raw.kind === "count" &&
+      typeof raw.elementDefinitionId === "string" &&
+      raw.elementDefinitionId.trim()
         ? raw.elementDefinitionId.trim().slice(0, 80)
         : undefined,
     elementParameters:
-      raw.kind === "count" && typeof raw.elementParameters === "object" && raw.elementParameters !== null
-        ? Object.fromEntries(Object.entries(raw.elementParameters as Record<string, unknown>).filter((entry): entry is [string, number] => /^[A-Za-z_][A-Za-z0-9_]*$/.test(entry[0]) && typeof entry[1] === "number" && Number.isFinite(entry[1])).slice(0, 100))
+      raw.kind === "count" &&
+      typeof raw.elementParameters === "object" &&
+      raw.elementParameters !== null
+        ? Object.fromEntries(
+            Object.entries(raw.elementParameters as Record<string, unknown>)
+              .filter(
+                (entry): entry is [string, number] =>
+                  /^[A-Za-z_][A-Za-z0-9_]*$/.test(entry[0]) &&
+                  typeof entry[1] === "number" &&
+                  Number.isFinite(entry[1]),
+              )
+              .slice(0, 100),
+          )
         : undefined,
     countSequence:
       raw.kind === "count" &&

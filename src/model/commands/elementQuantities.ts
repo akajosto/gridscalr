@@ -7,18 +7,12 @@ import { touch } from "./shared";
 import type { Project } from "../types";
 
 /** Replaces the project BOQ register as one undoable command. */
-export function setBoqItemRegister(
-  project: Project,
-  items: BoqItemDefinition[],
-): void {
+export function setBoqItemRegister(project: Project, items: BoqItemDefinition[]): void {
   project.boqItems = items;
 }
 
 /** Inserts or replaces one count-typology QS definition by its stable ID. */
-export function upsertElementDefinition(
-  project: Project,
-  definition: ElementDefinition,
-): void {
+export function upsertElementDefinition(project: Project, definition: ElementDefinition): void {
   const index = project.elementDefinitions.findIndex((entry) => entry.id === definition.id);
   if (index < 0) project.elementDefinitions.push(definition);
   else project.elementDefinitions[index] = definition;

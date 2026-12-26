@@ -141,36 +141,59 @@ describe("XLSX quantity workbook", () => {
     expect(notes).toContain("abc123");
   });
 
-
   it("exports generated element formulas, parameters and live Excel formula cells", () => {
     const project = makeProject();
-    project.boqItems = [{ id: "boq-plaster", code: "PL-01", description: "Internal wall plaster", unit: "m2", trade: "Plastering" }];
-    project.elementDefinitions = [{
-      id: "door-single",
-      label: "D01 Single leaf door",
-      parameters: [
-        { id: "width", label: "Width", unit: "m", defaultValue: 0.9 },
-        { id: "height", label: "Height", unit: "m", defaultValue: 2.1 },
-      ],
-      outputs: [{
-        id: "plaster-deduction",
-        label: "Wall plaster deduction",
-        trade: "Plastering",
-        boqItemId: "boq-plaster",
+    project.boqItems = [
+      {
+        id: "boq-plaster",
+        code: "PL-01",
+        description: "Internal wall plaster",
         unit: "m2",
-        formula: "=width*height",
-        sign: "deduct",
-        enabled: true,
-      }],
-    }];
+        trade: "Plastering",
+      },
+    ];
+    project.elementDefinitions = [
+      {
+        id: "door-single",
+        label: "D01 Single leaf door",
+        parameters: [
+          { id: "width", label: "Width", unit: "m", defaultValue: 0.9 },
+          { id: "height", label: "Height", unit: "m", defaultValue: 2.1 },
+        ],
+        outputs: [
+          {
+            id: "plaster-deduction",
+            label: "Wall plaster deduction",
+            trade: "Plastering",
+            boqItemId: "boq-plaster",
+            unit: "m2",
+            formula: "=width*height",
+            sign: "deduct",
+            enabled: true,
+          },
+        ],
+      },
+    ];
     add(project, "count", {
       elementDefinitionId: "door-single",
       elementParameters: { width: 1.0 },
     });
     add(project, "area", {
-      boqLinks: [{ id: "manual-wall-area", label: "Measured wall plaster", boqItemId: "boq-plaster", unit: "m2", formula: "=Measured", sign: "add", enabled: true }],
+      boqLinks: [
+        {
+          id: "manual-wall-area",
+          label: "Measured wall plaster",
+          boqItemId: "boq-plaster",
+          unit: "m2",
+          formula: "=Measured",
+          sign: "add",
+          enabled: true,
+        },
+      ],
     });
-    const files = unzipSync(exportQuantityWorkbook(project, buildQuantityReport(project, { generatedAt: GENERATED })));
+    const files = unzipSync(
+      exportQuantityWorkbook(project, buildQuantityReport(project, { generatedAt: GENERATED })),
+    );
     const audit = strFromU8(files["xl/worksheets/sheet6.xml"]);
     expect(audit).toContain("D01 Single leaf door");
     expect(audit).toContain("Wall plaster deduction");

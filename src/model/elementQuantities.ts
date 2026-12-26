@@ -126,7 +126,10 @@ function tokenize(expression: string): Token[] {
   while (index < expression.length) {
     const rest = expression.slice(index);
     const whitespace = /^\\s+/.exec(rest);
-    if (whitespace) { index += whitespace[0].length; continue; }
+    if (whitespace) {
+      index += whitespace[0].length;
+      continue;
+    }
     const number = /^(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?/i.exec(rest);
     if (number) {
       const value = Number(number[0]);
@@ -153,9 +156,18 @@ function tokenize(expression: string): Token[] {
 }
 
 const FORMULA_FUNCTIONS: Record<string, (args: number[]) => number> = {
-  ABS: (args) => { if (args.length !== 1) throw new Error("ABS expects one argument"); return Math.abs(args[0]); },
-  MIN: (args) => { if (!args.length) throw new Error("MIN expects at least one argument"); return Math.min(...args); },
-  MAX: (args) => { if (!args.length) throw new Error("MAX expects at least one argument"); return Math.max(...args); },
+  ABS: (args) => {
+    if (args.length !== 1) throw new Error("ABS expects one argument");
+    return Math.abs(args[0]);
+  },
+  MIN: (args) => {
+    if (!args.length) throw new Error("MIN expects at least one argument");
+    return Math.min(...args);
+  },
+  MAX: (args) => {
+    if (!args.length) throw new Error("MAX expects at least one argument");
+    return Math.max(...args);
+  },
   ROUND: (args) => {
     if (args.length < 1 || args.length > 2) throw new Error("ROUND expects one or two arguments");
     const factor = 10 ** (args[1] ?? 0);
@@ -184,7 +196,9 @@ export function evaluateQuantityFormula(
   expression: string,
   parameters: Readonly<Record<string, number>>,
 ): number {
-  const normalized = expression.trim().startsWith("=") ? expression.trim().slice(1) : expression.trim();
+  const normalized = expression.trim().startsWith("=")
+    ? expression.trim().slice(1)
+    : expression.trim();
   const tokens = tokenize(normalized);
   let cursor = 0;
   const peek = () => tokens[cursor];
@@ -222,7 +236,8 @@ export function evaluateQuantityFormula(
         const fn = FORMULA_FUNCTIONS[token.value.toUpperCase()];
         if (!fn) throw new Error(`Unsupported formula function: ${token.value}`);
         const result = fn(args);
-        if (!Number.isFinite(result)) throw new Error(`Formula function ${token.value} returned a non-finite value`);
+        if (!Number.isFinite(result))
+          throw new Error(`Formula function ${token.value} returned a non-finite value`);
         return result;
       }
       const value = parameters[token.value];
@@ -269,17 +284,27 @@ export function evaluateQuantityFormula(
   const comparison = (): number => {
     const left = additive();
     const token = peek();
-    if (!token || token.kind !== "operator" || !["<", ">", "<=", ">=", "=", "<>"].includes(token.value)) {
+    if (
+      !token ||
+      token.kind !== "operator" ||
+      !["<", ">", "<=", ">=", "=", "<>"].includes(token.value)
+    ) {
       return left;
     }
     const operator = (take() as Extract<Token, { kind: "operator" }>).value;
     const right = additive();
     const matches =
-      operator === "<" ? left < right :
-      operator === ">" ? left > right :
-      operator === "<=" ? left <= right :
-      operator === ">=" ? left >= right :
-      operator === "=" ? left === right : left !== right;
+      operator === "<"
+        ? left < right
+        : operator === ">"
+          ? left > right
+          : operator === "<="
+            ? left <= right
+            : operator === ">="
+              ? left >= right
+              : operator === "="
+                ? left === right
+                : left !== right;
     return matches ? 1 : 0;
   };
 
@@ -299,15 +324,12 @@ export function elementInstanceParameters(
   for (const parameter of definition.parameters) {
     const override = instance.parameters[parameter.id];
     values[parameter.id] =
-      typeof override === "number" && Number.isFinite(override)
-        ? override
-        : parameter.defaultValue;
+      typeof override === "number" && Number.isFinite(override) ? override : parameter.defaultValue;
   }
   // Count is a built-in formula input sourced from the existing count/timesing
   // field, not another user-maintained dimension.
-  values.Count = typeof instance.count === "number" && Number.isFinite(instance.count)
-    ? instance.count
-    : 1;
+  values.Count =
+    typeof instance.count === "number" && Number.isFinite(instance.count) ? instance.count : 1;
   return values;
 }
 
@@ -321,23 +343,30 @@ export function elementQuantityContributions(
   return definition.outputs.flatMap((rule) => {
     if (!rule.enabled || !rule.boqItemId?.trim()) return [];
     const raw = evaluateQuantityFormula(rule.formula, parameters);
-    return [{
-      sourceId: `${instance.id}:${rule.id}`,
-      definitionId: definition.id,
-      sourceKind: "element",
-      outputLabel: rule.label,
-      trade: rule.trade,
-      measurementRule: rule.measurementRule,
-      sourceLabel: `${definition.label} · ${instance.id} · ${rule.label}`,
-      boqItemId: rule.boqItemId,
-      unit: rule.unit,
-      quantity: rule.sign === "deduct" ? -Math.abs(raw) : raw,
-      sign: rule.sign,
-      formula: quantityFormulaForAudit(rule.formula),
-      parameters: { ...parameters },
-      inputUnits: { Count: "No.", ...Object.fromEntries(definition.parameters.map((parameter) => [parameter.id, parameter.unit])) },
-      ruleId: rule.id,
-    }];
+    return [
+      {
+        sourceId: `${instance.id}:${rule.id}`,
+        definitionId: definition.id,
+        sourceKind: "element",
+        outputLabel: rule.label,
+        trade: rule.trade,
+        measurementRule: rule.measurementRule,
+        sourceLabel: `${definition.label} · ${instance.id} · ${rule.label}`,
+        boqItemId: rule.boqItemId,
+        unit: rule.unit,
+        quantity: rule.sign === "deduct" ? -Math.abs(raw) : raw,
+        sign: rule.sign,
+        formula: quantityFormulaForAudit(rule.formula),
+        parameters: { ...parameters },
+        inputUnits: {
+          Count: "No.",
+          ...Object.fromEntries(
+            definition.parameters.map((parameter) => [parameter.id, parameter.unit]),
+          ),
+        },
+        ruleId: rule.id,
+      },
+    ];
   });
 }
 
@@ -370,23 +399,30 @@ export function aggregateBoqQuantities(
   return [...totals.values()].sort((a, b) => a.boqItemId.localeCompare(b.boqItemId));
 }
 
-
 /** Convert a parameter formula to an auditable Excel formula using explicit cell references. */
 export function quantityFormulaToExcel(
   expression: string,
   parameterCells: Readonly<Record<string, string>>,
 ): string {
-  const normalized = expression.trim().startsWith("=") ? expression.trim().slice(1) : expression.trim();
+  const normalized = expression.trim().startsWith("=")
+    ? expression.trim().slice(1)
+    : expression.trim();
   const tokens = tokenize(normalized);
-  return "=" + tokens.map((token, index) => {
-    if (token.kind !== "identifier") return token.value;
-    if (tokens[index + 1]?.kind === "operator" && tokens[index + 1].value === "(") return token.value.toUpperCase();
-    const cell = parameterCells[token.value];
-    if (!cell || !/^\$?[A-Z]{1,3}\$?[1-9][0-9]*$/i.test(cell)) {
-      throw new Error(`Missing or invalid Excel cell mapping for parameter: ${token.value}`);
-    }
-    return cell;
-  }).join("");
+  return (
+    "=" +
+    tokens
+      .map((token, index) => {
+        if (token.kind !== "identifier") return token.value;
+        if (tokens[index + 1]?.kind === "operator" && tokens[index + 1].value === "(")
+          return token.value.toUpperCase();
+        const cell = parameterCells[token.value];
+        if (!cell || !/^\$?[A-Z]{1,3}\$?[1-9][0-9]*$/i.test(cell)) {
+          throw new Error(`Missing or invalid Excel cell mapping for parameter: ${token.value}`);
+        }
+        return cell;
+      })
+      .join("")
+  );
 }
 
 /** Human-readable formula for audit schedules; always retains the entered expression. */
@@ -395,10 +431,11 @@ export function quantityFormulaForAudit(expression: string): string {
   return trimmed.startsWith("=") ? trimmed : `=${trimmed}`;
 }
 
-
 /** Build generated contributions from persisted count markup instances. */
 export function projectElementQuantityContributions(project: Project): QuantityContribution[] {
-  const definitions = new Map(project.elementDefinitions.map((definition) => [definition.id, definition]));
+  const definitions = new Map(
+    project.elementDefinitions.map((definition) => [definition.id, definition]),
+  );
   const contributions: QuantityContribution[] = [];
   const hierarchy = buildLayerHierarchy(project.layers);
   for (const layer of project.layers) {
@@ -434,7 +471,6 @@ export function projectElementQuantityContributions(project: Project): QuantityC
   return contributions;
 }
 
-
 /** User-linked ordinary measurements join the same BOQ contribution stream. */
 export function projectMarkupQuantityContributions(project: Project): QuantityContribution[] {
   const contributions: QuantityContribution[] = [];
@@ -442,7 +478,12 @@ export function projectMarkupQuantityContributions(project: Project): QuantityCo
   const measuredByItem = measuredMarkupQuantities(project);
   for (const layer of project.layers) {
     for (const item of layer.items) {
-      if (!item.boqLinks?.length || item.excludedFromTakeoff || !itemIsVisible(item, layer, hierarchy)) continue;
+      if (
+        !item.boqLinks?.length ||
+        item.excludedFromTakeoff ||
+        !itemIsVisible(item, layer, hierarchy)
+      )
+        continue;
       const measured = measuredByItem.get(item.id);
       if (!measured) continue;
       for (const link of item.boqLinks) {

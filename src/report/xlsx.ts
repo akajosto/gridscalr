@@ -4,7 +4,12 @@ import type { Project } from "../model/types";
 import type { QuantityReport } from "./reportModel";
 import { markupTable, type ReportCell } from "./rows";
 import { t } from "../i18n";
-import { calculateProjectBoqTotals, projectBoqQuantityContributions, quantityFormulaForAudit, quantityFormulaToExcel } from "../model/elementQuantities";
+import {
+  calculateProjectBoqTotals,
+  projectBoqQuantityContributions,
+  quantityFormulaForAudit,
+  quantityFormulaToExcel,
+} from "../model/elementQuantities";
 
 interface Sheet {
   name: string;
@@ -347,12 +352,29 @@ function markupsSheet(project: Project): Sheet {
 }
 
 function elementAuditSheet(project: Project): Sheet {
-  const definitions = new Map(project.elementDefinitions.map((definition) => [definition.id, definition]));
+  const definitions = new Map(
+    project.elementDefinitions.map((definition) => [definition.id, definition]),
+  );
   const contributions = projectBoqQuantityContributions(project);
-  const parameterIds = [...new Set(contributions.flatMap((entry) => Object.keys(entry.parameters)))].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+  const parameterIds = [
+    ...new Set(contributions.flatMap((entry) => Object.keys(entry.parameters))),
+  ].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
   const headers = [
-    "Page", "Markup ID", "Source type", "Element / markup", "Trade", "Generated quantity",
-    "BOQ item ID", "Source unit", "BOQ unit", "Sign", "Entered formula", ...parameterIds, "Calculated quantity", "Measurement rule note", "Input units",
+    "Page",
+    "Markup ID",
+    "Source type",
+    "Element / markup",
+    "Trade",
+    "Generated quantity",
+    "BOQ item ID",
+    "Source unit",
+    "BOQ unit",
+    "Sign",
+    "Entered formula",
+    ...parameterIds,
+    "Calculated quantity",
+    "Measurement rule note",
+    "Input units",
   ];
   const rows: ReportCell[][] = [headers.map(text)];
   for (const contribution of contributions) {
@@ -360,10 +382,12 @@ function elementAuditSheet(project: Project): Sheet {
     const rule = definition?.outputs.find((entry) => entry.id === contribution.ruleId);
     const rowNumber = rows.length + 1;
     const parameterStartColumn = 11;
-    const parameterCells = Object.fromEntries(parameterIds.map((id, index) => [
-      id,
-      `${columnName(parameterStartColumn + index)}${rowNumber}`,
-    ]));
+    const parameterCells = Object.fromEntries(
+      parameterIds.map((id, index) => [
+        id,
+        `${columnName(parameterStartColumn + index)}${rowNumber}`,
+      ]),
+    );
     let excelFormula: string | undefined;
     try {
       const positive = quantityFormulaToExcel(contribution.formula, parameterCells);
@@ -397,7 +421,12 @@ function elementAuditSheet(project: Project): Sheet {
         ...(excelFormula ? { formula: excelFormula } : {}),
       },
       text(contribution.measurementRule ?? rule?.measurementRule ?? ""),
-      text(parameterIds.filter((id) => contribution.inputUnits[id]).map((id) => `${id}: ${contribution.inputUnits[id]}`).join("; ")),
+      text(
+        parameterIds
+          .filter((id) => contribution.inputUnits[id])
+          .map((id) => `${id}: ${contribution.inputUnits[id]}`)
+          .join("; "),
+      ),
     ]);
   }
   return {
@@ -408,11 +437,20 @@ function elementAuditSheet(project: Project): Sheet {
 }
 
 function elementRulesSheet(project: Project): Sheet {
-  const rows: ReportCell[][] = [[
-    text("Element typology"), text("Parameter defaults"), text("Output"), text("Trade"),
-    text("BOQ item"), text("Unit"), text("Sign"), text("Formula"), text("Measurement rule"),
-    text("Enabled"),
-  ]];
+  const rows: ReportCell[][] = [
+    [
+      text("Element typology"),
+      text("Parameter defaults"),
+      text("Output"),
+      text("Trade"),
+      text("BOQ item"),
+      text("Unit"),
+      text("Sign"),
+      text("Formula"),
+      text("Measurement rule"),
+      text("Enabled"),
+    ],
+  ];
   for (const definition of project.elementDefinitions) {
     const parameters = definition.parameters
       .map((parameter) => `${parameter.id}=${parameter.defaultValue} ${parameter.unit}`)
@@ -441,26 +479,44 @@ function elementRulesSheet(project: Project): Sheet {
 }
 
 function boqTotalsSheet(project: Project): Sheet {
-  const totals = new Map(calculateProjectBoqTotals(project).map((entry) => [entry.boqItemId, entry]));
+  const totals = new Map(
+    calculateProjectBoqTotals(project).map((entry) => [entry.boqItemId, entry]),
+  );
   const auditContributions = projectBoqQuantityContributions(project);
   const lastAuditRow = Math.max(2, auditContributions.length + 1);
-  const auditParameterIds = [...new Set(auditContributions.flatMap((entry) => Object.keys(entry.parameters)))].sort();
+  const auditParameterIds = [
+    ...new Set(auditContributions.flatMap((entry) => Object.keys(entry.parameters))),
+  ].sort();
   const quantityColumn = columnName(11 + auditParameterIds.length);
   const registered = project.boqItems.map((item) => ({
-    id: item.id, code: item.code, description: item.description, trade: item.trade ?? "", unit: item.unit,
+    id: item.id,
+    code: item.code,
+    description: item.description,
+    trade: item.trade ?? "",
+    unit: item.unit,
   }));
   const registeredIds = new Set(registered.map((item) => item.id));
   const orphaned = [...totals.values()]
     .filter((total) => !registeredIds.has(total.boqItemId))
     .map((total) => ({
-      id: total.boqItemId, code: "[missing]", description: "Unregistered BOQ destination",
-      trade: "", unit: total.unit,
+      id: total.boqItemId,
+      code: "[missing]",
+      description: "Unregistered BOQ destination",
+      trade: "",
+      unit: total.unit,
     }));
   const items = [...registered, ...orphaned];
-  const rows: ReportCell[][] = [[
-    text("BOQ item ID"), text("Item code"), text("BOQ description"), text("Trade"),
-    text("Unit"), text("Net quantity"), text("Source contributions"),
-  ]];
+  const rows: ReportCell[][] = [
+    [
+      text("BOQ item ID"),
+      text("Item code"),
+      text("BOQ description"),
+      text("Trade"),
+      text("Unit"),
+      text("Net quantity"),
+      text("Source contributions"),
+    ],
+  ];
   for (let index = 0; index < items.length; index += 1) {
     const item = items[index];
     const total = totals.get(item.id);

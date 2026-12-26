@@ -29,7 +29,8 @@ function normalizeParameter(value: unknown): ElementParameterDefinition | null {
     !unit ||
     typeof defaultValue !== "number" ||
     !Number.isFinite(defaultValue)
-  ) return null;
+  )
+    return null;
   return { id, label, unit, defaultValue };
 }
 
@@ -46,7 +47,11 @@ function normalizeRule(value: unknown): ElementQuantityRule | null {
   const trade = cleanText(raw.trade, 100);
   const measurementRule = cleanText(raw.measurementRule, 500);
   return {
-    id, label, unit, formula, sign,
+    id,
+    label,
+    unit,
+    formula,
+    sign,
     enabled: raw.enabled !== false,
     ...(boqItemId ? { boqItemId } : {}),
     ...(trade ? { trade } : {}),
@@ -67,7 +72,8 @@ export function normalizeElementDefinitions(value: unknown): ElementDefinition[]
     if (!/^[A-Za-z0-9_-]+$/.test(id) || !label || ids.has(id)) continue;
     ids.add(id);
     const parameters = (Array.isArray(raw.parameters) ? raw.parameters : [])
-      .slice(0, 100).flatMap((parameter) => {
+      .slice(0, 100)
+      .flatMap((parameter) => {
         const normalized = normalizeParameter(parameter);
         return normalized ? [normalized] : [];
       });
@@ -78,7 +84,8 @@ export function normalizeElementDefinitions(value: unknown): ElementDefinition[]
       return true;
     });
     const outputs = (Array.isArray(raw.outputs) ? raw.outputs : [])
-      .slice(0, 200).flatMap((rule) => {
+      .slice(0, 200)
+      .flatMap((rule) => {
         const normalized = normalizeRule(rule);
         return normalized ? [normalized] : [];
       });
@@ -92,7 +99,6 @@ export function normalizeElementDefinitions(value: unknown): ElementDefinition[]
   }
   return result;
 }
-
 
 export function normalizeBoqItems(value: unknown): BoqItemDefinition[] {
   if (!Array.isArray(value)) return [];

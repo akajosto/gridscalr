@@ -20,12 +20,60 @@ const door: ElementDefinition = {
     { id: "bearing", label: "Lintel bearing each side", unit: "m", defaultValue: 0.15 },
   ],
   outputs: [
-    { id: "door-count", label: "Door installation", unit: "No.", boqItemId: "boq-door", formula: "=Count", sign: "add", enabled: true },
-    { id: "door-paint", label: "Door leaf painting", unit: "m2", boqItemId: "boq-door-paint", formula: "=2 * width * height * leaves * Count", sign: "add", enabled: true },
-    { id: "plaster-deduction", label: "Wall plaster deduction", unit: "m2", boqItemId: "boq-plaster", formula: "=width * height * Count", sign: "deduct", enabled: true },
-    { id: "paint-deduction", label: "Wall paint deduction", unit: "m2", boqItemId: "boq-wall-paint", formula: "=width * height * Count", sign: "deduct", enabled: true },
-    { id: "ironmongery-hinges", label: "Hinges", unit: "No.", boqItemId: "boq-hinges", formula: "=hinges * leaves * Count", sign: "add", enabled: true },
-    { id: "lintel", label: "Lintel length", unit: "m", boqItemId: "boq-lintel", formula: "=(width + 2 * bearing) * Count", sign: "add", enabled: true },
+    {
+      id: "door-count",
+      label: "Door installation",
+      unit: "No.",
+      boqItemId: "boq-door",
+      formula: "=Count",
+      sign: "add",
+      enabled: true,
+    },
+    {
+      id: "door-paint",
+      label: "Door leaf painting",
+      unit: "m2",
+      boqItemId: "boq-door-paint",
+      formula: "=2 * width * height * leaves * Count",
+      sign: "add",
+      enabled: true,
+    },
+    {
+      id: "plaster-deduction",
+      label: "Wall plaster deduction",
+      unit: "m2",
+      boqItemId: "boq-plaster",
+      formula: "=width * height * Count",
+      sign: "deduct",
+      enabled: true,
+    },
+    {
+      id: "paint-deduction",
+      label: "Wall paint deduction",
+      unit: "m2",
+      boqItemId: "boq-wall-paint",
+      formula: "=width * height * Count",
+      sign: "deduct",
+      enabled: true,
+    },
+    {
+      id: "ironmongery-hinges",
+      label: "Hinges",
+      unit: "No.",
+      boqItemId: "boq-hinges",
+      formula: "=hinges * leaves * Count",
+      sign: "add",
+      enabled: true,
+    },
+    {
+      id: "lintel",
+      label: "Lintel length",
+      unit: "m",
+      boqItemId: "boq-lintel",
+      formula: "=(width + 2 * bearing) * Count",
+      sign: "add",
+      enabled: true,
+    },
   ],
 };
 
@@ -38,19 +86,33 @@ const instance: ElementInstance = {
 
 describe("element-to-BOQ quantity rules", () => {
   it("accepts spreadsheet-style leading equals and produces auditable Excel formulas", () => {
-    expect(evaluateQuantityFormula("=Width * Height * 2", { Width: 0.9, Height: 2.1 })).toBeCloseTo(3.78);
+    expect(evaluateQuantityFormula("=Width * Height * 2", { Width: 0.9, Height: 2.1 })).toBeCloseTo(
+      3.78,
+    );
     expect(quantityFormulaForAudit("Width*Height")).toBe("=Width*Height");
-    expect(quantityFormulaToExcel("=Width*Height*2", { Width: "B2", Height: "C2" })).toBe("=B2*C2*2");
-    expect(() => quantityFormulaToExcel("Width*Depth", { Width: "B2" })).toThrow(/Missing or invalid/);
+    expect(quantityFormulaToExcel("=Width*Height*2", { Width: "B2", Height: "C2" })).toBe(
+      "=B2*C2*2",
+    );
+    expect(() => quantityFormulaToExcel("Width*Depth", { Width: "B2" })).toThrow(
+      /Missing or invalid/,
+    );
   });
 
   it("supports common QS spreadsheet functions and powers", () => {
-    expect(evaluateQuantityFormula("=ROUND(Width*Height,2)", { Width: 0.9, Height: 2.1 })).toBe(1.89);
+    expect(evaluateQuantityFormula("=ROUND(Width*Height,2)", { Width: 0.9, Height: 2.1 })).toBe(
+      1.89,
+    );
     expect(evaluateQuantityFormula("=MAX(Width,0.75)^2", { Width: 0.9 })).toBeCloseTo(0.81);
     expect(evaluateQuantityFormula("=CEILING(2.11,0.1)", {})).toBeCloseTo(2.2);
-    expect(evaluateQuantityFormula("=IF(Width>0.9,Width*Height,0)", { Width: 1, Height: 2.1 })).toBeCloseTo(2.1);
-    expect(evaluateQuantityFormula("=IF(Width>0.9,Width*Height,0)", { Width: 0.9, Height: 2.1 })).toBe(0);
-    expect(quantityFormulaToExcel("=ROUND(Width*Height,2)", { Width: "B2", Height: "C2" })).toBe("=ROUND(B2*C2,2)");
+    expect(
+      evaluateQuantityFormula("=IF(Width>0.9,Width*Height,0)", { Width: 1, Height: 2.1 }),
+    ).toBeCloseTo(2.1);
+    expect(
+      evaluateQuantityFormula("=IF(Width>0.9,Width*Height,0)", { Width: 0.9, Height: 2.1 }),
+    ).toBe(0);
+    expect(quantityFormulaToExcel("=ROUND(Width*Height,2)", { Width: "B2", Height: "C2" })).toBe(
+      "=ROUND(B2*C2,2)",
+    );
   });
 
   it("evaluates arithmetic safely with precedence, unary signs and parentheses", () => {
@@ -86,7 +148,15 @@ describe("element-to-BOQ quantity rules", () => {
   it("combines manual measurements and element deductions into one BOQ item", () => {
     const generated = elementQuantityContributions(door, instance);
     const totals = aggregateBoqQuantities(
-      [{ id: "wall-area-1", boqItemId: "boq-plaster", unit: "m2", quantity: 240, sourceLabel: "Manually measured wall areas" }],
+      [
+        {
+          id: "wall-area-1",
+          boqItemId: "boq-plaster",
+          unit: "m2",
+          quantity: 240,
+          sourceLabel: "Manually measured wall areas",
+        },
+      ],
       generated,
     );
     const plaster = totals.find((row) => row.boqItemId === "boq-plaster");
@@ -96,14 +166,34 @@ describe("element-to-BOQ quantity rules", () => {
 
   it("excludes omitted instances and rejects unlike units linked to one BOQ item", () => {
     expect(elementQuantityContributions(door, { ...instance, included: false })).toHaveLength(0);
-    expect(() => aggregateBoqQuantities(
-      [{ id: "manual", boqItemId: "same-item", unit: "m2", quantity: 10, sourceLabel: "Manual" }],
-      [{ sourceId: "generated", definitionId: "door-single", sourceKind: "element", outputLabel: "Generated", ruleId: "bad-unit", formula: "=width", parameters: { width: 2 }, inputUnits: { width: "m" }, sourceLabel: "Generated", boqItemId: "same-item", unit: "m", quantity: 2, sign: "add" }],
-    )).toThrow(/Unit mismatch/);
+    expect(() =>
+      aggregateBoqQuantities(
+        [{ id: "manual", boqItemId: "same-item", unit: "m2", quantity: 10, sourceLabel: "Manual" }],
+        [
+          {
+            sourceId: "generated",
+            definitionId: "door-single",
+            sourceKind: "element",
+            outputLabel: "Generated",
+            ruleId: "bad-unit",
+            formula: "=width",
+            parameters: { width: 2 },
+            inputUnits: { width: "m" },
+            sourceLabel: "Generated",
+            boqItemId: "same-item",
+            unit: "m",
+            quantity: 2,
+            sign: "add",
+          },
+        ],
+      ),
+    ).toThrow(/Unit mismatch/);
   });
 
   it("rejects unknown parameters and division by zero", () => {
-    expect(() => evaluateQuantityFormula("missing * 2", {})).toThrow(/Unknown or invalid parameter/);
+    expect(() => evaluateQuantityFormula("missing * 2", {})).toThrow(
+      /Unknown or invalid parameter/,
+    );
     expect(() => evaluateQuantityFormula("width / 0", { width: 1 })).toThrow(/Division by zero/);
   });
 });
