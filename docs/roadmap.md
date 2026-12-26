@@ -105,16 +105,16 @@ continues the foundation in the 0.29.0 development line. See
 [`plan/0.28.md`](plan/0.28.md), [`plan/0.28-handover.md`](plan/0.28-handover.md)
 and epic [#261](https://github.com/MajorJohnDoe/gridscalr/issues/261).
 
-<!-- schema-freeze: 30 -->
+<!-- schema-freeze: 32 -->
 
-**Schema status:** Schema 30 is the current project-file format. Schema 28
+**Schema status:** Schema 32 is the current project-file format. Schema 28
 was the frozen 1.0 format; schema 29 added takeoff templates and per-item
 takeoff exclusion; schema 30 adds named page calibrations, active-scale
 selection, optional local scale regions and measurement calibration IDs. The
 committed `schema 1–30` corpus is cumulative: every later bump needs a
 deterministic migration from the previous schema, its own fixture, round-trip
 and determinism tests, and updated status lines. A schema 28 project opens
-with its previous behaviour, and an older build refuses a schema 30 file
+with its previous behaviour, and an older build refuses a schema 32 file
 instead of dropping the additional calibration data.
 
 **Drift Slice 1 — data foundation** is complete on schema 28. It adds typed
