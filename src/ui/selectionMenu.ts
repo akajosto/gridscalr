@@ -35,6 +35,7 @@ import {
 } from "../features/schedules";
 import { t } from "../i18n";
 import { takeoffSubmenuItem } from "./selectionMenuTakeoff";
+import { openElementInstanceParametersDialog } from "../features/elementQuantities";
 
 /** Canvas entry point that forwards the click's page point with the menu. */
 export function showCanvasSelectionMenu(
@@ -109,6 +110,20 @@ export function showSelectionMenuAt(
     resolved[0].item.kind === "area" &&
     areaShapeOf(resolved[0].item) === "polygon" &&
     !resolved[0].locked;
+  if (
+    resolved.length === 1 &&
+    resolved[0].item.kind === "count" &&
+    !resolved[0].locked &&
+    project.elementDefinitions.some(
+      (definition) => definition.id === (resolved[0].item.elementDefinitionId ?? resolved[0].item.countType),
+    )
+  ) {
+    items.push({
+      label: "Edit QS parameters",
+      icon: "calculator",
+      action: () => openElementInstanceParametersDialog(resolved[0].item.id),
+    });
+  }
   if (editableArea) {
     const area = resolved[0].item;
     items.push(
