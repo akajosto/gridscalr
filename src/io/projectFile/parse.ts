@@ -240,6 +240,8 @@ export function parseProjectWithReport(text: string): {
   load.drop("droppedItemCalibrationId", schema30.droppedItemCalibrationIds);
   load.drop("droppedItemAreaContour", schema31.droppedItemAreaContours);
   load.drop("droppedElementDefinition", schema32.droppedElementDefinitions);
+  load.drop("droppedBoqItem", schema32.droppedBoqItems);
+  load.drop("droppedMarkupBoqLink", schema32.droppedMarkupBoqLinks);
   const takeoffTemplates = normalizeTakeoffTemplates(raw.takeoffTemplates, reportDrop);
   const customSummaryCards = normalizeCustomSummaryCards(raw.customSummaryCards, reportDrop);
   const elementDefinitions = normalizeElementDefinitions(raw.elementDefinitions);
