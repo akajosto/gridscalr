@@ -297,7 +297,7 @@ export function openMarkupBoqLinkDialog(itemId: string): void {
     el(
       "p",
       "modal-message",
-      `Source measurement: ${measured.value.toFixed(3)} ${measured.unit}. Use the named input Measured in formulas. Each line creates a separate BOQ contribution; choose + or - explicitly.`,
+      `Source measurement: ${measured.value.toFixed(3)} ${measured.unit}. Use Measured for the geometry quantity and Count for any existing timesing. Each line creates a separate BOQ contribution; choose + or - explicitly.`,
     ),
   );
   const outputText = textarea(
