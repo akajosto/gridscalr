@@ -352,7 +352,7 @@ function elementAuditSheet(project: Project): Sheet {
   const parameterIds = [...new Set(contributions.flatMap((entry) => Object.keys(entry.parameters)))].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
   const headers = [
     "Page", "Markup ID", "Source type", "Element / markup", "Trade", "Generated quantity",
-    "BOQ item ID", "Source unit", "BOQ unit", "Sign", "Entered formula", ...parameterIds, "Calculated quantity", "Measurement rule note",
+    "BOQ item ID", "Source unit", "BOQ unit", "Sign", "Entered formula", ...parameterIds, "Calculated quantity", "Measurement rule note", "Input units",
   ];
   const rows: ReportCell[][] = [headers.map(text)];
   for (const contribution of contributions) {
@@ -397,12 +397,13 @@ function elementAuditSheet(project: Project): Sheet {
         ...(excelFormula ? { formula: excelFormula } : {}),
       },
       text(contribution.measurementRule ?? rule?.measurementRule ?? ""),
+      text(parameterIds.filter((id) => contribution.inputUnits[id]).map((id) => `${id}: ${contribution.inputUnits[id]}`).join("; ")),
     ]);
   }
   return {
     name: "Element audit",
     rows,
-    widths: [8, 24, 16, 28, 20, 28, 24, 12, 12, 8, 34, ...parameterIds.map(() => 14), 20, 42],
+    widths: [8, 24, 16, 28, 20, 28, 24, 12, 12, 8, 34, ...parameterIds.map(() => 14), 20, 42, 38],
   };
 }
 
