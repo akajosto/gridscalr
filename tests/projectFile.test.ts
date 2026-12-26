@@ -76,6 +76,7 @@ describe("project files", () => {
 
   it("round-trips user-defined QS element definitions and count-instance parameters", () => {
     const project = makeProject();
+    project.boqItems = [{ id: "boq-paint", code: "P-01", description: "Door painting", trade: "Painting", unit: "m2" }];
     project.elementDefinitions = [{
       id: "door-single",
       label: "D01 Single leaf door",
@@ -100,14 +101,16 @@ describe("project files", () => {
       strokeWidth: 2,
       elementDefinitionId: "door-single",
       elementParameters: { width: 1.0 },
+      boqLinks: [{ id: "manual-link", label: "Manual count output", boqItemId: "boq-paint", unit: "m2", formula: "=Measured", sign: "add", enabled: true }],
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.000Z",
     };
     project.layers.find((layer) => layer.kind === "measure")!.items.push(count);
     const restored = parseProject(serializeProject(project));
     expect(restored.elementDefinitions).toEqual(project.elementDefinitions);
+    expect(restored.boqItems).toEqual(project.boqItems);
     expect(restored.layers.flatMap((layer) => layer.items).find((item) => item.id === "door-01"))
-      .toMatchObject({ elementDefinitionId: "door-single", elementParameters: { width: 1 } });
+      .toMatchObject({ elementDefinitionId: "door-single", elementParameters: { width: 1 }, boqLinks: [{ id: "manual-link", boqItemId: "boq-paint", formula: "=Measured" }] });
   });
 
   it("round-trips multiple named page calibrations and measurement references", () => {
