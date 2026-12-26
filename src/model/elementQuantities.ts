@@ -219,7 +219,7 @@ export function aggregateBoqQuantities(
     const total = existing ?? { boqItemId: key, unit: source.unit, quantity: 0, contributions: [] };
     total.quantity += source.quantity;
     total.contributions.push({
-      sourceId: source.id ?? source.sourceId,
+      sourceId: "id" in source ? source.id : source.sourceId,
       sourceLabel: source.sourceLabel,
       quantity: source.quantity,
     });
