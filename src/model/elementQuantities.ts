@@ -1,3 +1,6 @@
+import type { Project, MarkupItem } from "./types";
+import { itemIsVisible } from "./layers";
+
 /**
  * User-defined element-to-BOQ quantity rules.
  *
@@ -48,6 +51,10 @@ export interface ElementInstance {
 
 export interface QuantityContribution {
   sourceId: string;
+  pageId?: string;
+  itemId?: string;
+  categoryId?: string;
+  room?: string;
   sourceLabel: string;
   boqItemId: string;
   unit: string;
@@ -264,4 +271,37 @@ export function quantityFormulaToExcel(
 export function quantityFormulaForAudit(expression: string): string {
   const trimmed = expression.trim();
   return trimmed.startsWith("=") ? trimmed : `=${trimmed}`;
+}
+
+
+/** Build generated contributions from persisted count markup instances. */
+export function projectElementQuantityContributions(project: Project): QuantityContribution[] {
+  const definitions = new Map(project.elementDefinitions.map((definition) => [definition.id, definition]));
+  const contributions: QuantityContribution[] = [];
+  for (const layer of project.layers) {
+    for (const item of layer.items) {
+      if (item.kind !== "count" || !item.elementDefinitionId || item.excludedFromTakeoff) continue;
+      if (!itemIsVisible(item, layer)) continue;
+      const definition = definitions.get(item.elementDefinitionId);
+      if (!definition) continue;
+      const instance: ElementInstance = {
+        id: item.id,
+        definitionId: definition.id,
+        pageId: item.pageId,
+        parameters: item.elementParameters ?? {},
+        included: true,
+      };
+      const categoryId = item.categoryId ?? project.settings.quantity.defaultCategoryId;
+      for (const contribution of elementQuantityContributions(definition, instance)) {
+        contributions.push({
+          ...contribution,
+          pageId: item.pageId,
+          itemId: item.id,
+          categoryId,
+          room: item.room ?? "",
+        });
+      }
+    }
+  }
+  return contributions;
 }
