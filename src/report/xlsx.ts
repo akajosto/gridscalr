@@ -4,7 +4,7 @@ import type { Project } from "../model/types";
 import type { QuantityReport } from "./reportModel";
 import { markupTable, type ReportCell } from "./rows";
 import { t } from "../i18n";
-import { calculateProjectBoqTotals, projectBoqQuantityContributions, quantityFormulaToExcel } from "../model/elementQuantities";
+import { calculateProjectBoqTotals, projectBoqQuantityContributions, quantityFormulaForAudit, quantityFormulaToExcel } from "../model/elementQuantities";
 
 interface Sheet {
   name: string;
@@ -407,6 +407,39 @@ function elementAuditSheet(project: Project): Sheet {
   };
 }
 
+function elementRulesSheet(project: Project): Sheet {
+  const rows: ReportCell[][] = [[
+    text("Element typology"), text("Parameter defaults"), text("Output"), text("Trade"),
+    text("BOQ item"), text("Unit"), text("Sign"), text("Formula"), text("Measurement rule"),
+    text("Enabled"),
+  ]];
+  for (const definition of project.elementDefinitions) {
+    const parameters = definition.parameters
+      .map((parameter) => `${parameter.id}=${parameter.defaultValue} ${parameter.unit}`)
+      .join("; ");
+    for (const rule of definition.outputs) {
+      const destination = project.boqItems.find((item) => item.id === rule.boqItemId);
+      rows.push([
+        text(definition.label),
+        text(parameters),
+        text(rule.label),
+        text(rule.trade ?? ""),
+        text(destination?.code ?? (rule.boqItemId ? `[missing: ${rule.boqItemId}]` : "Unlinked")),
+        text(rule.unit),
+        text(rule.sign === "deduct" ? "−" : "+"),
+        text(quantityFormulaForAudit(rule.formula)),
+        text(rule.measurementRule ?? ""),
+        text(rule.enabled ? "Yes" : "No"),
+      ]);
+    }
+  }
+  return {
+    name: "QS rules",
+    rows,
+    widths: [28, 48, 28, 20, 24, 12, 8, 36, 48, 10],
+  };
+}
+
 function boqTotalsSheet(project: Project): Sheet {
   const totals = new Map(calculateProjectBoqTotals(project).map((entry) => [entry.boqItemId, entry]));
   const auditContributions = projectBoqQuantityContributions(project);
@@ -500,6 +533,7 @@ export function exportQuantityWorkbook(project: Project, report: QuantityReport)
     byPageSheet(project),
     markupsSheet(project),
     elementAuditSheet(project),
+    elementRulesSheet(project),
     boqTotalsSheet(project),
     sourceNotesSheet(project, report),
   ];
