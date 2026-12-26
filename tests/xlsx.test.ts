@@ -171,11 +171,11 @@ describe("XLSX quantity workbook", () => {
     expect(audit).toContain("D01 Single leaf door");
     expect(audit).toContain("Wall plaster deduction");
     expect(audit).toContain("=width*height");
-    expect(audit).toContain("<f>-ABS(K2*J2)</f>");
+    expect(audit).toContain("<f>-ABS(M2*L2)</f>");
     expect(audit).toContain("<v>-2.1</v>");
     const boq = strFromU8(files["xl/worksheets/sheet7.xml"]);
     expect(boq).toContain("Internal wall plaster");
-    expect(boq).toContain("SUMIF(&apos;Element audit&apos;!$G$2:$G$2,A2,&apos;Element audit&apos;!$M$2:$M$2)");
+    expect(boq).toContain("SUMIF(&apos;Element audit&apos;!$G$2:$G$2,A2,&apos;Element audit&apos;!$N$2:$N$2)");
   });
 
   it("writes numeric cells instead of formatted strings", () => {
