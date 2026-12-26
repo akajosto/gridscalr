@@ -91,7 +91,7 @@ describe("element-to-BOQ quantity rules", () => {
     expect(elementQuantityContributions(door, { ...instance, included: false })).toHaveLength(0);
     expect(() => aggregateBoqQuantities(
       [{ id: "manual", boqItemId: "same-item", unit: "m2", quantity: 10, sourceLabel: "Manual" }],
-      [{ sourceId: "generated", definitionId: "door-single", sourceKind: "element", outputLabel: "Generated", ruleId: "bad-unit", formula: "=width", parameters: { width: 2 }, sourceLabel: "Generated", boqItemId: "same-item", unit: "m", quantity: 2, sign: "add" }],
+      [{ sourceId: "generated", definitionId: "door-single", sourceKind: "element", outputLabel: "Generated", ruleId: "bad-unit", formula: "=width", parameters: { width: 2 }, inputUnits: { width: "m" }, sourceLabel: "Generated", boqItemId: "same-item", unit: "m", quantity: 2, sign: "add" }],
     )).toThrow(/Unit mismatch/);
   });
 
