@@ -515,10 +515,10 @@ export function projectMarkupQuantityContributions(
       for (const link of item.boqLinks) {
         if (!link.enabled) continue;
         const parameters = {
-        Count: item.countQuantity ?? 1,
-        ...(link.parameters ?? {}),
-        Measured: measured.value,
-      };
+          Count: item.countQuantity ?? 1,
+          ...(link.parameters ?? {}),
+          Measured: measured.value,
+        };
         const raw = evaluateQuantityFormula(link.formula, parameters);
         contributions.push({
           sourceId: `${item.id}:${link.id}`,
