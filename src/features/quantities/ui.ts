@@ -215,7 +215,12 @@ function renderQuantitiesBody(body: HTMLElement): void {
   tableWrap.setAttribute("aria-label", t("quantity.tableRegionLabel"));
   tableWrap.append(renderQuantityTable(summary, onTrace));
   panel.append(tableWrap);
-  panel.append(renderBoqLinkedTotals(project, quantityFiltersFor(currentPageId(project, store.ui.page), state)));
+  panel.append(
+    renderBoqLinkedTotals(
+      project,
+      quantityFiltersFor(currentPageId(project, store.ui.page), state),
+    ),
+  );
   body.append(panel);
 }
 

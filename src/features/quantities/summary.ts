@@ -1,6 +1,11 @@
 import { t, type MessageKey } from "../../i18n";
 import { helpTip } from "../helpTip";
-import type { QuantityFilters, QuantitySummary, QuantityType, QuantityTypeTotal } from "../../model/quantity";
+import type {
+  QuantityFilters,
+  QuantitySummary,
+  QuantityType,
+  QuantityTypeTotal,
+} from "../../model/quantity";
 import { calculateProjectBoqTotals } from "../../model/elementQuantities";
 import type { Project } from "../../model/types";
 import { formatNumber } from "../../model/units";
@@ -262,12 +267,8 @@ export function renderQuantityTable(
   return table;
 }
 
-
 /** Explicitly linked manual and element sources, netted by BOQ destination. */
-export function renderBoqLinkedTotals(
-  project: Project,
-  filters: QuantityFilters,
-): HTMLElement {
+export function renderBoqLinkedTotals(project: Project, filters: QuantityFilters): HTMLElement {
   const section = el("section", "quantity-boq-section");
   section.append(el("h3", "quantity-boq-title", t("quantity.boq.title")));
   let totals: ReturnType<typeof calculateProjectBoqTotals>;
@@ -330,7 +331,8 @@ export function renderBoqLinkedTotals(
     t("quantity.boq.unit"),
     t("quantity.boq.net"),
     t("quantity.boq.sources"),
-  ]) header.append(el("th", "", label));
+  ])
+    header.append(el("th", "", label));
   head.append(header);
   table.append(head);
   const body = el("tbody");
