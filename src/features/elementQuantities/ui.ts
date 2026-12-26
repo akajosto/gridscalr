@@ -207,3 +207,55 @@ export function openElementDefinitionDialog(countTypeId: string): void {
     }
   });
 }
+
+
+/** Edit shared-default overrides for one placed count marker. */
+export function openElementInstanceParametersDialog(itemId: string): void {
+  const project = store.project;
+  if (!project || store.readOnly) return;
+  const found = project.layers.flatMap((layer) => layer.items.map((item) => ({ layer, item })))
+    .find((entry) => entry.item.id === itemId);
+  if (!found || found.item.kind !== "count") return;
+  const definitionId = found.item.elementDefinitionId ?? found.item.countType;
+  const definition = project.elementDefinitions.find((entry) => entry.id === definitionId);
+  if (!definition) return;
+  const body = el("div", "form-stack");
+  body.append(el("p", "modal-message",
+    "Values entered here override the typology defaults for this marker only. Other instances keep their own values."));
+  const controls = new Map<string, HTMLInputElement>();
+  for (const parameter of definition.parameters) {
+    const input = el("input", "input");
+    input.type = "number";
+    input.step = "any";
+    input.value = String(found.item.elementParameters?.[parameter.id] ?? parameter.defaultValue);
+    controls.set(parameter.id, input);
+    body.append(field(`${parameter.label} (${parameter.unit})`, input));
+  }
+  void showModal({
+    title: "QS instance parameters",
+    subtitle: `${definition.label} · ${found.item.id}`,
+    body,
+    actions: [
+      { label: "Cancel", value: "cancel", ghost: true },
+      { label: "Save instance values", value: "save", primary: true },
+    ],
+    onValidate: () => {
+      for (const [id, input] of controls) {
+        if (input.value.trim() === "" || !Number.isFinite(Number(input.value))) {
+          return `Enter a valid number for ${id}.`;
+        }
+      }
+      return null;
+    },
+  }).then((value) => {
+    if (value !== "save") return;
+    const parameters = Object.fromEntries([...controls].map(([id, input]) => [id, Number(input.value)]));
+    store.mutate((next) => {
+      for (const layer of next.layers) {
+        const item = layer.items.find((entry) => entry.id === itemId);
+        if (item && item.kind === "count") item.elementParameters = parameters;
+      }
+    }, "change");
+    toast("QS instance values saved.", "success");
+  });
+}
