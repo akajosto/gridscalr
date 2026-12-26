@@ -5,7 +5,9 @@ import {
   type ElementDefinition,
   type ElementParameterDefinition,
   type ElementQuantityRule,
+  type MarkupQuantityLink,
 } from "../../model/elementQuantities";
+import { measuredMarkupQuantity } from "../../model/quantity";
 import { countTypeLabel } from "../../model/countTypes";
 import { store } from "../../state/store";
 import { showModal } from "../../ui/dialogs";
@@ -257,5 +259,84 @@ export function openElementInstanceParametersDialog(itemId: string): void {
       }
     }, "change");
     toast("QS instance values saved.", "success");
+  });
+}
+
+
+/** Explicitly link an ordinary measured markup to one or more BOQ destinations. */
+export function openMarkupBoqLinkDialog(itemId: string): void {
+  const project = store.project;
+  if (!project || store.readOnly) return;
+  const found = project.layers.flatMap((layer) => layer.items.map((item) => ({ layer, item })))
+    .find((entry) => entry.item.id === itemId);
+  if (!found || !["length", "area", "count", "radius", "diameter", "arc", "volume", "angle", "slope"].includes(found.item.kind)) return;
+  const measured = measuredMarkupQuantity(project, itemId);
+  if (!measured) {
+    toast("This measurement is not currently contributing a calibrated quantity.", "warning");
+    return;
+  }
+  const item = found.item;
+  const existing = item.boqLinks ?? [];
+  const body = el("div", "form-stack");
+  body.append(el("p", "modal-message",
+    `Source measurement: ${measured.value.toFixed(3)} ${measured.unit}. Use the named input Measured in formulas. Each line creates a separate BOQ contribution; choose + or - explicitly.`));
+  const outputText = textarea(existing.map((link) => [
+    link.label,
+    project.boqItems.find((boq) => boq.id === link.boqItemId)?.code ?? "",
+    link.unit,
+    link.sign === "deduct" ? "-" : "+",
+    link.formula,
+    link.trade ?? "",
+  ].join(" | ")).join("\n"), 10);
+  body.append(field("BOQ outputs — label | BOQ code | destination unit | + or - | formula | trade", outputText));
+  body.append(el("p", "settings-note",
+    "Example: Wall plaster | PL-01 | m² | + | =Measured | Plastering. To convert units, include the conversion in the formula."));
+  const parameters: ElementParameterDefinition[] = [{
+    id: "Measured",
+    label: "Measured quantity",
+    unit: measured.unit,
+    defaultValue: measured.value,
+  }];
+  void showModal({
+    title: "Link measurement to BOQ",
+    subtitle: item.label ?? item.id,
+    body,
+    extraWide: true,
+    actions: [
+      { label: "Cancel", value: "cancel", ghost: true },
+      { label: "Save BOQ links", value: "save", primary: true },
+    ],
+    onValidate: () => {
+      try {
+        parseOutputs(outputText.value, parameters, project.boqItems, existing);
+      } catch (error) {
+        return error instanceof Error ? error.message : "Invalid BOQ link.";
+      }
+      return null;
+    },
+  }).then((value) => {
+    if (value !== "save") return;
+    try {
+      const outputs = parseOutputs(outputText.value, parameters, store.project?.boqItems ?? [], existing);
+      const links: MarkupQuantityLink[] = outputs.flatMap((output) => output.boqItemId ? [{
+        id: output.id,
+        label: output.label,
+        boqItemId: output.boqItemId,
+        unit: output.unit,
+        formula: output.formula,
+        sign: output.sign,
+        enabled: output.enabled,
+        ...(output.trade ? { trade: output.trade } : {}),
+      }] : []);
+      store.mutate((next) => {
+        for (const layer of next.layers) {
+          const target = layer.items.find((entry) => entry.id === itemId);
+          if (target) target.boqLinks = links.length ? links : undefined;
+        }
+      }, "change");
+      toast("BOQ quantity links saved.", "success");
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Could not save BOQ links.", "warning");
+    }
   });
 }
