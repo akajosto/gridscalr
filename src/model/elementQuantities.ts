@@ -68,6 +68,8 @@ export interface ElementInstance {
   id: string;
   definitionId: string;
   pageId?: string;
+  /** Number represented by this count marker (including existing timesing). */
+  count?: number;
   /** Per-instance values override definition defaults. */
   parameters: Record<string, number>;
   /** Excluded instances remain editable and can be restored. */
@@ -301,6 +303,11 @@ export function elementInstanceParameters(
         ? override
         : parameter.defaultValue;
   }
+  // Count is a built-in formula input sourced from the existing count/timesing
+  // field, not another user-maintained dimension.
+  values.Count = typeof instance.count === "number" && Number.isFinite(instance.count)
+    ? instance.count
+    : 1;
   return values;
 }
 
@@ -328,7 +335,7 @@ export function elementQuantityContributions(
       sign: rule.sign,
       formula: quantityFormulaForAudit(rule.formula),
       parameters: { ...parameters },
-      inputUnits: Object.fromEntries(definition.parameters.map((parameter) => [parameter.id, parameter.unit])),
+      inputUnits: { Count: "No.", ...Object.fromEntries(definition.parameters.map((parameter) => [parameter.id, parameter.unit])) },
       ruleId: rule.id,
     }];
   });
@@ -408,6 +415,7 @@ export function projectElementQuantityContributions(project: Project): QuantityC
         id: item.id,
         definitionId: definition.id,
         pageId: item.pageId,
+        count: item.countQuantity ?? 1,
         parameters: item.elementParameters ?? {},
         included: true,
       };
