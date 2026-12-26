@@ -401,7 +401,7 @@ export function projectElementQuantityContributions(project: Project): QuantityC
       // Count types are the existing typology selector. A matching element
       // definition activates QS outputs for both existing and future markers;
       // the optional explicit reference supports deliberate per-marker overrides.
-      const definitionId = item.elementDefinitionId ?? item.countType;
+      const definitionId = item.elementDefinitionId ?? item.countType ?? "other";
       const definition = definitions.get(definitionId);
       if (!definition) continue;
       const instance: ElementInstance = {
