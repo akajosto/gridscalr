@@ -355,6 +355,7 @@ export function normalizeItem(
             sign: link.sign === "deduct" ? "deduct" as const : "add" as const,
             enabled: link.enabled !== false,
             ...(typeof link.trade === "string" && link.trade.trim() ? { trade: link.trade.trim().slice(0, 100) } : {}),
+            ...(typeof link.measurementRule === "string" && link.measurementRule.trim() ? { measurementRule: link.measurementRule.trim().slice(0, 500) } : {}),
             ...(parameters && Object.keys(parameters).length ? { parameters } : {}),
           }];
         })
