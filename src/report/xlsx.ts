@@ -366,10 +366,8 @@ function elementAuditSheet(project: Project): Sheet {
     ]));
     let excelFormula: string | undefined;
     try {
-      if (rule) {
-        const positive = quantityFormulaToExcel(rule.formula, parameterCells);
-        excelFormula = rule.sign === "deduct" ? `=-ABS(${positive.slice(1)})` : positive;
-      }
+      const positive = quantityFormulaToExcel(contribution.formula, parameterCells);
+      excelFormula = contribution.sign === "deduct" ? `=-ABS(${positive.slice(1)})` : positive;
     } catch {
       // Preserve the displayed source formula and cached result if a legacy or
       // hand-edited rule cannot be translated to Excel cell references.
@@ -413,19 +411,31 @@ function boqTotalsSheet(project: Project): Sheet {
   const lastAuditRow = Math.max(2, auditContributions.length + 1);
   const auditParameterIds = [...new Set(auditContributions.flatMap((entry) => Object.keys(entry.parameters)))].sort();
   const quantityColumn = columnName(11 + auditParameterIds.length);
+  const registered = project.boqItems.map((item) => ({
+    id: item.id, code: item.code, description: item.description, trade: item.trade ?? "", unit: item.unit,
+  }));
+  const registeredIds = new Set(registered.map((item) => item.id));
+  const orphaned = [...totals.values()]
+    .filter((total) => !registeredIds.has(total.boqItemId))
+    .map((total) => ({
+      id: total.boqItemId, code: "[missing]", description: "Unregistered BOQ destination",
+      trade: "", unit: total.unit,
+    }));
+  const items = [...registered, ...orphaned];
   const rows: ReportCell[][] = [[
-    text("Item code"), text("BOQ description"), text("Trade"), text("Unit"),
-    text("Net quantity"), text("Source contributions"),
+    text("BOQ item ID"), text("Item code"), text("BOQ description"), text("Trade"),
+    text("Unit"), text("Net quantity"), text("Source contributions"),
   ]];
-  for (let index = 0; index < project.boqItems.length; index += 1) {
-    const item = project.boqItems[index];
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index];
     const total = totals.get(item.id);
     const rowNumber = index + 2;
-    const formula = `=SUMIF('Element audit'!$G$2:$G${lastAuditRow},A${rowNumber},'Element audit'!${quantityColumn}$2:${quantityColumn}${lastAuditRow})`;
+    const formula = `=SUMIF('Element audit'!$G$2:$G$${lastAuditRow},A${rowNumber},'Element audit'!$${quantityColumn}$2:$${quantityColumn}$${lastAuditRow})`;
     rows.push([
+      text(item.id),
       text(item.code),
       text(item.description),
-      text(item.trade ?? ""),
+      text(item.trade),
       text(item.unit),
       {
         text: (total?.quantity ?? 0).toFixed(3),
@@ -435,7 +445,7 @@ function boqTotalsSheet(project: Project): Sheet {
       integerNumber(total?.contributions.length ?? 0),
     ]);
   }
-  return { name: "BOQ linked totals", rows, widths: [18, 48, 24, 12, 20, 20] };
+  return { name: "BOQ linked totals", rows, widths: [26, 18, 48, 24, 12, 20, 20] };
 }
 
 function sourceNotesSheet(project: Project, report: QuantityReport): Sheet {
