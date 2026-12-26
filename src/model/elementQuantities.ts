@@ -77,7 +77,10 @@ export interface ElementInstance {
 
 export interface QuantityContribution {
   sourceId: string;
-  definitionId: string;
+  definitionId?: string;
+  sourceKind: "element" | "markup";
+  outputLabel: string;
+  trade?: string;
   pageId?: string;
   itemId?: string;
   categoryId?: string;
@@ -448,9 +451,7 @@ export function projectBoqQuantityContributions(project: Project): QuantityContr
   const boqById = new Map(project.boqItems.map((item) => [item.id, item]));
   for (const contribution of contributions) {
     const destination = boqById.get(contribution.boqItemId);
-    if (!destination) {
-      throw new Error(`BOQ destination not found: ${contribution.boqItemId}`);
-    }
+    if (!destination) continue; // Keep orphan links visible in the audit sheet.
     if (destination.unit !== contribution.unit) {
       throw new Error(
         `Unit mismatch for BOQ item ${destination.code}: expected ${destination.unit}, got ${contribution.unit}`,
