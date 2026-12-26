@@ -2,7 +2,7 @@
 
 GridScalr is a local-first desktop app for measuring PDF and TIF drawings and turning those measurements into procurement quantities. Everything runs on your computer. Drawings are read from disk and are never uploaded.
 
-Project files currently use schema version 30; older supported project versions are migrated when opened. This guide follows the current interface. For a printable shortcut list, open **Help → Keyboard shortcuts** or read [shortcuts.md](shortcuts.md). For task-oriented walkthroughs, open **Help → Workflows** or read [workflows.md](workflows.md).
+Project files currently use schema version 32; older supported project versions are migrated when opened. Schema 32 adds the project BOQ item register and data structures for user-defined QS element typologies, formula-driven outputs and explicit measurement-to-BOQ links. This guide follows the current interface. For a printable shortcut list, open **Help → Keyboard shortcuts** or read [shortcuts.md](shortcuts.md). For task-oriented walkthroughs, open **Help → Workflows** or read [workflows.md](workflows.md).
 
 ## Quick start
 
