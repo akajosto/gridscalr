@@ -65,11 +65,7 @@ export interface ElementDefinition {
 
 export interface ElementInstance {
   id: string;
-  definitionId?: string;
-  sourceKind: "element" | "markup";
-  outputLabel: string;
-  trade?: string;
-  measurementRule?: string;
+  definitionId: string;
   pageId?: string;
   /** Per-instance values override definition defaults. */
   parameters: Record<string, number>;
@@ -83,6 +79,7 @@ export interface QuantityContribution {
   sourceKind: "element" | "markup";
   outputLabel: string;
   trade?: string;
+  measurementRule?: string;
   pageId?: string;
   itemId?: string;
   categoryId?: string;
