@@ -12,7 +12,7 @@ import {
   type QuantityTraceRequest,
 } from "./model";
 import type { QuantityFilters } from "../../model/quantity";
-import { renderQuantityKpis, renderQuantityTable } from "./summary";
+import { renderBoqLinkedTotals, renderQuantityKpis, renderQuantityTable } from "./summary";
 import {
   quantityPanelState,
   resetQuantityPanelFilters,
@@ -215,6 +215,7 @@ function renderQuantitiesBody(body: HTMLElement): void {
   tableWrap.setAttribute("aria-label", t("quantity.tableRegionLabel"));
   tableWrap.append(renderQuantityTable(summary, onTrace));
   panel.append(tableWrap);
+  panel.append(renderBoqLinkedTotals(project, quantityFiltersFor(currentPageId(project, store.ui.page), state)));
   body.append(panel);
 }
 
