@@ -20,6 +20,10 @@ export interface ElementQuantityRule {
   unit: string;
   /** User-selected BOQ destination. Empty means deliberately unlinked. */
   boqItemId?: string;
+  /** Optional QS trade/work-section label for audit and reporting. */
+  trade?: string;
+  /** Optional measurement-rule note (e.g. project-selected deduction convention). */
+  measurementRule?: string;
   formula: string;
   sign: QuantitySign;
   enabled: boolean;
@@ -35,6 +39,7 @@ export interface ElementDefinition {
 export interface ElementInstance {
   id: string;
   definitionId: string;
+  pageId?: string;
   /** Per-instance values override definition defaults. */
   parameters: Record<string, number>;
   /** Excluded instances remain editable and can be restored. */
@@ -48,6 +53,9 @@ export interface QuantityContribution {
   unit: string;
   quantity: number;
   sign: QuantitySign;
+  formula: string;
+  parameters: Record<string, number>;
+  ruleId: string;
 }
 
 export interface BoqQuantitySource {
@@ -198,6 +206,9 @@ export function elementQuantityContributions(
       unit: rule.unit,
       quantity: rule.sign === "deduct" ? -Math.abs(raw) : raw,
       sign: rule.sign,
+      formula: quantityFormulaForAudit(rule.formula),
+      parameters: { ...parameters },
+      ruleId: rule.id,
     }];
   });
 }
