@@ -72,6 +72,8 @@ export const MARKUP_CSV_COLUMNS = MARKUP_COLUMN_KEYS.map((key) => translate("en"
 export interface ReportCell {
   text: string;
   value: string | number;
+  /** Optional Excel formula; the numeric value remains its cached result. */
+  formula?: string;
 }
 
 export type ReportTable = ReportCell[][];
