@@ -84,7 +84,7 @@ function parseParameters(source: string): ElementParameterDefinition[] {
   return source.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line, index) => {
     const [id, label, unit, rawValue] = line.split("|").map((part) => part.trim());
     const defaultValue = Number(rawValue);
-    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(id ?? "") || !label || !unit || rawValue === "" || !Number.isFinite(defaultValue)) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(id ?? "") || ["count", "measured"].includes((id ?? "").toLocaleLowerCase()) || !label || !unit || rawValue === "" || !Number.isFinite(defaultValue)) {
       throw new Error(`Parameter line ${index + 1}: use id | label | unit | default value.`);
     }
     return { id, label, unit, defaultValue };
@@ -139,7 +139,7 @@ export function openElementDefinitionDialog(countTypeId: string): void {
   const label = existing?.label ?? countTypeLabel(project, countTypeId);
   const body = el("div", "form-stack");
   body.append(el("p", "modal-message",
-    "A count marker can generate several QS outputs. Use one parameter per line and one output rule per line. Formulas accept spreadsheet-style = expressions, named parameters and functions such as IF, ROUND, ABS, MIN and MAX."));
+    "A count marker can generate several QS outputs. Use one parameter per line and one output rule per line. Formulas accept spreadsheet-style = expressions, named parameters and functions such as IF, ROUND, ABS, MIN and MAX. Count is a built-in input containing the marker timesing; Measured is reserved for manually linked markup sources."));
   const name = el("input", "input");
   name.type = "text";
   name.value = label;
