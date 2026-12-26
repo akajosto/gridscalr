@@ -20,7 +20,7 @@ import { migrateToSchema29 } from "./schema29";
 import { migrateToSchema30 } from "./schema30";
 import { migrateToSchema31 } from "./schema31";
 import { migrateToSchema32 } from "./schema32";
-import { normalizeElementDefinitions } from "./elementQuantities";
+import { normalizeBoqItems, normalizeElementDefinitions } from "./elementQuantities";
 import { normalizeTakeoffTemplates } from "./takeoffTemplates";
 import { normalizeCustomSummaryCards } from "./customSummaryCards";
 import { normalizeSpaces } from "./spaces";
@@ -243,6 +243,7 @@ export function parseProjectWithReport(text: string): {
   const takeoffTemplates = normalizeTakeoffTemplates(raw.takeoffTemplates, reportDrop);
   const customSummaryCards = normalizeCustomSummaryCards(raw.customSummaryCards, reportDrop);
   const elementDefinitions = normalizeElementDefinitions(raw.elementDefinitions);
+  const boqItems = normalizeBoqItems(raw.boqItems);
   const rawDefaultCategory = (
     raw.settings as { quantity?: { defaultCategoryId?: unknown } } | undefined
   )?.quantity?.defaultCategoryId;
@@ -302,6 +303,7 @@ export function parseProjectWithReport(text: string): {
     schedules,
     takeoffTemplates,
     elementDefinitions,
+    boqItems,
     ...(customSummaryCards.length ? { customSummaryCards } : {}),
     assets,
     pages: migration.records,
