@@ -179,13 +179,14 @@ describe("XLSX quantity workbook", () => {
       elementParameters: { width: 1.0 },
     });
     add(project, "area", {
+      countQuantity: 2,
       boqLinks: [
         {
           id: "manual-wall-area",
           label: "Measured wall plaster",
           boqItemId: "boq-plaster",
           unit: "m2",
-          formula: "=Measured",
+          formula: "=Measured*Count",
           sign: "add",
           enabled: true,
         },
