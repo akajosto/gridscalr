@@ -35,7 +35,7 @@ import {
 } from "../features/schedules";
 import { t } from "../i18n";
 import { takeoffSubmenuItem } from "./selectionMenuTakeoff";
-import { openElementInstanceParametersDialog } from "../features/elementQuantities";
+import { openElementInstanceParametersDialog, openMarkupBoqLinkDialog } from "../features/elementQuantities";
 
 /** Canvas entry point that forwards the click's page point with the menu. */
 export function showCanvasSelectionMenu(
@@ -122,6 +122,17 @@ export function showSelectionMenuAt(
       label: "Edit QS parameters",
       icon: "calculator",
       action: () => openElementInstanceParametersDialog(resolved[0].item.id),
+    });
+  }
+  if (
+    resolved.length === 1 &&
+    isMeasurementKind(resolved[0].item.kind) &&
+    !resolved[0].locked
+  ) {
+    items.push({
+      label: "Link quantity to BOQ",
+      icon: "calculator",
+      action: () => openMarkupBoqLinkDialog(resolved[0].item.id),
     });
   }
   if (editableArea) {
