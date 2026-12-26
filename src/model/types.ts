@@ -1,5 +1,6 @@
 import type { AreaContour, AreaMode, AreaShape, HighlightShape } from "./areaTypes";
 import type { CountPreset, CountType, CountTypeDef } from "./countTypeTypes";
+import type { ElementDefinition } from "./elementQuantities";
 export type {
   CountGlyph,
   CountPreset,
@@ -59,7 +60,7 @@ export type {
 } from "./driftTypes";
 
 /** Schema 31 adds compound area contours for holes and additional regions. */
-export const SCHEMA_VERSION = 31 as const;
+export const SCHEMA_VERSION = 32 as const;
 
 /**
  * How a source drawing is stored. `reference` points at the original file.
@@ -256,6 +257,10 @@ export interface MarkupItem {
   lineStyle?: LineStyle;
   /** Count items only. */
   countType?: CountType;
+  /** Schema 32: optional QS element definition used to generate linked quantities. */
+  elementDefinitionId?: string;
+  /** Schema 32: per-instance parameter overrides keyed by definition parameter ID. */
+  elementParameters?: Record<string, number>;
   /** Count items only. Pieces represented by this object. Missing means 1. */
   countQuantity?: number;
   /** Count items only. Stable per-type object number assigned at placement. */
@@ -649,6 +654,8 @@ export interface Project {
   takeoffTemplates?: TakeoffTemplate[];
   /** Schema 29: user-defined summary key figures. Absent means none. */
   customSummaryCards?: CustomSummaryCard[];
+  /** Schema 32: user-defined element typologies and their BOQ quantity rules. */
+  elementDefinitions: ElementDefinition[];
   /** Embedded image payloads keyed by asset id. Items reference these by id. */
   assets: Record<string, ImageAsset>;
   /** Canonical page order. Array position is the display page number. */
