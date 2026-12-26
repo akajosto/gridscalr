@@ -105,7 +105,8 @@ export function evaluateQuantityFormula(
   expression: string,
   parameters: Readonly<Record<string, number>>,
 ): number {
-  const tokens = tokenize(expression);
+  const normalized = expression.trim().startsWith("=") ? expression.trim().slice(1) : expression.trim();
+  const tokens = tokenize(normalized);
   let cursor = 0;
   const peek = () => tokens[cursor];
   const take = () => tokens[cursor++];
@@ -228,4 +229,28 @@ export function aggregateBoqQuantities(
   sources.forEach(add);
   generated.forEach(add);
   return [...totals.values()].sort((a, b) => a.boqItemId.localeCompare(b.boqItemId));
+}
+
+
+/** Convert a parameter formula to an auditable Excel formula using explicit cell references. */
+export function quantityFormulaToExcel(
+  expression: string,
+  parameterCells: Readonly<Record<string, string>>,
+): string {
+  const normalized = expression.trim().startsWith("=") ? expression.trim().slice(1) : expression.trim();
+  const tokens = tokenize(normalized);
+  return "=" + tokens.map((token) => {
+    if (token.kind !== "identifier") return token.value;
+    const cell = parameterCells[token.value];
+    if (!cell || !/^\$?[A-Z]{1,3}\$?[1-9][0-9]*$/i.test(cell)) {
+      throw new Error(`Missing or invalid Excel cell mapping for parameter: ${token.value}`);
+    }
+    return cell;
+  }).join("");
+}
+
+/** Human-readable formula for audit schedules; always retains the entered expression. */
+export function quantityFormulaForAudit(expression: string): string {
+  const trimmed = expression.trim();
+  return trimmed.startsWith("=") ? trimmed : `=${trimmed}`;
 }
