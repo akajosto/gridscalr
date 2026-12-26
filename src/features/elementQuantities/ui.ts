@@ -1,6 +1,5 @@
 import { makeId } from "../../model/calibration";
 import {
-  setBoqItemRegister,
   setElementInstanceParameters,
   setMarkupBoqLinks,
   upsertElementDefinition,
@@ -32,74 +31,6 @@ function textarea(value: string, rows: number): HTMLTextAreaElement {
   input.spellcheck = false;
   input.value = value;
   return input;
-}
-
-function boqText(items: readonly BoqItemDefinition[]): string {
-  return items
-    .map((item) => [item.id, item.code, item.description, item.trade ?? "", item.unit].join(" | "))
-    .join("\n");
-}
-
-/** Project BOQ item register editor. IDs remain stable so existing links survive edits. */
-export function openBoqItemsDialog(): void {
-  const project = store.project;
-  if (!project || store.readOnly) return;
-  const body = el("div", "form-stack");
-  body.append(
-    el(
-      "p",
-      "modal-message",
-      "One row per BOQ destination: ID | item code | description | trade | unit. Keep the ID unchanged when editing an existing item.",
-    ),
-  );
-  const input = textarea(boqText(project.boqItems), 12);
-  body.append(field("BOQ items", input));
-  void showModal({
-    title: "BOQ item register",
-    subtitle:
-      "Create the destinations used by manual measurements and element-generated quantities.",
-    body,
-    extraWide: true,
-    actions: [
-      { label: "Cancel", value: "cancel", ghost: true },
-      { label: "Save BOQ items", value: "save", primary: true },
-    ],
-    onValidate: () => {
-      const codes = new Set<string>();
-      const ids = new Set<string>();
-      const lines = input.value
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean);
-      for (const [index, line] of lines.entries()) {
-        const parts = line.split("|").map((part) => part.trim());
-        if (parts.length !== 5 || !parts[1] || !parts[2] || !parts[4]) {
-          return `Line ${index + 1}: enter ID | code | description | trade | unit.`;
-        }
-        if (parts[0] && !/^[A-Za-z0-9_-]+$/.test(parts[0])) {
-          return `Line ${index + 1}: BOQ ID may contain only letters, numbers, underscores and hyphens.`;
-        }
-        if ((parts[0] && ids.has(parts[0])) || codes.has(parts[1].toLocaleLowerCase())) {
-          return `Line ${index + 1}: BOQ IDs and item codes must be unique.`;
-        }
-        if (parts[0]) ids.add(parts[0]);
-        codes.add(parts[1].toLocaleLowerCase());
-      }
-      return null;
-    },
-  }).then((value) => {
-    if (value !== "save") return;
-    const items = input.value
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => {
-        const [id, code, description, trade, unit] = line.split("|").map((part) => part.trim());
-        return { id: id || makeId("boq"), code, description, trade, unit };
-      });
-    store.mutate((next) => setBoqItemRegister(next, items), "change");
-    toast("BOQ item register saved.", "success");
-  });
 }
 
 function parseParameters(source: string): ElementParameterDefinition[] {
@@ -455,12 +386,4 @@ export function openMarkupBoqLinkDialog(itemId: string): void {
       toast(error instanceof Error ? error.message : "Could not save BOQ links.", "warning");
     }
   });
-}
-
-export function boqItemsButton(): HTMLButtonElement {
-  const button = el("button", "btn btn-small");
-  button.type = "button";
-  button.textContent = "BOQ items";
-  button.addEventListener("click", openBoqItemsDialog);
-  return button;
 }
