@@ -201,7 +201,7 @@ describe("XLSX quantity workbook", () => {
     expect(audit).toContain("<f>-ABS(O2*M2)</f>");
     expect(audit).toContain("<v>-2.1</v>");
     expect(audit).toContain("Measured wall plaster");
-    expect(audit).toContain("<f>N3</f>");
+    expect(audit).toContain("<f>N3*L3</f>");
     const rules = strFromU8(files["xl/worksheets/sheet7.xml"]);
     expect(rules).toContain("D01 Single leaf door");
     expect(rules).toContain("=width*height");
