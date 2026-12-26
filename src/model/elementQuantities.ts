@@ -1,0 +1,231 @@
+/**
+ * User-defined element-to-BOQ quantity rules.
+ *
+ * A single drawing element can emit several independently linked quantities
+ * (for example a door count, paint area, wall deductions and lintel length).
+ * Expressions are parsed here rather than evaluated with eval/Function.
+ */
+export type QuantitySign = "add" | "deduct";
+
+export interface ElementParameterDefinition {
+  id: string;
+  label: string;
+  unit: string;
+  defaultValue: number;
+}
+
+export interface ElementQuantityRule {
+  id: string;
+  label: string;
+  unit: string;
+  /** User-selected BOQ destination. Empty means deliberately unlinked. */
+  boqItemId?: string;
+  formula: string;
+  sign: QuantitySign;
+  enabled: boolean;
+}
+
+export interface ElementDefinition {
+  id: string;
+  label: string;
+  parameters: ElementParameterDefinition[];
+  outputs: ElementQuantityRule[];
+}
+
+export interface ElementInstance {
+  id: string;
+  definitionId: string;
+  /** Per-instance values override definition defaults. */
+  parameters: Record<string, number>;
+  /** Excluded instances remain editable and can be restored. */
+  included: boolean;
+}
+
+export interface QuantityContribution {
+  sourceId: string;
+  sourceLabel: string;
+  boqItemId: string;
+  unit: string;
+  quantity: number;
+  sign: QuantitySign;
+}
+
+export interface BoqQuantitySource {
+  id: string;
+  boqItemId: string;
+  unit: string;
+  quantity: number;
+  /** Manual measurements and other unlinked sources use this same contract. */
+  sourceLabel: string;
+}
+
+export interface BoqQuantityTotal {
+  boqItemId: string;
+  unit: string;
+  quantity: number;
+  contributions: Array<{ sourceId: string; sourceLabel: string; quantity: number }>;
+}
+
+type Token = { kind: "number"; value: number } | { kind: "identifier"; value: string } | { kind: "operator"; value: string };
+
+function tokenize(expression: string): Token[] {
+  const tokens: Token[] = [];
+  let index = 0;
+  while (index < expression.length) {
+    const rest = expression.slice(index);
+    const whitespace = /^\s+/.exec(rest);
+    if (whitespace) { index += whitespace[0].length; continue; }
+    const number = /^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i.exec(rest);
+    if (number) {
+      const value = Number(number[0]);
+      if (!Number.isFinite(value)) throw new Error("Formula contains a non-finite number");
+      tokens.push({ kind: "number", value });
+      index += number[0].length;
+      continue;
+    }
+    const identifier = /^[A-Za-z_][A-Za-z0-9_]*/.exec(rest);
+    if (identifier) {
+      tokens.push({ kind: "identifier", value: identifier[0] });
+      index += identifier[0].length;
+      continue;
+    }
+    const operator = /^[()+*/-]/.exec(rest);
+    if (operator) {
+      tokens.push({ kind: "operator", value: operator[0] });
+      index += 1;
+      continue;
+    }
+    throw new Error(`Invalid formula character at position ${index + 1}`);
+  }
+  return tokens;
+}
+
+/** Evaluate +, -, *, / and parentheses with parameter IDs as variables. */
+export function evaluateQuantityFormula(
+  expression: string,
+  parameters: Readonly<Record<string, number>>,
+): number {
+  const tokens = tokenize(expression);
+  let cursor = 0;
+  const peek = () => tokens[cursor];
+  const take = () => tokens[cursor++];
+
+  const primary = (): number => {
+    const token = take();
+    if (!token) throw new Error("Formula ended unexpectedly");
+    if (token.kind === "number") return token.value;
+    if (token.kind === "identifier") {
+      const value = parameters[token.value];
+      if (typeof value !== "number" || !Number.isFinite(value)) {
+        throw new Error(`Unknown or invalid parameter: ${token.value}`);
+      }
+      return value;
+    }
+    if (token.kind === "operator" && token.value === "(") {
+      const value = additive();
+      const close = take();
+      if (!close || close.kind !== "operator" || close.value !== ")") {
+        throw new Error("Missing closing parenthesis");
+      }
+      return value;
+    }
+    if (token.kind === "operator" && (token.value === "+" || token.value === "-")) {
+      const value = primary();
+      return token.value === "-" ? -value : value;
+    }
+    throw new Error("Expected a number, parameter or parenthesized expression");
+  };
+
+  const multiplicative = (): number => {
+    let value = primary();
+    while (peek()?.kind === "operator" && (peek()!.value === "*" || peek()!.value === "/")) {
+      const operator = (take() as Extract<Token, { kind: "operator" }>).value;
+      const right = primary();
+      if (operator === "/" && right === 0) throw new Error("Division by zero");
+      value = operator === "*" ? value * right : value / right;
+    }
+    return value;
+  };
+
+  const additive = (): number => {
+    let value = multiplicative();
+    while (peek()?.kind === "operator" && (peek()!.value === "+" || peek()!.value === "-")) {
+      const operator = (take() as Extract<Token, { kind: "operator" }>).value;
+      const right = multiplicative();
+      value = operator === "+" ? value + right : value - right;
+    }
+    return value;
+  };
+
+  if (!tokens.length) throw new Error("Formula is empty");
+  const result = additive();
+  if (cursor !== tokens.length) throw new Error("Formula contains an unexpected token");
+  if (!Number.isFinite(result)) throw new Error("Formula result is not finite");
+  return result;
+}
+
+/** Merge definition defaults with instance overrides without mutating either. */
+export function elementInstanceParameters(
+  definition: ElementDefinition,
+  instance: ElementInstance,
+): Record<string, number> {
+  const values: Record<string, number> = {};
+  for (const parameter of definition.parameters) {
+    const override = instance.parameters[parameter.id];
+    values[parameter.id] =
+      typeof override === "number" && Number.isFinite(override)
+        ? override
+        : parameter.defaultValue;
+  }
+  return values;
+}
+
+/** Calculate every enabled, explicitly linked output for one included instance. */
+export function elementQuantityContributions(
+  definition: ElementDefinition,
+  instance: ElementInstance,
+): QuantityContribution[] {
+  if (!instance.included || instance.definitionId !== definition.id) return [];
+  const parameters = elementInstanceParameters(definition, instance);
+  return definition.outputs.flatMap((rule) => {
+    if (!rule.enabled || !rule.boqItemId?.trim()) return [];
+    const raw = evaluateQuantityFormula(rule.formula, parameters);
+    return [{
+      sourceId: `${instance.id}:${rule.id}`,
+      sourceLabel: `${definition.label} · ${instance.id} · ${rule.label}`,
+      boqItemId: rule.boqItemId,
+      unit: rule.unit,
+      quantity: rule.sign === "deduct" ? -Math.abs(raw) : raw,
+      sign: rule.sign,
+    }];
+  });
+}
+
+/**
+ * Aggregate generated and ordinary measured quantities into the same BOQ item.
+ * A unit mismatch is rejected instead of silently combining unlike quantities.
+ */
+export function aggregateBoqQuantities(
+  sources: readonly BoqQuantitySource[],
+  generated: readonly QuantityContribution[],
+): BoqQuantityTotal[] {
+  const totals = new Map<string, BoqQuantityTotal>();
+  const add = (source: BoqQuantitySource | QuantityContribution) => {
+    const key = source.boqItemId;
+    const existing = totals.get(key);
+    if (existing && existing.unit !== source.unit) {
+      throw new Error(`Unit mismatch for BOQ item ${key}: ${existing.unit} and ${source.unit}`);
+    }
+    const total = existing ?? { boqItemId: key, unit: source.unit, quantity: 0, contributions: [] };
+    total.quantity += source.quantity;
+    total.contributions.push({
+      sourceId: source.id ?? source.sourceId,
+      sourceLabel: source.sourceLabel,
+      quantity: source.quantity,
+    });
+    totals.set(key, total);
+  };
+  sources.forEach(add);
+  generated.forEach(add);
+  return [...totals.values()].sort((a, b) => a.boqItemId.localeCompare(b.boqItemId));
+}
