@@ -4099,6 +4099,16 @@ export type MessageKey =
   | "calibration.nameRequired"
   | "calibration.duplicateName"
   | "settings.activePageScale"
-  | "menu.file.importDrawingArchive";
+  | "menu.file.importDrawingArchive"
+  | "quantity.boq.title"
+  | "quantity.boq.error"
+  | "quantity.boq.noItems"
+  | "quantity.boq.missing"
+  | "quantity.boq.code"
+  | "quantity.boq.description"
+  | "quantity.boq.trade"
+  | "quantity.boq.unit"
+  | "quantity.boq.net"
+  | "quantity.boq.sources";
 
 export type MessageCatalog = Record<MessageKey, string>;
