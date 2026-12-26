@@ -19,6 +19,8 @@ import { migrateToSchema28 } from "./schema28";
 import { migrateToSchema29 } from "./schema29";
 import { migrateToSchema30 } from "./schema30";
 import { migrateToSchema31 } from "./schema31";
+import { migrateToSchema32 } from "./schema32";
+import { normalizeElementDefinitions } from "./elementQuantities";
 import { normalizeTakeoffTemplates } from "./takeoffTemplates";
 import { normalizeCustomSummaryCards } from "./customSummaryCards";
 import { normalizeSpaces } from "./spaces";
@@ -157,6 +159,8 @@ export function parseProjectWithReport(text: string): {
   const schema30 = migrateToSchema30(raw as Record<string, unknown>, raw.schemaVersion);
   // Schema 30 → 31 introduces compound polygon contours; pre-31 data cannot promise them.
   const schema31 = migrateToSchema31(raw as Record<string, unknown>, raw.schemaVersion);
+  // Schema 31 → 32 introduces project-owned QS element typologies and rules.
+  const schema32 = migrateToSchema32(raw as Record<string, unknown>, raw.schemaVersion);
   const legacy = raw.document;
   const rawDocuments: unknown[] = Array.isArray(raw.documents)
     ? raw.documents
@@ -235,8 +239,10 @@ export function parseProjectWithReport(text: string): {
   load.drop("droppedActivePageCalibration", schema30.droppedActivePageCalibrations);
   load.drop("droppedItemCalibrationId", schema30.droppedItemCalibrationIds);
   load.drop("droppedItemAreaContour", schema31.droppedItemAreaContours);
+  load.drop("droppedElementDefinition", schema32.droppedElementDefinitions);
   const takeoffTemplates = normalizeTakeoffTemplates(raw.takeoffTemplates, reportDrop);
   const customSummaryCards = normalizeCustomSummaryCards(raw.customSummaryCards, reportDrop);
+  const elementDefinitions = normalizeElementDefinitions(raw.elementDefinitions);
   const rawDefaultCategory = (
     raw.settings as { quantity?: { defaultCategoryId?: unknown } } | undefined
   )?.quantity?.defaultCategoryId;
@@ -295,6 +301,7 @@ export function parseProjectWithReport(text: string): {
     spaces,
     schedules,
     takeoffTemplates,
+    elementDefinitions,
     ...(customSummaryCards.length ? { customSummaryCards } : {}),
     assets,
     pages: migration.records,
