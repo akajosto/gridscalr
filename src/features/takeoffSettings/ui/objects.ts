@@ -1,4 +1,5 @@
 import { categoryNameError } from "../../../model/categories";
+import { openBoqItemsDialog, openElementDefinitionDialog } from "../../elementQuantities";
 import {
   addCountType,
   countTypeItemCount,
@@ -134,6 +135,7 @@ export function objectsSection(focusId?: string): HTMLElement {
         onDelete: requestCategoryDelete,
         appliesTo: (cid) => categoryFieldLabels(project, cid),
         nameMatches: matchesSearch,
+        onEditQuantities: (id) => openElementDefinitionDialog(id),
       });
       if (rows.length) {
         body.append(
@@ -378,7 +380,11 @@ export function objectsSection(focusId?: string): HTMLElement {
   addRow.append(addName, addKind, addButton);
   add.append(addRow);
 
-  toolbar.append(add);
+  const boqButton = el("button", "btn btn-small");
+  boqButton.type = "button";
+  boqButton.textContent = "BOQ items";
+  boqButton.addEventListener("click", openBoqItemsDialog);
+  toolbar.append(boqButton, add);
   sticky.append(toolbar, defaults);
   root.append(sticky, tableWrap, confirm);
   render();
