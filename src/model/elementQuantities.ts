@@ -506,8 +506,7 @@ export function projectMarkupQuantityContributions(
     for (const item of layer.items) {
       if (
         !item.boqLinks?.length ||
-        item.excludedFromTakeoff ||
-        !itemIsVisible(item, layer, hierarchy)
+        !matchesBoqQuantityFilters(project, layer, item, filters, hierarchy)
       )
         continue;
       const measured = measuredByItem.get(item.id);
