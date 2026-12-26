@@ -350,6 +350,11 @@ export function normalizeItem(
             ? Object.fromEntries(Object.entries(link.parameters).filter(([key, value]) =>
                 /^[A-Za-z_][A-Za-z0-9_]*$/.test(key) && typeof value === "number" && Number.isFinite(value)).slice(0, 100))
             : undefined;
+          const parameterUnits = typeof link.parameterUnits === "object" && link.parameterUnits !== null
+            ? Object.fromEntries(Object.entries(link.parameterUnits).filter(([key, value]) =>
+                /^[A-Za-z_][A-Za-z0-9_]*$/.test(key) && typeof value === "string" && value.trim()).slice(0, 100)
+              .map(([key, value]) => [key, (value as string).trim().slice(0, 24)]))
+            : undefined;
           return [{
             id, label, boqItemId, unit, formula,
             sign: link.sign === "deduct" ? "deduct" as const : "add" as const,
@@ -357,6 +362,7 @@ export function normalizeItem(
             ...(typeof link.trade === "string" && link.trade.trim() ? { trade: link.trade.trim().slice(0, 100) } : {}),
             ...(typeof link.measurementRule === "string" && link.measurementRule.trim() ? { measurementRule: link.measurementRule.trim().slice(0, 500) } : {}),
             ...(parameters && Object.keys(parameters).length ? { parameters } : {}),
+            ...(parameterUnits && Object.keys(parameterUnits).length ? { parameterUnits } : {}),
           }];
         })
       : [];
