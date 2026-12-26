@@ -166,6 +166,9 @@ describe("XLSX quantity workbook", () => {
       elementDefinitionId: "door-single",
       elementParameters: { width: 1.0 },
     });
+    add(project, "area", {
+      boqLinks: [{ id: "manual-wall-area", label: "Measured wall plaster", boqItemId: "boq-plaster", unit: "m2", formula: "=Measured", sign: "add", enabled: true }],
+    });
     const files = unzipSync(exportQuantityWorkbook(project, buildQuantityReport(project, { generatedAt: GENERATED })));
     const audit = strFromU8(files["xl/worksheets/sheet6.xml"]);
     expect(audit).toContain("D01 Single leaf door");
@@ -173,9 +176,11 @@ describe("XLSX quantity workbook", () => {
     expect(audit).toContain("=width*height");
     expect(audit).toContain("<f>-ABS(M2*L2)</f>");
     expect(audit).toContain("<v>-2.1</v>");
+    expect(audit).toContain("Measured wall plaster");
+    expect(audit).toContain("<f>M3</f>");
     const boq = strFromU8(files["xl/worksheets/sheet7.xml"]);
     expect(boq).toContain("Internal wall plaster");
-    expect(boq).toContain("SUMIF('Element audit'!$G$2:$G$2,A2,'Element audit'!$N$2:$N$2)");
+    expect(boq).toContain("SUMIF('Element audit'!$G$2:$G$3,A2,'Element audit'!$O$2:$O$3)");
   });
 
   it("writes numeric cells instead of formatted strings", () => {
