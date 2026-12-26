@@ -100,9 +100,9 @@ function parseOutputs(
   const values = Object.fromEntries(parameters.map((parameter) => [parameter.id, parameter.defaultValue]));
   const byCode = new Map(boqItems.map((item) => [item.code.toLocaleLowerCase(), item]));
   return source.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line, index) => {
-    const [label, rawCode, unit, rawSign, formula, trade] = line.split("|").map((part) => part.trim());
+    const [label, rawCode, unit, rawSign, formula, trade, measurementRule] = line.split("|").map((part) => part.trim());
     if (!label || !unit || !formula || !["+", "-"].includes(rawSign ?? "")) {
-      throw new Error(`Output line ${index + 1}: use label | BOQ code (or blank) | unit | + or - | formula | trade.`);
+      throw new Error(`Output line ${index + 1}: use label | BOQ code (or blank) | unit | + or - | formula | trade | measurement note.`);
     }
     const destination = rawCode ? byCode.get(rawCode.toLocaleLowerCase()) : undefined;
     if (rawCode && !destination) throw new Error(`Output line ${index + 1}: BOQ code ${rawCode} was not found.`);
@@ -121,6 +121,7 @@ function parseOutputs(
       unit,
       ...(destination ? { boqItemId: destination.id } : {}),
       ...(trade ? { trade } : {}),
+      ...(measurementRule ? { measurementRule } : {}),
       formula,
       sign: rawSign === "-" ? "deduct" : "add",
       enabled: previous?.enabled ?? true,
@@ -162,9 +163,9 @@ export function openElementDefinitionDialog(countTypeId: string): void {
     ].join(" | ")).join("\n"),
     10,
   );
-  body.append(field("Outputs — label | BOQ code (blank = unlinked) | unit | + or - | formula | trade", outputs));
+  body.append(field("Outputs — label | BOQ code (blank = unlinked) | unit | + or - | formula | trade | measurement note", outputs));
   body.append(el("p", "settings-note",
-    "Example: Wall plaster deduction | PL-01 | m² | - | =width*height | Plastering. Add or edit BOQ destinations using the BOQ item register."));
+    "Example: Wall plaster deduction | PL-01 | m² | - | =width*height | Plastering | Deduct full opening area under this project rule. Add or edit BOQ destinations using the BOQ item register."));
   void showModal({
     title: "QS element rules",
     subtitle: label,
