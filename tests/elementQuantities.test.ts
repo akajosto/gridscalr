@@ -23,7 +23,7 @@ const door: ElementDefinition = {
     { id: "door-count", label: "Door installation", unit: "No.", boqItemId: "boq-door", formula: "=Count", sign: "add", enabled: true },
     { id: "door-paint", label: "Door leaf painting", unit: "m2", boqItemId: "boq-door-paint", formula: "=2 * width * height * leaves * Count", sign: "add", enabled: true },
     { id: "plaster-deduction", label: "Wall plaster deduction", unit: "m2", boqItemId: "boq-plaster", formula: "=width * height * Count", sign: "deduct", enabled: true },
-    { id: "paint-deduction", label: "Wall paint deduction", unit: "m2", boqItemId: "boq-wall-paint", formula: "width * height", sign: "deduct", enabled: true },
+    { id: "paint-deduction", label: "Wall paint deduction", unit: "m2", boqItemId: "boq-wall-paint", formula: "=width * height * Count", sign: "deduct", enabled: true },
     { id: "ironmongery-hinges", label: "Hinges", unit: "No.", boqItemId: "boq-hinges", formula: "=hinges * leaves * Count", sign: "add", enabled: true },
     { id: "lintel", label: "Lintel length", unit: "m", boqItemId: "boq-lintel", formula: "=(width + 2 * bearing) * Count", sign: "add", enabled: true },
   ],
