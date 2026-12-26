@@ -1,5 +1,5 @@
 name: Zoom-preserving integration trial
-# QS element quantity, manual links and Order BOQ summary validation
+# QS element quantity, BOQ linking, audit and count regression validation
 
 on:
   push:
