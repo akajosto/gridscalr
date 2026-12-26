@@ -135,7 +135,6 @@ export function objectsSection(focusId?: string): HTMLElement {
         onDelete: requestCategoryDelete,
         appliesTo: (cid) => categoryFieldLabels(project, cid),
         nameMatches: matchesSearch,
-        onEditQuantities: (id) => openElementDefinitionDialog(id),
       });
       if (rows.length) {
         body.append(
@@ -154,6 +153,7 @@ export function objectsSection(focusId?: string): HTMLElement {
         onDelete: requestCountTypeDelete,
         appliesTo: (cid) => countTypeFieldLabels(project, cid),
         nameMatches: matchesSearch,
+        onEditQuantities: (id) => openElementDefinitionDialog(id),
       });
       if (rows.length) {
         body.append(
