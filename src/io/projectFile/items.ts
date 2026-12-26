@@ -430,6 +430,14 @@ export function normalizeItem(
     showBadges,
     showLegend,
     countType: raw.kind === "count" ? (countTypeValid ? raw.countType : "other") : undefined,
+    elementDefinitionId:
+      raw.kind === "count" && typeof raw.elementDefinitionId === "string" && raw.elementDefinitionId.trim()
+        ? raw.elementDefinitionId.trim().slice(0, 80)
+        : undefined,
+    elementParameters:
+      raw.kind === "count" && typeof raw.elementParameters === "object" && raw.elementParameters !== null
+        ? Object.fromEntries(Object.entries(raw.elementParameters as Record<string, unknown>).filter((entry): entry is [string, number] => /^[A-Za-z_][A-Za-z0-9_]*$/.test(entry[0]) && typeof entry[1] === "number" && Number.isFinite(entry[1])).slice(0, 100))
+        : undefined,
     countSequence:
       raw.kind === "count" &&
       Number.isSafeInteger(raw.countSequence) &&
