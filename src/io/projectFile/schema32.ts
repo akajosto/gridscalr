@@ -10,6 +10,7 @@ export function migrateToSchema32(
     ? raw.elementDefinitions.length
     : raw.elementDefinitions === undefined ? 0 : 1;
   delete raw.elementDefinitions;
+  delete raw.boqItems;
   if (Array.isArray(raw.layers)) {
     for (const layer of raw.layers) {
       if (typeof layer !== "object" || layer === null) continue;
@@ -17,6 +18,7 @@ export function migrateToSchema32(
       if (!Array.isArray(items)) continue;
       for (const item of items) {
         if (typeof item !== "object" || item === null) continue;
+        delete (item as Record<string, unknown>).boqLinks;
         delete (item as Record<string, unknown>).elementDefinitionId;
         delete (item as Record<string, unknown>).elementParameters;
       }
