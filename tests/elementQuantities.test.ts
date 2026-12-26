@@ -20,12 +20,12 @@ const door: ElementDefinition = {
     { id: "bearing", label: "Lintel bearing each side", unit: "m", defaultValue: 0.15 },
   ],
   outputs: [
-    { id: "door-count", label: "Door installation", unit: "No.", boqItemId: "boq-door", formula: "1", sign: "add", enabled: true },
-    { id: "door-paint", label: "Door leaf painting", unit: "m2", boqItemId: "boq-door-paint", formula: "2 * width * height * leaves", sign: "add", enabled: true },
-    { id: "plaster-deduction", label: "Wall plaster deduction", unit: "m2", boqItemId: "boq-plaster", formula: "width * height", sign: "deduct", enabled: true },
+    { id: "door-count", label: "Door installation", unit: "No.", boqItemId: "boq-door", formula: "=Count", sign: "add", enabled: true },
+    { id: "door-paint", label: "Door leaf painting", unit: "m2", boqItemId: "boq-door-paint", formula: "=2 * width * height * leaves * Count", sign: "add", enabled: true },
+    { id: "plaster-deduction", label: "Wall plaster deduction", unit: "m2", boqItemId: "boq-plaster", formula: "=width * height * Count", sign: "deduct", enabled: true },
     { id: "paint-deduction", label: "Wall paint deduction", unit: "m2", boqItemId: "boq-wall-paint", formula: "width * height", sign: "deduct", enabled: true },
-    { id: "ironmongery-hinges", label: "Hinges", unit: "No.", boqItemId: "boq-hinges", formula: "hinges * leaves", sign: "add", enabled: true },
-    { id: "lintel", label: "Lintel length", unit: "m", boqItemId: "boq-lintel", formula: "width + 2 * bearing", sign: "add", enabled: true },
+    { id: "ironmongery-hinges", label: "Hinges", unit: "No.", boqItemId: "boq-hinges", formula: "=hinges * leaves * Count", sign: "add", enabled: true },
+    { id: "lintel", label: "Lintel length", unit: "m", boqItemId: "boq-lintel", formula: "=(width + 2 * bearing) * Count", sign: "add", enabled: true },
   ],
 };
 
@@ -66,6 +66,13 @@ describe("element-to-BOQ quantity rules", () => {
     expect(quantity("boq-wall-paint")).toBeCloseTo(-1.89);
     expect(quantity("boq-hinges")).toBe(3);
     expect(quantity("boq-lintel")).toBeCloseTo(1.2);
+  });
+
+  it("applies marker timesing to all generated outputs", () => {
+    const tripled = elementQuantityContributions(door, { ...instance, count: 3 });
+    expect(tripled.find((row) => row.boqItemId === "boq-door")?.quantity).toBe(3);
+    expect(tripled.find((row) => row.boqItemId === "boq-door-paint")?.quantity).toBeCloseTo(11.34);
+    expect(tripled.find((row) => row.boqItemId === "boq-plaster")?.quantity).toBeCloseTo(-5.67);
   });
 
   it("uses per-instance overrides and recalculates all linked outputs", () => {
