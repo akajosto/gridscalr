@@ -83,16 +83,19 @@ export interface BoqQuantityTotal {
   contributions: Array<{ sourceId: string; sourceLabel: string; quantity: number }>;
 }
 
-type Token = { kind: "number"; value: number } | { kind: "identifier"; value: string } | { kind: "operator"; value: string };
+type Token =
+  | { kind: "number"; value: number }
+  | { kind: "identifier"; value: string }
+  | { kind: "operator"; value: string };
 
 function tokenize(expression: string): Token[] {
   const tokens: Token[] = [];
   let index = 0;
   while (index < expression.length) {
     const rest = expression.slice(index);
-    const whitespace = /^\s+/.exec(rest);
+    const whitespace = /^\\s+/.exec(rest);
     if (whitespace) { index += whitespace[0].length; continue; }
-    const number = /^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i.exec(rest);
+    const number = /^(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?/i.exec(rest);
     if (number) {
       const value = Number(number[0]);
       if (!Number.isFinite(value)) throw new Error("Formula contains a non-finite number");
@@ -106,7 +109,7 @@ function tokenize(expression: string): Token[] {
       index += identifier[0].length;
       continue;
     }
-    const operator = /^[()+*/-]/.exec(rest);
+    const operator = /^[()+*/^,-]/.exec(rest);
     if (operator) {
       tokens.push({ kind: "operator", value: operator[0] });
       index += 1;
@@ -117,7 +120,34 @@ function tokenize(expression: string): Token[] {
   return tokens;
 }
 
-/** Evaluate +, -, *, / and parentheses with parameter IDs as variables. */
+const FORMULA_FUNCTIONS: Record<string, (args: number[]) => number> = {
+  ABS: (args) => { if (args.length !== 1) throw new Error("ABS expects one argument"); return Math.abs(args[0]); },
+  MIN: (args) => { if (!args.length) throw new Error("MIN expects at least one argument"); return Math.min(...args); },
+  MAX: (args) => { if (!args.length) throw new Error("MAX expects at least one argument"); return Math.max(...args); },
+  ROUND: (args) => {
+    if (args.length < 1 || args.length > 2) throw new Error("ROUND expects one or two arguments");
+    const factor = 10 ** (args[1] ?? 0);
+    return Math.round((args[0] + Number.EPSILON) * factor) / factor;
+  },
+  CEILING: (args) => {
+    if (args.length < 1 || args.length > 2) throw new Error("CEILING expects one or two arguments");
+    const step = Math.abs(args[1] ?? 1);
+    if (!step) throw new Error("CEILING step cannot be zero");
+    return Math.ceil(args[0] / step) * step;
+  },
+  FLOOR: (args) => {
+    if (args.length < 1 || args.length > 2) throw new Error("FLOOR expects one or two arguments");
+    const step = Math.abs(args[1] ?? 1);
+    if (!step) throw new Error("FLOOR step cannot be zero");
+    return Math.floor(args[0] / step) * step;
+  },
+  SQRT: (args) => {
+    if (args.length !== 1 || args[0] < 0) throw new Error("SQRT expects one non-negative argument");
+    return Math.sqrt(args[0]);
+  },
+};
+
+/** Evaluate arithmetic and common QS spreadsheet functions without eval/Function. */
 export function evaluateQuantityFormula(
   expression: string,
   parameters: Readonly<Record<string, number>>,
@@ -128,11 +158,41 @@ export function evaluateQuantityFormula(
   const peek = () => tokens[cursor];
   const take = () => tokens[cursor++];
 
+  const additive = (): number => {
+    let value = multiplicative();
+    while (peek()?.kind === "operator" && (peek()!.value === "+" || peek()!.value === "-")) {
+      const operator = (take() as Extract<Token, { kind: "operator" }>).value;
+      const right = multiplicative();
+      value = operator === "+" ? value + right : value - right;
+    }
+    return value;
+  };
+
   const primary = (): number => {
     const token = take();
     if (!token) throw new Error("Formula ended unexpectedly");
     if (token.kind === "number") return token.value;
     if (token.kind === "identifier") {
+      if (peek()?.kind === "operator" && peek()!.value === "(") {
+        take();
+        const args: number[] = [];
+        if (!(peek()?.kind === "operator" && peek()!.value === ")")) {
+          args.push(additive());
+          while (peek()?.kind === "operator" && peek()!.value === ",") {
+            take();
+            args.push(additive());
+          }
+        }
+        const close = take();
+        if (!close || close.kind !== "operator" || close.value !== ")") {
+          throw new Error("Missing closing parenthesis in function call");
+        }
+        const fn = FORMULA_FUNCTIONS[token.value.toUpperCase()];
+        if (!fn) throw new Error(`Unsupported formula function: ${token.value}`);
+        const result = fn(args);
+        if (!Number.isFinite(result)) throw new Error(`Formula function ${token.value} returned a non-finite value`);
+        return result;
+      }
       const value = parameters[token.value];
       if (typeof value !== "number" || !Number.isFinite(value)) {
         throw new Error(`Unknown or invalid parameter: ${token.value}`);
@@ -154,23 +214,22 @@ export function evaluateQuantityFormula(
     throw new Error("Expected a number, parameter or parenthesized expression");
   };
 
-  const multiplicative = (): number => {
-    let value = primary();
-    while (peek()?.kind === "operator" && (peek()!.value === "*" || peek()!.value === "/")) {
-      const operator = (take() as Extract<Token, { kind: "operator" }>).value;
-      const right = primary();
-      if (operator === "/" && right === 0) throw new Error("Division by zero");
-      value = operator === "*" ? value * right : value / right;
+  const power = (): number => {
+    const left = primary();
+    if (peek()?.kind === "operator" && peek()!.value === "^") {
+      take();
+      return left ** power();
     }
-    return value;
+    return left;
   };
 
-  const additive = (): number => {
-    let value = multiplicative();
-    while (peek()?.kind === "operator" && (peek()!.value === "+" || peek()!.value === "-")) {
+  const multiplicative = (): number => {
+    let value = power();
+    while (peek()?.kind === "operator" && (peek()!.value === "*" || peek()!.value === "/")) {
       const operator = (take() as Extract<Token, { kind: "operator" }>).value;
-      const right = multiplicative();
-      value = operator === "+" ? value + right : value - right;
+      const right = power();
+      if (operator === "/" && right === 0) throw new Error("Division by zero");
+      value = operator === "*" ? value * right : value / right;
     }
     return value;
   };
@@ -260,8 +319,9 @@ export function quantityFormulaToExcel(
 ): string {
   const normalized = expression.trim().startsWith("=") ? expression.trim().slice(1) : expression.trim();
   const tokens = tokenize(normalized);
-  return "=" + tokens.map((token) => {
+  return "=" + tokens.map((token, index) => {
     if (token.kind !== "identifier") return token.value;
+    if (tokens[index + 1]?.kind === "operator" && tokens[index + 1].value === "(") return token.value.toUpperCase();
     const cell = parameterCells[token.value];
     if (!cell || !/^\$?[A-Z]{1,3}\$?[1-9][0-9]*$/i.test(cell)) {
       throw new Error(`Missing or invalid Excel cell mapping for parameter: ${token.value}`);
