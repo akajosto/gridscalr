@@ -32,6 +32,7 @@ export interface MarkupQuantityLink {
   trade?: string;
   measurementRule?: string;
   parameters?: Record<string, number>;
+  parameterUnits?: Record<string, string>;
 }
 
 export interface ElementParameterDefinition {
@@ -92,6 +93,7 @@ export interface QuantityContribution {
   sign: QuantitySign;
   formula: string;
   parameters: Record<string, number>;
+  inputUnits: Record<string, string>;
   ruleId: string;
 }
 
@@ -326,6 +328,7 @@ export function elementQuantityContributions(
       sign: rule.sign,
       formula: quantityFormulaForAudit(rule.formula),
       parameters: { ...parameters },
+      inputUnits: Object.fromEntries(definition.parameters.map((parameter) => [parameter.id, parameter.unit])),
       ruleId: rule.id,
     }];
   });
@@ -456,6 +459,7 @@ export function projectMarkupQuantityContributions(project: Project): QuantityCo
           sign: link.sign,
           formula: quantityFormulaForAudit(link.formula),
           parameters,
+          inputUnits: { Measured: measured.unit, ...(link.parameterUnits ?? {}) },
           ruleId: link.id,
         });
       }
