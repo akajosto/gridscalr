@@ -1,0 +1,209 @@
+import { makeId } from "../../model/calibration";
+import {
+  evaluateQuantityFormula,
+  type BoqItemDefinition,
+  type ElementDefinition,
+  type ElementParameterDefinition,
+  type ElementQuantityRule,
+} from "../../model/elementQuantities";
+import { countTypeLabel } from "../../model/countTypes";
+import { store } from "../../state/store";
+import { showModal } from "../../ui/dialogs";
+import { el } from "../../ui/dom";
+import { toast } from "../../ui/toast";
+
+function field(label: string, control: HTMLElement): HTMLElement {
+  const wrapper = el("label", "field");
+  wrapper.append(el("span", "field-label", label), control);
+  return wrapper;
+}
+
+function textarea(value: string, rows: number): HTMLTextAreaElement {
+  const input = el("textarea", "input");
+  input.rows = rows;
+  input.spellcheck = false;
+  input.value = value;
+  return input;
+}
+
+function boqText(items: readonly BoqItemDefinition[]): string {
+  return items.map((item) =>
+    [item.id, item.code, item.description, item.trade ?? "", item.unit].join(" | "),
+  ).join("\n");
+}
+
+/** Project BOQ item register editor. IDs remain stable so existing links survive edits. */
+export function openBoqItemsDialog(): void {
+  const project = store.project;
+  if (!project || store.readOnly) return;
+  const body = el("div", "form-stack");
+  body.append(el("p", "modal-message",
+    "One row per BOQ destination: ID | item code | description | trade | unit. Keep the ID unchanged when editing an existing item."));
+  const input = textarea(boqText(project.boqItems), 12);
+  body.append(field("BOQ items", input));
+  void showModal({
+    title: "BOQ item register",
+    subtitle: "Create the destinations used by manual measurements and element-generated quantities.",
+    body,
+    extraWide: true,
+    actions: [
+      { label: "Cancel", value: "cancel", ghost: true },
+      { label: "Save BOQ items", value: "save", primary: true },
+    ],
+    onValidate: () => {
+      const codes = new Set<string>();
+      const ids = new Set<string>();
+      const lines = input.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      for (const [index, line] of lines.entries()) {
+        const parts = line.split("|").map((part) => part.trim());
+        if (parts.length !== 5 || !parts[1] || !parts[2] || !parts[4]) {
+          return `Line ${index + 1}: enter ID | code | description | trade | unit.`;
+        }
+        if (ids.has(parts[0]) || codes.has(parts[1].toLocaleLowerCase())) {
+          return `Line ${index + 1}: BOQ IDs and item codes must be unique.`;
+        }
+        ids.add(parts[0]);
+        codes.add(parts[1].toLocaleLowerCase());
+      }
+      return null;
+    },
+  }).then((value) => {
+    if (value !== "save") return;
+    const items = input.value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
+      const [id, code, description, trade, unit] = line.split("|").map((part) => part.trim());
+      return { id: id || makeId("boq"), code, description, trade, unit };
+    });
+    store.mutate((next) => { next.boqItems = items; }, "change");
+    toast("BOQ item register saved.", "success");
+  });
+}
+
+function parseParameters(source: string): ElementParameterDefinition[] {
+  return source.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line, index) => {
+    const [id, label, unit, rawValue] = line.split("|").map((part) => part.trim());
+    const defaultValue = Number(rawValue);
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(id ?? "") || !label || !unit || rawValue === "" || !Number.isFinite(defaultValue)) {
+      throw new Error(`Parameter line ${index + 1}: use id | label | unit | default value.`);
+    }
+    return { id, label, unit, defaultValue };
+  });
+}
+
+function parseOutputs(
+  source: string,
+  parameters: readonly ElementParameterDefinition[],
+  boqItems: readonly BoqItemDefinition[],
+  existing: readonly ElementQuantityRule[],
+): ElementQuantityRule[] {
+  const values = Object.fromEntries(parameters.map((parameter) => [parameter.id, parameter.defaultValue]));
+  const byCode = new Map(boqItems.map((item) => [item.code.toLocaleLowerCase(), item]));
+  return source.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line, index) => {
+    const [label, rawCode, unit, rawSign, formula, trade] = line.split("|").map((part) => part.trim());
+    if (!label || !unit || !formula || !["+", "-"].includes(rawSign ?? "")) {
+      throw new Error(`Output line ${index + 1}: use label | BOQ code (or blank) | unit | + or - | formula | trade.`);
+    }
+    const destination = rawCode ? byCode.get(rawCode.toLocaleLowerCase()) : undefined;
+    if (rawCode && !destination) throw new Error(`Output line ${index + 1}: BOQ code ${rawCode} was not found.`);
+    if (destination && destination.unit !== unit) {
+      throw new Error(`Output line ${index + 1}: unit ${unit} does not match BOQ item unit ${destination.unit}.`);
+    }
+    try {
+      evaluateQuantityFormula(formula, values);
+    } catch (error) {
+      throw new Error(`Output line ${index + 1}: ${error instanceof Error ? error.message : "invalid formula"}`);
+    }
+    const previous = existing.find((rule) => rule.label.toLocaleLowerCase() === label.toLocaleLowerCase());
+    return {
+      id: previous?.id ?? makeId("rule"),
+      label,
+      unit,
+      ...(destination ? { boqItemId: destination.id } : {}),
+      ...(trade ? { trade } : {}),
+      formula,
+      sign: rawSign === "-" ? "deduct" : "add",
+      enabled: previous?.enabled ?? true,
+    };
+  });
+}
+
+/** Formula and trade-output editor for one existing Count typology. */
+export function openElementDefinitionDialog(countTypeId: string): void {
+  const project = store.project;
+  if (!project || store.readOnly) return;
+  const countType = project.countTypes.find((entry) => entry.id === countTypeId);
+  if (!countType) return;
+  const existing = project.elementDefinitions.find((entry) => entry.id === countTypeId);
+  const label = existing?.label ?? countTypeLabel(project, countTypeId);
+  const body = el("div", "form-stack");
+  body.append(el("p", "modal-message",
+    "A count marker can generate several QS outputs. Use one parameter per line and one output rule per line. Formulas accept spreadsheet-style = expressions, named parameters and functions such as IF, ROUND, ABS, MIN and MAX."));
+  const name = el("input", "input");
+  name.type = "text";
+  name.value = label;
+  body.append(field("Element typology", name));
+  const parameters = textarea(
+    (existing?.parameters ?? [
+      { id: "width", label: "Opening width", unit: "m", defaultValue: 0.9 },
+      { id: "height", label: "Opening height", unit: "m", defaultValue: 2.1 },
+    ]).map((entry) => [entry.id, entry.label, entry.unit, entry.defaultValue].join(" | ")).join("\n"),
+    6,
+  );
+  body.append(field("Parameters — id | label | unit | default value", parameters));
+  const outputs = textarea(
+    (existing?.outputs ?? []).map((entry) => [
+      entry.label,
+      project.boqItems.find((item) => item.id === entry.boqItemId)?.code ?? "",
+      entry.unit,
+      entry.sign === "deduct" ? "-" : "+",
+      entry.formula,
+      entry.trade ?? "",
+    ].join(" | ")).join("\n"),
+    10,
+  );
+  body.append(field("Outputs — label | BOQ code (blank = unlinked) | unit | + or - | formula | trade", outputs));
+  body.append(el("p", "settings-note",
+    "Example: Wall plaster deduction | PL-01 | m² | - | =width*height | Plastering. Add or edit BOQ destinations using the BOQ item register."));
+  void showModal({
+    title: "QS element rules",
+    subtitle: label,
+    body,
+    extraWide: true,
+    actions: [
+      { label: "Cancel", value: "cancel", ghost: true },
+      { label: "Save QS rules", value: "save", primary: true },
+    ],
+    onValidate: () => {
+      if (!name.value.trim()) return "Enter an element typology name.";
+      try {
+        const parsedParameters = parseParameters(parameters.value);
+        if (new Set(parsedParameters.map((entry) => entry.id)).size !== parsedParameters.length) {
+          return "Parameter IDs must be unique.";
+        }
+        parseOutputs(outputs.value, parsedParameters, project.boqItems, existing?.outputs ?? []);
+      } catch (error) {
+        return error instanceof Error ? error.message : "Invalid QS rule.";
+      }
+      return null;
+    },
+  }).then((value) => {
+    if (value !== "save") return;
+    try {
+      const parsedParameters = parseParameters(parameters.value);
+      const parsedOutputs = parseOutputs(outputs.value, parsedParameters, store.project?.boqItems ?? [], existing?.outputs ?? []);
+      const definition: ElementDefinition = {
+        id: countTypeId,
+        label: name.value.trim(),
+        parameters: parsedParameters,
+        outputs: parsedOutputs,
+      };
+      store.mutate((next) => {
+        const index = next.elementDefinitions.findIndex((entry) => entry.id === countTypeId);
+        if (index < 0) next.elementDefinitions.push(definition);
+        else next.elementDefinitions[index] = definition;
+      }, "change");
+      toast("QS element rules saved.", "success");
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Could not save QS rules.", "warning");
+    }
+  });
+}
