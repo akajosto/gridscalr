@@ -1,4 +1,4 @@
-import type { Project, MarkupItem } from "./types";
+import type { Project } from "./types";
 import { itemIsVisible } from "./layers";
 
 /**
@@ -51,6 +51,7 @@ export interface ElementInstance {
 
 export interface QuantityContribution {
   sourceId: string;
+  definitionId: string;
   pageId?: string;
   itemId?: string;
   categoryId?: string;
@@ -208,6 +209,7 @@ export function elementQuantityContributions(
     const raw = evaluateQuantityFormula(rule.formula, parameters);
     return [{
       sourceId: `${instance.id}:${rule.id}`,
+      definitionId: definition.id,
       sourceLabel: `${definition.label} · ${instance.id} · ${rule.label}`,
       boqItemId: rule.boqItemId,
       unit: rule.unit,
