@@ -31,6 +31,8 @@ export interface CountTypeRowOptions {
   appliesTo: (id: string) => string[];
   /** Keeps a row when the name passes the Objects-tab search, when given. */
   nameMatches?: (name: string) => boolean;
+  /** Opens the user-authored QS outputs for this count typology. */
+  onEditQuantities?: (id: string, label: string) => void;
 }
 
 function glyphSelect(
@@ -145,6 +147,15 @@ export function countTypeObjectRows(options: CountTypeRowOptions): HTMLTableRowE
     remove.innerHTML = icon("trash", 14);
     remove.disabled = builtIn;
     remove.addEventListener("click", () => options.onDelete(type.id, label));
+    if (options.onEditQuantities) {
+      const edit = el("button", "icon-btn category-action");
+      edit.type = "button";
+      edit.title = "Edit QS quantity rules";
+      edit.setAttribute("aria-label", `Edit QS quantity rules for ${label}`);
+      edit.innerHTML = icon("calculator", 14);
+      edit.addEventListener("click", () => options.onEditQuantities?.(type.id, label));
+      actions.append(edit);
+    }
     actions.append(remove);
 
     row.append(nameCell, glyphCell, appliesCell, actions);
