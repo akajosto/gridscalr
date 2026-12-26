@@ -22,9 +22,7 @@ function textarea(value: string, rows: number): HTMLTextAreaElement {
 
 function boqText(items: readonly BoqItemDefinition[]): string {
   return items
-    .map((item) =>
-      [item.id, item.code, item.description, item.trade ?? "", item.unit].join(" | "),
-    )
+    .map((item) => [item.id, item.code, item.description, item.trade ?? "", item.unit].join(" | "))
     .join("\n");
 }
 
@@ -44,7 +42,8 @@ export function openBoqItemsDialog(): void {
   body.append(field("BOQ items", input));
   void showModal({
     title: "BOQ item register",
-    subtitle: "Create the destinations used by manual measurements and element-generated quantities.",
+    subtitle:
+      "Create the destinations used by manual measurements and element-generated quantities.",
     body,
     extraWide: true,
     actions: [
@@ -81,9 +80,7 @@ export function openBoqItemsDialog(): void {
       .map((line) => line.trim())
       .filter(Boolean)
       .map((line) => {
-        const [id, code, description, trade, unit] = line
-          .split("|")
-          .map((part) => part.trim());
+        const [id, code, description, trade, unit] = line.split("|").map((part) => part.trim());
         return { id: id || makeId("boq"), code, description, trade, unit };
       });
     store.mutate((next) => setBoqItemRegister(next, items), "change");
