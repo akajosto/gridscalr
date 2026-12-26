@@ -393,9 +393,13 @@ export function projectElementQuantityContributions(project: Project): QuantityC
   const hierarchy = buildLayerHierarchy(project.layers);
   for (const layer of project.layers) {
     for (const item of layer.items) {
-      if (item.kind !== "count" || !item.elementDefinitionId || item.excludedFromTakeoff) continue;
+      if (item.kind !== "count" || item.excludedFromTakeoff) continue;
       if (!itemIsVisible(item, layer, hierarchy)) continue;
-      const definition = definitions.get(item.elementDefinitionId);
+      // Count types are the existing typology selector. A matching element
+      // definition activates QS outputs for both existing and future markers;
+      // the optional explicit reference supports deliberate per-marker overrides.
+      const definitionId = item.elementDefinitionId ?? item.countType;
+      const definition = definitions.get(definitionId);
       if (!definition) continue;
       const instance: ElementInstance = {
         id: item.id,
