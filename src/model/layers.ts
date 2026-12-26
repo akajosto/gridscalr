@@ -201,7 +201,8 @@ export function createProject(document?: DocumentRef | null, layers?: Layer[]): 
     spaces: [],
     schedules: [],
     takeoffTemplates: [],
-    elementDefinitions: [],
+    boqItems: [],
+    elementDefinitions: []
     assets: {},
     pages,
     markupsViews: [],
