@@ -169,7 +169,7 @@ describe("XLSX quantity workbook", () => {
     expect(audit).toContain("D01 Single leaf door");
     expect(audit).toContain("Wall plaster deduction");
     expect(audit).toContain("=width*height");
-    expect(audit).toContain("<f>-ABS(J2*K2)</f>");
+    expect(audit).toContain("<f>-ABS(K2*J2)</f>");
     expect(audit).toContain("<v>-2.1</v>");
   });
 
