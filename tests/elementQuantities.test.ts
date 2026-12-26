@@ -3,6 +3,8 @@ import {
   aggregateBoqQuantities,
   elementQuantityContributions,
   evaluateQuantityFormula,
+  quantityFormulaForAudit,
+  quantityFormulaToExcel,
   type ElementDefinition,
   type ElementInstance,
 } from "../src/model/elementQuantities";
@@ -35,6 +37,13 @@ const instance: ElementInstance = {
 };
 
 describe("element-to-BOQ quantity rules", () => {
+  it("accepts spreadsheet-style leading equals and produces auditable Excel formulas", () => {
+    expect(evaluateQuantityFormula("=Width * Height * 2", { Width: 0.9, Height: 2.1 })).toBeCloseTo(3.78);
+    expect(quantityFormulaForAudit("Width*Height")).toBe("=Width*Height");
+    expect(quantityFormulaToExcel("=Width*Height*2", { Width: "B2", Height: "C2" })).toBe("=B2*C2*2");
+    expect(() => quantityFormulaToExcel("Width*Depth", { Width: "B2" })).toThrow(/Missing or invalid/);
+  });
+
   it("evaluates arithmetic safely with precedence, unary signs and parentheses", () => {
     expect(evaluateQuantityFormula("2 * (width + 0.1) - 1", { width: 0.9 })).toBeCloseTo(1);
   });
