@@ -1,1 +1,82 @@
-{}
+{
+  "src/features/countTypes/ui.ts": [
+    "Edit QS quantity rules",
+    "Edit QS quantity rules for ${label}"
+  ],
+  "src/features/elementQuantities/boqRegisterUi.ts": [
+    "BOQ item register",
+    "BOQ item register saved.",
+    "BOQ items",
+    "Create the destinations used by manual measurements and element-generated quantities.",
+    "One row per BOQ destination: ID | item code | description | trade | unit. Keep the ID unchanged when editing an existing item.",
+    "Save BOQ items"
+  ],
+  "src/features/elementQuantities/ui.ts": [
+    "A count marker can generate several QS outputs. Use one parameter per line and one output rule per line. Formulas accept spreadsheet-style = expressions, named parameters and functions such as IF, ROUND, ABS, MIN and MAX. Count is a built-in input containing the marker timesing; Measured is reserved for manually linked markup sources.",
+    "BOQ outputs — label | BOQ code | destination unit | + or - | formula | trade | measurement note",
+    "BOQ quantity links saved.",
+    "Could not save BOQ links.",
+    "Could not save QS rules.",
+    "Element typology",
+    "Enter a valid number for ${id}.",
+    "Enter an element typology name.",
+    "Example: Wall plaster deduction | PL-01 | m² | - | =width*height | Plastering | Deduct full opening area under this project rule. Add or edit BOQ destinations using the BOQ item register.",
+    "Example: Wall plaster | PL-01 | m² | + | =Measured | Plastering. To convert units, include the conversion in the formula.",
+    "Invalid BOQ link.",
+    "Invalid QS rule.",
+    "Link measurement to BOQ",
+    "Measured quantity",
+    "Opening height",
+    "Opening width",
+    "Output line ${index + 1}: ${error instanceof Error ? error.message : \"invalid formula\"}",
+    "Output line ${index + 1}: BOQ code ${rawCode} was not found.",
+    "Output line ${index + 1}: unit ${unit} does not match BOQ item unit ${destination.unit}.",
+    "Output line ${index + 1}: use label | BOQ code (or blank) | unit | + or - | formula | trade | measurement note.",
+    "Outputs — label | BOQ code (blank = unlinked) | unit | + or - | formula | trade | measurement note",
+    "Parameter IDs must be unique.",
+    "Parameter line ${index + 1}: use id | label | unit | default value.",
+    "Parameters — id | label | unit | default value",
+    "QS element rules",
+    "QS element rules saved.",
+    "QS instance parameters",
+    "QS instance values saved.",
+    "Save BOQ links",
+    "Save QS rules",
+    "Save instance values",
+    "This measurement is not currently contributing a calibrated quantity.",
+    "Values entered here override the typology defaults for this marker only. Other instances keep their own values."
+  ],
+  "src/features/quantities/summary.ts": [
+    "Invalid BOQ link"
+  ],
+  "src/model/elementQuantities.ts": [
+    "ABS expects one argument",
+    "CEILING expects one or two arguments",
+    "CEILING step cannot be zero",
+    "Division by zero",
+    "Expected a number, parameter or parenthesized expression",
+    "FLOOR expects one or two arguments",
+    "FLOOR step cannot be zero",
+    "Formula contains a non-finite number",
+    "Formula contains an unexpected token",
+    "Formula ended unexpectedly",
+    "Formula function ${token.value} returned a non-finite value",
+    "Formula is empty",
+    "Formula result is not finite",
+    "Invalid formula character at position ${index + 1}",
+    "MAX expects at least one argument",
+    "MIN expects at least one argument",
+    "Missing closing parenthesis",
+    "Missing closing parenthesis in function call",
+    "ROUND expects one or two arguments",
+    "SQRT expects one non-negative argument",
+    "Unit mismatch for BOQ item ${destination.code}: expected ${destination.unit}, got ${contribution.unit}",
+    "Unit mismatch for BOQ item ${key}: ${existing.unit} and ${source.unit}",
+    "Unknown or invalid parameter: ${token.value}",
+    "Unsupported formula function: ${token.value}"
+  ],
+  "src/ui/selectionMenu.ts": [
+    "Edit QS parameters",
+    "Link quantity to BOQ"
+  ]
+}
