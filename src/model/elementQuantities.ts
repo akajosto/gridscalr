@@ -138,10 +138,10 @@ function tokenize(expression: string): Token[] {
       index += identifier[0].length;
       continue;
     }
-    const operator = /^[()+*/^,-]/.exec(rest);
+    const operator = /^(?:<=|>=|<>|[()+*/^,\-<>=])/.exec(rest);
     if (operator) {
       tokens.push({ kind: "operator", value: operator[0] });
-      index += 1;
+      index += operator[0].length;
       continue;
     }
     throw new Error(`Invalid formula character at position ${index + 1}`);
@@ -206,10 +206,10 @@ export function evaluateQuantityFormula(
         take();
         const args: number[] = [];
         if (!(peek()?.kind === "operator" && peek()!.value === ")")) {
-          args.push(additive());
+          args.push(comparison());
           while (peek()?.kind === "operator" && peek()!.value === ",") {
             take();
-            args.push(additive());
+            args.push(comparison());
           }
         }
         const close = take();
@@ -263,8 +263,25 @@ export function evaluateQuantityFormula(
     return value;
   };
 
+  const comparison = (): number => {
+    const left = additive();
+    const token = peek();
+    if (!token || token.kind !== "operator" || !["<", ">", "<=", ">=", "=", "<>"].includes(token.value)) {
+      return left;
+    }
+    const operator = (take() as Extract<Token, { kind: "operator" }>).value;
+    const right = additive();
+    const matches =
+      operator === "<" ? left < right :
+      operator === ">" ? left > right :
+      operator === "<=" ? left <= right :
+      operator === ">=" ? left >= right :
+      operator === "=" ? left === right : left !== right;
+    return matches ? 1 : 0;
+  };
+
   if (!tokens.length) throw new Error("Formula is empty");
-  const result = additive();
+  const result = comparison();
   if (cursor !== tokens.length) throw new Error("Formula contains an unexpected token");
   if (!Number.isFinite(result)) throw new Error("Formula result is not finite");
   return result;
