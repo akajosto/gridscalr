@@ -349,7 +349,7 @@ function markupsSheet(project: Project): Sheet {
 function elementAuditSheet(project: Project): Sheet {
   const definitions = new Map(project.elementDefinitions.map((definition) => [definition.id, definition]));
   const contributions = projectBoqQuantityContributions(project);
-  const parameterIds = [...new Set(contributions.flatMap((entry) => Object.keys(entry.parameters)))].sort();
+  const parameterIds = [...new Set(contributions.flatMap((entry) => Object.keys(entry.parameters)))].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
   const headers = [
     "Page", "Markup ID", "Source type", "Element / markup", "Trade", "Generated quantity",
     "BOQ item ID", "Source unit", "BOQ unit", "Sign", "Entered formula", ...parameterIds, "Calculated quantity",
