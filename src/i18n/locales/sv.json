@@ -4097,5 +4097,15 @@
   "settings.scaleUseSelectedArea": "Använd markerad polygonarea som skalområde",
   "settings.scaleClearRegion": "Rensa skalområde",
   "dialogs.calibration.scaleName": "Skalnamn",
-  "menu.file.importDrawingArchive": "Importera ritningsarkiv (ZIP)…"
+  "menu.file.importDrawingArchive": "Importera ritningsarkiv (ZIP)…",
+  "quantity.boq.title": "BOQ-kopplade mängder",
+  "quantity.boq.error": "Kopplade BOQ-mängder kunde inte beräknas: {message}",
+  "quantity.boq.noItems": "Inga BOQ-poster har konfigurerats för projektet.",
+  "quantity.boq.missing": "BOQ-post saknas",
+  "quantity.boq.code": "Artikelkod",
+  "quantity.boq.description": "BOQ-beskrivning",
+  "quantity.boq.trade": "Arbete",
+  "quantity.boq.unit": "Enhet",
+  "quantity.boq.net": "Nettomängd",
+  "quantity.boq.sources": "Källor"
 }
