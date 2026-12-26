@@ -61,6 +61,9 @@ export function openBoqItemsDialog(): void {
         if (parts.length !== 5 || !parts[1] || !parts[2] || !parts[4]) {
           return `Line ${index + 1}: enter ID | code | description | trade | unit.`;
         }
+        if (parts[0] && !/^[A-Za-z0-9_-]+$/.test(parts[0])) {
+          return `Line ${index + 1}: BOQ ID may contain only letters, numbers, underscores and hyphens.`;
+        }
         if ((parts[0] && ids.has(parts[0])) || codes.has(parts[1].toLocaleLowerCase())) {
           return `Line ${index + 1}: BOQ IDs and item codes must be unique.`;
         }
