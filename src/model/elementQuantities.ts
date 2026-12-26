@@ -1,4 +1,5 @@
 import type { Project } from "./types";
+import type { QuantityFilters } from "./quantity";
 import { itemIsVisible } from "./layers";
 import { buildLayerHierarchy } from "./layerHierarchy";
 import { measuredMarkupQuantities } from "./quantity";
@@ -431,8 +432,30 @@ export function quantityFormulaForAudit(expression: string): string {
   return trimmed.startsWith("=") ? trimmed : `=${trimmed}`;
 }
 
+function matchesBoqQuantityFilters(
+  project: Project,
+  layer: Project["layers"][number],
+  item: Project["layers"][number]["items"][number],
+  filters: QuantityFilters | undefined,
+  hierarchy: ReturnType<typeof buildLayerHierarchy>,
+): boolean {
+  if (!filters) return !item.excludedFromTakeoff && itemIsVisible(item, layer, hierarchy);
+  if (item.excludedFromTakeoff) return false;
+  if (filters.page !== "all" && item.pageId !== filters.page) return false;
+  if (filters.layerIds && !filters.layerIds.includes(layer.id)) return false;
+  const categoryId = item.categoryId ?? project.settings.quantity.defaultCategoryId;
+  if (filters.categoryId && categoryId !== filters.categoryId) return false;
+  const roomFilter = filters.room.trim().toLocaleLowerCase();
+  if (roomFilter && !(item.room ?? "").toLocaleLowerCase().includes(roomFilter)) return false;
+  if (!filters.includeHidden && !itemIsVisible(item, layer, hierarchy)) return false;
+  return true;
+}
+
 /** Build generated contributions from persisted count markup instances. */
-export function projectElementQuantityContributions(project: Project): QuantityContribution[] {
+export function projectElementQuantityContributions(
+  project: Project,
+  filters?: QuantityFilters,
+): QuantityContribution[] {
   const definitions = new Map(
     project.elementDefinitions.map((definition) => [definition.id, definition]),
   );
@@ -441,7 +464,7 @@ export function projectElementQuantityContributions(project: Project): QuantityC
   for (const layer of project.layers) {
     for (const item of layer.items) {
       if (item.kind !== "count" || item.excludedFromTakeoff) continue;
-      if (!itemIsVisible(item, layer, hierarchy)) continue;
+      if (!matchesBoqQuantityFilters(project, layer, item, filters, hierarchy)) continue;
       // Count types are the existing typology selector. A matching element
       // definition activates QS outputs for both existing and future markers;
       // the optional explicit reference supports deliberate per-marker overrides.
@@ -472,7 +495,10 @@ export function projectElementQuantityContributions(project: Project): QuantityC
 }
 
 /** User-linked ordinary measurements join the same BOQ contribution stream. */
-export function projectMarkupQuantityContributions(project: Project): QuantityContribution[] {
+export function projectMarkupQuantityContributions(
+  project: Project,
+  filters?: QuantityFilters,
+): QuantityContribution[] {
   const contributions: QuantityContribution[] = [];
   const hierarchy = buildLayerHierarchy(project.layers);
   const measuredByItem = measuredMarkupQuantities(project);
@@ -518,10 +544,13 @@ export function projectMarkupQuantityContributions(project: Project): QuantityCo
 }
 
 /** Combined, user-authorized quantity sources for a BOQ schedule. */
-export function projectBoqQuantityContributions(project: Project): QuantityContribution[] {
+export function projectBoqQuantityContributions(
+  project: Project,
+  filters?: QuantityFilters,
+): QuantityContribution[] {
   const contributions = [
-    ...projectElementQuantityContributions(project),
-    ...projectMarkupQuantityContributions(project),
+    ...projectElementQuantityContributions(project, filters),
+    ...projectMarkupQuantityContributions(project, filters),
   ];
   const boqById = new Map(project.boqItems.map((item) => [item.id, item]));
   for (const contribution of contributions) {
@@ -537,6 +566,9 @@ export function projectBoqQuantityContributions(project: Project): QuantityContr
 }
 
 /** Net BOQ totals combine manually measured and element-generated sources. */
-export function calculateProjectBoqTotals(project: Project): BoqQuantityTotal[] {
-  return aggregateBoqQuantities([], projectBoqQuantityContributions(project));
+export function calculateProjectBoqTotals(
+  project: Project,
+  filters?: QuantityFilters,
+): BoqQuantityTotal[] {
+  return aggregateBoqQuantities([], projectBoqQuantityContributions(project, filters));
 }
