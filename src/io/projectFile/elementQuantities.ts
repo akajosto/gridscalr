@@ -24,6 +24,7 @@ function normalizeParameter(value: unknown): ElementParameterDefinition | null {
   const defaultValue = raw.defaultValue;
   if (
     !/^[A-Za-z_][A-Za-z0-9_]*$/.test(id) ||
+    ["count", "measured"].includes(id.toLocaleLowerCase()) ||
     !label ||
     !unit ||
     typeof defaultValue !== "number" ||
