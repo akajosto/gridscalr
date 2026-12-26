@@ -11,6 +11,27 @@ import { buildLayerHierarchy } from "./layerHierarchy";
  */
 export type QuantitySign = "add" | "deduct";
 
+export interface BoqItemDefinition {
+  id: string;
+  code: string;
+  description: string;
+  unit: string;
+  trade?: string;
+}
+
+/** Explicit user-authored link from an ordinary measured markup to a BOQ item. */
+export interface MarkupQuantityLink {
+  id: string;
+  label: string;
+  boqItemId: string;
+  unit: string;
+  formula: string;
+  sign: QuantitySign;
+  enabled: boolean;
+  trade?: string;
+  parameters?: Record<string, number>;
+}
+
 export interface ElementParameterDefinition {
   id: string;
   label: string;
@@ -42,7 +63,10 @@ export interface ElementDefinition {
 
 export interface ElementInstance {
   id: string;
-  definitionId: string;
+  definitionId?: string;
+  sourceKind: "element" | "markup";
+  outputLabel: string;
+  trade?: string;
   pageId?: string;
   /** Per-instance values override definition defaults. */
   parameters: Record<string, number>;
@@ -270,6 +294,9 @@ export function elementQuantityContributions(
     return [{
       sourceId: `${instance.id}:${rule.id}`,
       definitionId: definition.id,
+      sourceKind: "element",
+      outputLabel: rule.label,
+      trade: rule.trade,
       sourceLabel: `${definition.label} · ${instance.id} · ${rule.label}`,
       boqItemId: rule.boqItemId,
       unit: rule.unit,
