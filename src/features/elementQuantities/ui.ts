@@ -160,6 +160,7 @@ export function openElementDefinitionDialog(countTypeId: string): void {
       entry.sign === "deduct" ? "-" : "+",
       entry.formula,
       entry.trade ?? "",
+      entry.measurementRule ?? "",
     ].join(" | ")).join("\n"),
     10,
   );
