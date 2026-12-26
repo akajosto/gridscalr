@@ -1,5 +1,5 @@
 import { categoryNameError } from "../../../model/categories";
-import { openBoqItemsDialog, openElementDefinitionDialog } from "../../elementQuantities";
+import { boqItemsButton, openElementDefinitionDialog } from "../../elementQuantities";
 import {
   addCountType,
   countTypeItemCount,
@@ -39,7 +39,6 @@ export function objectsSection(focusId?: string): HTMLElement {
   root.append(el("h3", "", t("takeoffSettings.objects.title")));
   root.append(el("p", "settings-note", t("takeoffSettings.objects.intro")));
 
-  // Built once and never rebuilt, so search typing keeps focus and caret.
   const sticky = el("div", "takeoff-object-sticky");
   const toolbar = el("div", "takeoff-object-toolbar");
   const defaults = el("div", "takeoff-object-defaults-slot");
@@ -380,11 +379,7 @@ export function objectsSection(focusId?: string): HTMLElement {
   addRow.append(addName, addKind, addButton);
   add.append(addRow);
 
-  const boqButton = el("button", "btn btn-small");
-  boqButton.type = "button";
-  boqButton.textContent = "BOQ items";
-  boqButton.addEventListener("click", openBoqItemsDialog);
-  toolbar.append(boqButton, add);
+  toolbar.append(boqItemsButton(), add);
   sticky.append(toolbar, defaults);
   root.append(sticky, tableWrap, confirm);
   render();
