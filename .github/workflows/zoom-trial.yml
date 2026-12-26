@@ -1,5 +1,7 @@
 name: Zoom-preserving integration trial
 
+# Build-only trigger commit: produce a fresh Windows debug executable for manual integration testing.
+
 on:
   push:
     branches:
