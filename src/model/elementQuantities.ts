@@ -30,6 +30,7 @@ export interface MarkupQuantityLink {
   sign: QuantitySign;
   enabled: boolean;
   trade?: string;
+  measurementRule?: string;
   parameters?: Record<string, number>;
 }
 
@@ -68,6 +69,7 @@ export interface ElementInstance {
   sourceKind: "element" | "markup";
   outputLabel: string;
   trade?: string;
+  measurementRule?: string;
   pageId?: string;
   /** Per-instance values override definition defaults. */
   parameters: Record<string, number>;
@@ -319,6 +321,7 @@ export function elementQuantityContributions(
       sourceKind: "element",
       outputLabel: rule.label,
       trade: rule.trade,
+      measurementRule: rule.measurementRule,
       sourceLabel: `${definition.label} · ${instance.id} · ${rule.label}`,
       boqItemId: rule.boqItemId,
       unit: rule.unit,
@@ -443,6 +446,7 @@ export function projectMarkupQuantityContributions(project: Project): QuantityCo
           sourceKind: "markup",
           outputLabel: link.label,
           trade: link.trade,
+          measurementRule: link.measurementRule,
           sourceLabel: `${item.label ?? item.id} · ${link.label}`,
           pageId: item.pageId,
           itemId: item.id,
