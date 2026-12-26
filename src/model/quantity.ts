@@ -367,14 +367,10 @@ export interface MeasuredMarkupQuantity {
  * This deliberately reuses the same calibration, geometry and unit rules as
  * quantity reports; it does not recalculate geometry in the QS link layer.
  */
-export function measuredMarkupQuantity(
-  project: Project,
-  itemId: string,
-): MeasuredMarkupQuantity | null {
-  let result: MeasuredMarkupQuantity | null = null;
+export function measuredMarkupQuantities(project: Project): Map<string, MeasuredMarkupQuantity> {
+  const result = new Map<string, MeasuredMarkupQuantity>();
   const units = projectUnits(project);
   forEachMeasuredItem(project, { page: "all", includeHidden: true }, (entry) => {
-    if (entry.item.id !== itemId) return;
     const value = Math.abs(entry.gross || entry.deduction);
     const unit =
       entry.type === "length" ? units.length :
@@ -382,9 +378,16 @@ export function measuredMarkupQuantity(
       entry.type === "volume" ? units.volume :
       entry.type === "angle" ? "°" :
       entry.type === "slope" ? "%" : t("unit.pcs");
-    result = { value, unit, type: entry.type };
+    result.set(entry.item.id, { value, unit, type: entry.type });
   });
   return result;
+}
+
+export function measuredMarkupQuantity(
+  project: Project,
+  itemId: string,
+): MeasuredMarkupQuantity | null {
+  return measuredMarkupQuantities(project).get(itemId) ?? null;
 }
 
 function rowFromGroup(
