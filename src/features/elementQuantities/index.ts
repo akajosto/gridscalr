@@ -1,1 +1,1 @@
-export { openBoqItemsDialog, openElementDefinitionDialog, openElementInstanceParametersDialog } from "./ui";
+export { openBoqItemsDialog, openElementDefinitionDialog, openElementInstanceParametersDialog, openMarkupBoqLinkDialog } from "./ui";
