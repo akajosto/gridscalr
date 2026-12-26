@@ -4,7 +4,7 @@ import type { Project } from "../model/types";
 import type { QuantityReport } from "./reportModel";
 import { markupTable, type ReportCell } from "./rows";
 import { t } from "../i18n";
-import { projectElementQuantityContributions, quantityFormulaToExcel } from "../model/elementQuantities";
+import { calculateProjectBoqTotals, projectBoqQuantityContributions, quantityFormulaToExcel } from "../model/elementQuantities";
 
 interface Sheet {
   name: string;
@@ -348,18 +348,18 @@ function markupsSheet(project: Project): Sheet {
 
 function elementAuditSheet(project: Project): Sheet {
   const definitions = new Map(project.elementDefinitions.map((definition) => [definition.id, definition]));
-  const contributions = projectElementQuantityContributions(project);
+  const contributions = projectBoqQuantityContributions(project);
   const parameterIds = [...new Set(contributions.flatMap((entry) => Object.keys(entry.parameters)))].sort();
   const headers = [
-    "Page", "Markup ID", "Element typology", "Trade", "Generated quantity",
-    "BOQ item ID", "Unit", "Sign", "Entered formula", ...parameterIds, "Calculated quantity",
+    "Page", "Markup ID", "Source type", "Element / markup", "Trade", "Generated quantity",
+    "BOQ item ID", "Source unit", "BOQ unit", "Sign", "Entered formula", ...parameterIds, "Calculated quantity",
   ];
   const rows: ReportCell[][] = [headers.map(text)];
   for (const contribution of contributions) {
     const definition = definitions.get(contribution.definitionId);
     const rule = definition?.outputs.find((entry) => entry.id === contribution.ruleId);
     const rowNumber = rows.length + 1;
-    const parameterStartColumn = 9;
+    const parameterStartColumn = 11;
     const parameterCells = Object.fromEntries(parameterIds.map((id, index) => [
       id,
       `${columnName(parameterStartColumn + index)}${rowNumber}`,
@@ -383,10 +383,12 @@ function elementAuditSheet(project: Project): Sheet {
     rows.push([
       integerNumber(page),
       text(contribution.itemId ?? contribution.sourceId),
+      text(contribution.sourceKind),
       text(definition?.label ?? contribution.sourceLabel),
-      text(rule?.trade ?? ""),
-      text(rule?.label ?? ""),
+      text(contribution.trade ?? rule?.trade ?? ""),
+      text(contribution.outputLabel ?? rule?.label ?? ""),
       text(contribution.boqItemId),
+      text(contribution.sourceUnit ?? ""),
       text(contribution.unit),
       text(contribution.sign === "deduct" ? "−" : "+"),
       text(contribution.formula),
@@ -401,8 +403,39 @@ function elementAuditSheet(project: Project): Sheet {
   return {
     name: "Element audit",
     rows,
-    widths: [8, 24, 28, 20, 28, 24, 10, 8, 34, ...parameterIds.map(() => 14), 20],
+    widths: [8, 24, 16, 28, 20, 28, 24, 12, 12, 8, 34, ...parameterIds.map(() => 14), 20],
   };
+}
+
+function boqTotalsSheet(project: Project): Sheet {
+  const totals = new Map(calculateProjectBoqTotals(project).map((entry) => [entry.boqItemId, entry]));
+  const auditContributions = projectBoqQuantityContributions(project);
+  const lastAuditRow = Math.max(2, auditContributions.length + 1);
+  const auditParameterIds = [...new Set(auditContributions.flatMap((entry) => Object.keys(entry.parameters)))].sort();
+  const quantityColumn = columnName(11 + auditParameterIds.length);
+  const rows: ReportCell[][] = [[
+    text("Item code"), text("BOQ description"), text("Trade"), text("Unit"),
+    text("Net quantity"), text("Source contributions"),
+  ]];
+  for (let index = 0; index < project.boqItems.length; index += 1) {
+    const item = project.boqItems[index];
+    const total = totals.get(item.id);
+    const rowNumber = index + 2;
+    const formula = `=SUMIF('Element audit'!$G$2:$G${lastAuditRow},A${rowNumber},'Element audit'!${quantityColumn}$2:${quantityColumn}${lastAuditRow})`;
+    rows.push([
+      text(item.code),
+      text(item.description),
+      text(item.trade ?? ""),
+      text(item.unit),
+      {
+        text: (total?.quantity ?? 0).toFixed(3),
+        value: total?.quantity ?? 0,
+        formula,
+      },
+      integerNumber(total?.contributions.length ?? 0),
+    ]);
+  }
+  return { name: "BOQ linked totals", rows, widths: [18, 48, 24, 12, 20, 20] };
 }
 
 function sourceNotesSheet(project: Project, report: QuantityReport): Sheet {
@@ -455,6 +488,7 @@ export function exportQuantityWorkbook(project: Project, report: QuantityReport)
     byPageSheet(project),
     markupsSheet(project),
     elementAuditSheet(project),
+    boqTotalsSheet(project),
     sourceNotesSheet(project, report),
   ];
   const files: Record<string, Uint8Array> = {
