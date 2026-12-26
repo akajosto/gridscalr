@@ -1,5 +1,11 @@
 import { makeId } from "../../model/calibration";
 import {
+  setBoqItemRegister,
+  setElementInstanceParameters,
+  setMarkupBoqLinks,
+  upsertElementDefinition,
+} from "../../model/commands/elementQuantities";
+import {
   evaluateQuantityFormula,
   type BoqItemDefinition,
   type ElementDefinition,
@@ -78,7 +84,7 @@ export function openBoqItemsDialog(): void {
       const [id, code, description, trade, unit] = line.split("|").map((part) => part.trim());
       return { id: id || makeId("boq"), code, description, trade, unit };
     });
-    store.mutate((next) => { next.boqItems = items; }, "change");
+    store.mutate((next) => setBoqItemRegister(next, items), "change");
     toast("BOQ item register saved.", "success");
   });
 }
@@ -203,11 +209,7 @@ export function openElementDefinitionDialog(countTypeId: string): void {
         parameters: parsedParameters,
         outputs: parsedOutputs,
       };
-      store.mutate((next) => {
-        const index = next.elementDefinitions.findIndex((entry) => entry.id === countTypeId);
-        if (index < 0) next.elementDefinitions.push(definition);
-        else next.elementDefinitions[index] = definition;
-      }, "change");
+      store.mutate((next) => upsertElementDefinition(next, definition), "change");
       toast("QS element rules saved.", "success");
     } catch (error) {
       toast(error instanceof Error ? error.message : "Could not save QS rules.", "warning");
@@ -257,12 +259,7 @@ export function openElementInstanceParametersDialog(itemId: string): void {
   }).then((value) => {
     if (value !== "save") return;
     const parameters = Object.fromEntries([...controls].map(([id, input]) => [id, Number(input.value)]));
-    store.mutate((next) => {
-      for (const layer of next.layers) {
-        const item = layer.items.find((entry) => entry.id === itemId);
-        if (item && item.kind === "count") item.elementParameters = parameters;
-      }
-    }, "change");
+    store.mutate((next) => setElementInstanceParameters(next, itemId, parameters), "change");
     toast("QS instance values saved.", "success");
   });
 }
@@ -335,12 +332,7 @@ export function openMarkupBoqLinkDialog(itemId: string): void {
         ...(output.trade ? { trade: output.trade } : {}),
         ...(output.measurementRule ? { measurementRule: output.measurementRule } : {}),
       }] : []);
-      store.mutate((next) => {
-        for (const layer of next.layers) {
-          const target = layer.items.find((entry) => entry.id === itemId);
-          if (target) target.boqLinks = links.length ? links : undefined;
-        }
-      }, "change");
+      store.mutate((next) => setMarkupBoqLinks(next, itemId, links), "change");
       toast("BOQ quantity links saved.", "success");
     } catch (error) {
       toast(error instanceof Error ? error.message : "Could not save BOQ links.", "warning");
