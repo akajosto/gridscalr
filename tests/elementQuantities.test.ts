@@ -48,6 +48,8 @@ describe("element-to-BOQ quantity rules", () => {
     expect(evaluateQuantityFormula("=ROUND(Width*Height,2)", { Width: 0.9, Height: 2.1 })).toBe(1.89);
     expect(evaluateQuantityFormula("=MAX(Width,0.75)^2", { Width: 0.9 })).toBeCloseTo(0.81);
     expect(evaluateQuantityFormula("=CEILING(2.11,0.1)", {})).toBeCloseTo(2.2);
+    expect(evaluateQuantityFormula("=IF(Width>0.9,Width*Height,0)", { Width: 1, Height: 2.1 })).toBeCloseTo(2.1);
+    expect(evaluateQuantityFormula("=IF(Width>0.9,Width*Height,0)", { Width: 0.9, Height: 2.1 })).toBe(0);
     expect(quantityFormulaToExcel("=ROUND(Width*Height,2)", { Width: "B2", Height: "C2" })).toBe("=ROUND(B2*C2,2)");
   });
 
