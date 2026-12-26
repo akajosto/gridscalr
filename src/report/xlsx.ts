@@ -356,9 +356,7 @@ function elementAuditSheet(project: Project): Sheet {
   ];
   const rows: ReportCell[][] = [headers.map(text)];
   for (const contribution of contributions) {
-    const definition = [...definitions.values()].find((entry) =>
-      entry.outputs.some((rule) => rule.id === contribution.ruleId),
-    );
+    const definition = definitions.get(contribution.definitionId);
     const rule = definition?.outputs.find((entry) => entry.id === contribution.ruleId);
     const rowNumber = rows.length + 1;
     const parameterStartColumn = 9;
