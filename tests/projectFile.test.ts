@@ -74,6 +74,42 @@ describe("project files", () => {
     });
   });
 
+  it("round-trips user-defined QS element definitions and count-instance parameters", () => {
+    const project = makeProject();
+    project.elementDefinitions = [{
+      id: "door-single",
+      label: "D01 Single leaf door",
+      parameters: [{ id: "width", label: "Width", unit: "m", defaultValue: 0.9 }],
+      outputs: [{
+        id: "paint",
+        label: "Door painting",
+        unit: "m2",
+        boqItemId: "boq-paint",
+        formula: "=2*width*2.1",
+        sign: "add",
+        enabled: true,
+        trade: "Painting",
+      }],
+    }];
+    const count: MarkupItem = {
+      id: "door-01",
+      pageId: pageIdFor(1),
+      kind: "count",
+      points: [{ x: 20, y: 30 }],
+      color: "#4cc9f0",
+      strokeWidth: 2,
+      elementDefinitionId: "door-single",
+      elementParameters: { width: 1.0 },
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    };
+    project.layers.find((layer) => layer.kind === "measure")!.items.push(count);
+    const restored = parseProject(serializeProject(project));
+    expect(restored.elementDefinitions).toEqual(project.elementDefinitions);
+    expect(restored.layers.flatMap((layer) => layer.items).find((item) => item.id === "door-01"))
+      .toMatchObject({ elementDefinitionId: "door-single", elementParameters: { width: 1 } });
+  });
+
   it("round-trips multiple named page calibrations and measurement references", () => {
     const project = makeProject();
     const architectural = createManualCalibration(100);
