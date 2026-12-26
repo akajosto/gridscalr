@@ -356,6 +356,37 @@ function forEachMeasuredItem(
   return { hiddenExcluded, takeoffExcluded, uncalibratedExcluded };
 }
 
+export interface MeasuredMarkupQuantity {
+  value: number;
+  unit: string;
+  type: QuantityType;
+}
+
+/**
+ * Returns the existing takeoff engine's measured magnitude for one markup.
+ * This deliberately reuses the same calibration, geometry and unit rules as
+ * quantity reports; it does not recalculate geometry in the QS link layer.
+ */
+export function measuredMarkupQuantity(
+  project: Project,
+  itemId: string,
+): MeasuredMarkupQuantity | null {
+  let result: MeasuredMarkupQuantity | null = null;
+  const units = projectUnits(project);
+  forEachMeasuredItem(project, { page: "all", includeHidden: true }, (entry) => {
+    if (entry.item.id !== itemId) return;
+    const value = Math.abs(entry.gross || entry.deduction);
+    const unit =
+      entry.type === "length" ? units.length :
+      entry.type === "area" ? units.area :
+      entry.type === "volume" ? units.volume :
+      entry.type === "angle" ? "°" :
+      entry.type === "slope" ? "%" : t("unit.pcs");
+    result = { value, unit, type: entry.type };
+  });
+  return result;
+}
+
 function rowFromGroup(
   group: GroupAccumulator,
   units: { length: string; area: string; volume: string },
