@@ -61,7 +61,7 @@ function sheet(files: Record<string, Uint8Array>, index: number): string {
 }
 
 describe("XLSX quantity workbook", () => {
-  it("writes the seven documented sheets and a valid package", () => {
+  it("writes the eight documented sheets and a valid package", () => {
     const files = workbook(makeProject());
     expect(Object.keys(files)).toEqual(
       expect.arrayContaining([
@@ -70,7 +70,7 @@ describe("XLSX quantity workbook", () => {
         "xl/workbook.xml",
         "xl/styles.xml",
         "xl/worksheets/sheet1.xml",
-        "xl/worksheets/sheet7.xml",
+        "xl/worksheets/sheet8.xml",
       ]),
     );
     const workbookXml = strFromU8(files["xl/workbook.xml"]);
@@ -81,6 +81,7 @@ describe("XLSX quantity workbook", () => {
       "By page",
       "Markups",
       "Element audit",
+      "BOQ linked totals",
       "Source notes",
     ]) {
       expect(workbookXml).toContain(`name="${name}"`);
@@ -134,7 +135,7 @@ describe("XLSX quantity workbook", () => {
     expect(markups).toContain("count label");
     expect(markups).not.toContain("length label");
 
-    const notes = sheet(files, 7);
+    const notes = sheet(files, 8);
     expect(notes).toContain("Plan.pdf");
     expect(notes).toContain("abc123");
   });
@@ -142,6 +143,7 @@ describe("XLSX quantity workbook", () => {
 
   it("exports generated element formulas, parameters and live Excel formula cells", () => {
     const project = makeProject();
+    project.boqItems = [{ id: "boq-plaster", code: "PL-01", description: "Internal wall plaster", unit: "m2", trade: "Plastering" }];
     project.elementDefinitions = [{
       id: "door-single",
       label: "D01 Single leaf door",
@@ -171,6 +173,9 @@ describe("XLSX quantity workbook", () => {
     expect(audit).toContain("=width*height");
     expect(audit).toContain("<f>-ABS(K2*J2)</f>");
     expect(audit).toContain("<v>-2.1</v>");
+    const boq = strFromU8(files["xl/worksheets/sheet7.xml"]);
+    expect(boq).toContain("Internal wall plaster");
+    expect(boq).toContain("SUMIF(&apos;Element audit&apos;!$G$2:$G$2,A2,&apos;Element audit&apos;!$M$2:$M$2)");
   });
 
   it("writes numeric cells instead of formatted strings", () => {
