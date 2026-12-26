@@ -1,6 +1,7 @@
 import type { Project } from "./types";
 import { itemIsVisible } from "./layers";
 import { buildLayerHierarchy } from "./layerHierarchy";
+import { measuredMarkupQuantity } from "./quantity";
 
 /**
  * User-defined element-to-BOQ quantity rules.
@@ -395,4 +396,68 @@ export function projectElementQuantityContributions(project: Project): QuantityC
     }
   }
   return contributions;
+}
+
+
+/** User-linked ordinary measurements join the same BOQ contribution stream. */
+export function projectMarkupQuantityContributions(project: Project): QuantityContribution[] {
+  const contributions: QuantityContribution[] = [];
+  const hierarchy = buildLayerHierarchy(project.layers);
+  for (const layer of project.layers) {
+    for (const item of layer.items) {
+      if (!item.boqLinks?.length || item.excludedFromTakeoff || !itemIsVisible(item, layer, hierarchy)) continue;
+      const measured = measuredMarkupQuantity(project, item.id);
+      if (!measured) continue;
+      for (const link of item.boqLinks) {
+        if (!link.enabled) continue;
+        const parameters = { ...(link.parameters ?? {}), Measured: measured.value };
+        const raw = evaluateQuantityFormula(link.formula, parameters);
+        contributions.push({
+          sourceId: `${item.id}:${link.id}`,
+          sourceKind: "markup",
+          outputLabel: link.label,
+          trade: link.trade,
+          sourceLabel: `${item.label ?? item.id} · ${link.label}`,
+          pageId: item.pageId,
+          itemId: item.id,
+          categoryId: item.categoryId,
+          room: item.room ?? "",
+          boqItemId: link.boqItemId,
+          unit: link.unit,
+          quantity: link.sign === "deduct" ? -Math.abs(raw) : raw,
+          sign: link.sign,
+          formula: quantityFormulaForAudit(link.formula),
+          parameters,
+          ruleId: link.id,
+        });
+      }
+    }
+  }
+  return contributions;
+}
+
+/** Combined, user-authorized quantity sources for a BOQ schedule. */
+export function projectBoqQuantityContributions(project: Project): QuantityContribution[] {
+  const contributions = [
+    ...projectElementQuantityContributions(project),
+    ...projectMarkupQuantityContributions(project),
+  ];
+  const boqById = new Map(project.boqItems.map((item) => [item.id, item]));
+  for (const contribution of contributions) {
+    const destination = boqById.get(contribution.boqItemId);
+    if (!destination) {
+      throw new Error(`BOQ destination not found: ${contribution.boqItemId}`);
+    }
+    if (destination.unit !== contribution.unit) {
+      throw new Error(
+        `Unit mismatch for BOQ item ${destination.code}: expected ${destination.unit}, got ${contribution.unit}`,
+      );
+    }
+  }
+  return contributions;
+}
+
+/** Net BOQ totals combine manually measured and element-generated sources. */
+export function calculateProjectBoqTotals(project: Project): BoqQuantityTotal[] {
+  return aggregateBoqQuantities([], projectBoqQuantityContributions(project));
 }
