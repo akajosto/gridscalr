@@ -514,7 +514,11 @@ export function projectMarkupQuantityContributions(
       if (!measured) continue;
       for (const link of item.boqLinks) {
         if (!link.enabled) continue;
-        const parameters = { ...(link.parameters ?? {}), Measured: measured.value };
+        const parameters = {
+        Count: item.countQuantity ?? 1,
+        ...(link.parameters ?? {}),
+        Measured: measured.value,
+      };
         const raw = evaluateQuantityFormula(link.formula, parameters);
         contributions.push({
           sourceId: `${item.id}:${link.id}`,
@@ -534,7 +538,11 @@ export function projectMarkupQuantityContributions(
           sign: link.sign,
           formula: quantityFormulaForAudit(link.formula),
           parameters,
-          inputUnits: { Measured: measured.unit, ...(link.parameterUnits ?? {}) },
+          inputUnits: {
+            Count: "No.",
+            Measured: measured.unit,
+            ...(link.parameterUnits ?? {}),
+          },
           ruleId: link.id,
         });
       }
