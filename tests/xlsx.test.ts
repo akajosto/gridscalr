@@ -61,7 +61,7 @@ function sheet(files: Record<string, Uint8Array>, index: number): string {
 }
 
 describe("XLSX quantity workbook", () => {
-  it("writes the six documented sheets and a valid package", () => {
+  it("writes the seven documented sheets and a valid package", () => {
     const files = workbook(makeProject());
     expect(Object.keys(files)).toEqual(
       expect.arrayContaining([
@@ -70,7 +70,7 @@ describe("XLSX quantity workbook", () => {
         "xl/workbook.xml",
         "xl/styles.xml",
         "xl/worksheets/sheet1.xml",
-        "xl/worksheets/sheet6.xml",
+        "xl/worksheets/sheet7.xml",
       ]),
     );
     const workbookXml = strFromU8(files["xl/workbook.xml"]);
@@ -80,6 +80,7 @@ describe("XLSX quantity workbook", () => {
       "By room",
       "By page",
       "Markups",
+      "Element audit",
       "Source notes",
     ]) {
       expect(workbookXml).toContain(`name="${name}"`);
@@ -133,9 +134,43 @@ describe("XLSX quantity workbook", () => {
     expect(markups).toContain("count label");
     expect(markups).not.toContain("length label");
 
-    const notes = sheet(files, 6);
+    const notes = sheet(files, 7);
     expect(notes).toContain("Plan.pdf");
     expect(notes).toContain("abc123");
+  });
+
+
+  it("exports generated element formulas, parameters and live Excel formula cells", () => {
+    const project = makeProject();
+    project.elementDefinitions = [{
+      id: "door-single",
+      label: "D01 Single leaf door",
+      parameters: [
+        { id: "width", label: "Width", unit: "m", defaultValue: 0.9 },
+        { id: "height", label: "Height", unit: "m", defaultValue: 2.1 },
+      ],
+      outputs: [{
+        id: "plaster-deduction",
+        label: "Wall plaster deduction",
+        trade: "Plastering",
+        boqItemId: "boq-plaster",
+        unit: "m2",
+        formula: "=width*height",
+        sign: "deduct",
+        enabled: true,
+      }],
+    }];
+    add(project, "count", {
+      elementDefinitionId: "door-single",
+      elementParameters: { width: 1.0 },
+    });
+    const files = unzipSync(exportQuantityWorkbook(project, buildQuantityReport(project, { generatedAt: GENERATED })));
+    const audit = strFromU8(files["xl/worksheets/sheet6.xml"]);
+    expect(audit).toContain("D01 Single leaf door");
+    expect(audit).toContain("Wall plaster deduction");
+    expect(audit).toContain("=width*height");
+    expect(audit).toContain("<f>-ABS(J2*K2)</f>");
+    expect(audit).toContain("<v>-2.1</v>");
   });
 
   it("writes numeric cells instead of formatted strings", () => {
