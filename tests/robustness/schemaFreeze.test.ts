@@ -3,16 +3,17 @@ import { describe, expect, it } from "vitest";
 import { SCHEMA_VERSION } from "../../src/model/types";
 
 /**
- * Schema 30 is the current project-file format. Schema 28 remains the frozen
- * 1.0 format (issue #430); schema 29 added takeoff templates and schema 30
- * adds named page calibrations with a deterministic migration from 29.
+ * Schema 32 is the current project-file format. Schema 28 remains the frozen
+ * 1.0 format (issue #430); schemas 29–31 added takeoff templates, named page
+ * calibrations and compound area contours; schema 32 adds QS element rules.
+ * Every schema bump ships a deterministic migration and a committed fixture.
  * Changing this constant is a format decision, not a routine bump.
  * It requires a deterministic migration from the previous schema, a committed
  * fixture for the new schema, round-trip and determinism tests, the extended
  * corpus, and the schema status lines in docs/project-file.md, README.md,
  * docs/roadmap.md and AGENTS.md.
  */
-const FROZEN_SCHEMA_VERSION = 30;
+const FROZEN_SCHEMA_VERSION = 32;
 
 const FIXTURE_DIR = new URL("../../fixtures/legacy/", import.meta.url);
 
