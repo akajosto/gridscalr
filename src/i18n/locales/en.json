@@ -4097,5 +4097,15 @@
   "calibration.nameRequired": "A calibration name is required.",
   "calibration.duplicateName": "A calibration with that name already exists on this page.",
   "settings.activePageScale": "Active page scale",
-  "menu.file.importDrawingArchive": "Import drawing ZIP archive…"
+  "menu.file.importDrawingArchive": "Import drawing ZIP archive…",
+  "quantity.boq.title": "BOQ linked totals",
+  "quantity.boq.error": "Linked BOQ quantities could not be calculated: {message}",
+  "quantity.boq.noItems": "No BOQ items have been configured for this project.",
+  "quantity.boq.missing": "Missing BOQ item",
+  "quantity.boq.code": "Item code",
+  "quantity.boq.description": "BOQ description",
+  "quantity.boq.trade": "Trade",
+  "quantity.boq.unit": "Unit",
+  "quantity.boq.net": "Net quantity",
+  "quantity.boq.sources": "Sources"
 }
