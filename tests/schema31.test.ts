@@ -47,7 +47,7 @@ describe("schema 30 → 31 migration", () => {
     const area = project.layers
       .flatMap((layer) => layer.items)
       .find((item) => item.kind === "area");
-    expect(project.schemaVersion).toBe(31);
+    expect(project.schemaVersion).toBe(32);
     expect(area?.areaContours).toBeUndefined();
     expect(report.dropped).toContainEqual({ code: "droppedItemAreaContour", count: 2 });
   });
@@ -74,7 +74,7 @@ describe("schema 30 → 31 migration", () => {
     const restored = roundTrip.layers
       .flatMap((layer) => layer.items)
       .find((item) => item.id === area.id);
-    expect(roundTrip.schemaVersion).toBe(31);
+    expect(roundTrip.schemaVersion).toBe(32);
     expect(restored?.kind === "area" ? restored.areaContours : undefined).toEqual(
       area.areaContours,
     );
