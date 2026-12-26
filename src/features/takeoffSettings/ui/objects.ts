@@ -361,7 +361,6 @@ export function objectsSection(focusId?: string): HTMLElement {
       }
     }
     addName.value = "";
-    // Reveal the new object instead of leaving it hidden behind the filter.
     searchQuery = "";
     search.value = "";
     kindFilter = "all";
@@ -384,7 +383,6 @@ export function objectsSection(focusId?: string): HTMLElement {
   root.append(sticky, tableWrap, confirm);
   render();
 
-  // A deep link from the inspector lands on the matching row.
   if (focusId) {
     requestAnimationFrame(() => requestAnimationFrame(() => focusRow(focusId)));
   }
