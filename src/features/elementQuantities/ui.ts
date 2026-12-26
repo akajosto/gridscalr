@@ -347,3 +347,12 @@ export function openMarkupBoqLinkDialog(itemId: string): void {
     }
   });
 }
+
+
+export function boqItemsButton(): HTMLButtonElement {
+  const button = el("button", "btn btn-small");
+  button.type = "button";
+  button.textContent = "BOQ items";
+  button.addEventListener("click", openBoqItemsDialog);
+  return button;
+}
