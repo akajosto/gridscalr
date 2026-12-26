@@ -51,6 +51,7 @@ jobs:
         run: |
           npm run test:ui
           npm run test:canvas
+          npm run test:count
           npm run test:touch
       - name: Focused DXF, calibration and viewport tests
         if: always()
