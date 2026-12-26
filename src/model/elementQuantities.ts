@@ -1,7 +1,7 @@
 import type { Project } from "./types";
 import { itemIsVisible } from "./layers";
 import { buildLayerHierarchy } from "./layerHierarchy";
-import { measuredMarkupQuantity } from "./quantity";
+import { measuredMarkupQuantities } from "./quantity";
 
 /**
  * User-defined element-to-BOQ quantity rules.
@@ -85,6 +85,7 @@ export interface QuantityContribution {
   sourceLabel: string;
   boqItemId: string;
   unit: string;
+  sourceUnit?: string;
   quantity: number;
   sign: QuantitySign;
   formula: string;
@@ -403,10 +404,11 @@ export function projectElementQuantityContributions(project: Project): QuantityC
 export function projectMarkupQuantityContributions(project: Project): QuantityContribution[] {
   const contributions: QuantityContribution[] = [];
   const hierarchy = buildLayerHierarchy(project.layers);
+  const measuredByItem = measuredMarkupQuantities(project);
   for (const layer of project.layers) {
     for (const item of layer.items) {
       if (!item.boqLinks?.length || item.excludedFromTakeoff || !itemIsVisible(item, layer, hierarchy)) continue;
-      const measured = measuredMarkupQuantity(project, item.id);
+      const measured = measuredByItem.get(item.id);
       if (!measured) continue;
       for (const link of item.boqLinks) {
         if (!link.enabled) continue;
@@ -424,6 +426,7 @@ export function projectMarkupQuantityContributions(project: Project): QuantityCo
           room: item.room ?? "",
           boqItemId: link.boqItemId,
           unit: link.unit,
+          sourceUnit: measured.unit,
           quantity: link.sign === "deduct" ? -Math.abs(raw) : raw,
           sign: link.sign,
           formula: quantityFormulaForAudit(link.formula),
