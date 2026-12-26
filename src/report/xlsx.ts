@@ -4,6 +4,7 @@ import type { Project } from "../model/types";
 import type { QuantityReport } from "./reportModel";
 import { markupTable, type ReportCell } from "./rows";
 import { t } from "../i18n";
+import { projectElementQuantityContributions, quantityFormulaToExcel } from "../model/elementQuantities";
 
 interface Sheet {
   name: string;
@@ -57,7 +58,10 @@ function cellXml(cell: ReportCell, row: number, column: number): string {
   const ref = `${columnName(column)}${row}`;
   if (typeof cell.value === "number") {
     const style = cell.text.includes(".") ? 2 : 3;
-    return `<c r="${ref}" s="${style}"><v>${cell.value}</v></c>`;
+    const formula = cell.formula
+      ? `<f>${escapeXml(cell.formula.startsWith("=") ? cell.formula.slice(1) : cell.formula)}</f>`
+      : "";
+    return `<c r="${ref}" s="${style}">${formula}<v>${cell.value}</v></c>`;
   }
   return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${escapeXml(cell.text)}</t></is></c>`;
 }
@@ -342,6 +346,67 @@ function markupsSheet(project: Project): Sheet {
   };
 }
 
+function elementAuditSheet(project: Project): Sheet {
+  const definitions = new Map(project.elementDefinitions.map((definition) => [definition.id, definition]));
+  const contributions = projectElementQuantityContributions(project);
+  const parameterIds = [...new Set(contributions.flatMap((entry) => Object.keys(entry.parameters)))].sort();
+  const headers = [
+    "Page", "Markup ID", "Element typology", "Trade", "Generated quantity",
+    "BOQ item ID", "Unit", "Sign", "Entered formula", ...parameterIds, "Calculated quantity",
+  ];
+  const rows: ReportCell[][] = [headers.map(text)];
+  for (const contribution of contributions) {
+    const definition = [...definitions.values()].find((entry) =>
+      entry.outputs.some((rule) => rule.id === contribution.ruleId),
+    );
+    const rule = definition?.outputs.find((entry) => entry.id === contribution.ruleId);
+    const rowNumber = rows.length + 1;
+    const parameterStartColumn = 9;
+    const parameterCells = Object.fromEntries(parameterIds.map((id, index) => [
+      id,
+      `${columnName(parameterStartColumn + index)}${rowNumber}`,
+    ]));
+    let excelFormula: string | undefined;
+    try {
+      if (rule) {
+        const positive = quantityFormulaToExcel(rule.formula, parameterCells);
+        excelFormula = rule.sign === "deduct" ? `=-ABS(${positive.slice(1)})` : positive;
+      }
+    } catch {
+      // Preserve the displayed source formula and cached result if a legacy or
+      // hand-edited rule cannot be translated to Excel cell references.
+      excelFormula = undefined;
+    }
+    const page = project.pages.findIndex((entry) => entry.id === contribution.pageId) + 1;
+    const parameterValues = parameterIds.map((id) => {
+      const value = contribution.parameters[id];
+      return typeof value === "number" ? decimalNumber(value) : text("");
+    });
+    rows.push([
+      integerNumber(page),
+      text(contribution.itemId ?? contribution.sourceId),
+      text(definition?.label ?? contribution.sourceLabel),
+      text(rule?.trade ?? ""),
+      text(rule?.label ?? ""),
+      text(contribution.boqItemId),
+      text(contribution.unit),
+      text(contribution.sign === "deduct" ? "−" : "+"),
+      text(contribution.formula),
+      ...parameterValues,
+      {
+        text: contribution.quantity.toFixed(3),
+        value: contribution.quantity,
+        ...(excelFormula ? { formula: excelFormula } : {}),
+      },
+    ]);
+  }
+  return {
+    name: "Element audit",
+    rows,
+    widths: [8, 24, 28, 20, 28, 24, 10, 8, 34, ...parameterIds.map(() => 14), 20],
+  };
+}
+
 function sourceNotesSheet(project: Project, report: QuantityReport): Sheet {
   const rows: ReportCell[][] = [
     [text(t("xlsx.column.field")), text(t("report.markup.value"))],
@@ -391,6 +456,7 @@ export function exportQuantityWorkbook(project: Project, report: QuantityReport)
     byRoomSheet(report),
     byPageSheet(project),
     markupsSheet(project),
+    elementAuditSheet(project),
     sourceNotesSheet(project, report),
   ];
   const files: Record<string, Uint8Array> = {
