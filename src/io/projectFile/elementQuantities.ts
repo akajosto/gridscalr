@@ -1,4 +1,5 @@
 import type {
+  BoqItemDefinition,
   ElementDefinition,
   ElementParameterDefinition,
   ElementQuantityRule,
@@ -87,6 +88,30 @@ export function normalizeElementDefinitions(value: unknown): ElementDefinition[]
       return true;
     });
     result.push({ id, label, parameters: uniqueParameters, outputs: uniqueOutputs });
+  }
+  return result;
+}
+
+
+export function normalizeBoqItems(value: unknown): BoqItemDefinition[] {
+  if (!Array.isArray(value)) return [];
+  const result: BoqItemDefinition[] = [];
+  const ids = new Set<string>();
+  const codes = new Set<string>();
+  for (const entry of value.slice(0, 10000)) {
+    const raw = record(entry);
+    if (!raw) continue;
+    const id = cleanText(raw.id, 80);
+    const code = cleanText(raw.code, 80);
+    const description = cleanText(raw.description, 240);
+    const unit = cleanText(raw.unit, 24);
+    const trade = cleanText(raw.trade, 100);
+    if (!/^[A-Za-z0-9_-]+$/.test(id) || !code || !description || !unit || ids.has(id)) continue;
+    const codeKey = code.toLocaleLowerCase();
+    if (codes.has(codeKey)) continue;
+    ids.add(id);
+    codes.add(codeKey);
+    result.push({ id, code, description, unit, ...(trade ? { trade } : {}) });
   }
   return result;
 }
