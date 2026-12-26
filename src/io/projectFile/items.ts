@@ -336,7 +336,7 @@ export function normalizeItem(
   const categoryValid = typeof raw.categoryId === "string" && categoryIds.has(raw.categoryId);
   if (isMeasure && !categoryValid) report?.("repairedItemCategory");
   const boqLinks: MarkupQuantityLink[] =
-    raw.kind === "length" || raw.kind === "area" || raw.kind === "count" || raw.kind === "volume"
+    isMeasure
       ? (Array.isArray(raw.boqLinks) ? raw.boqLinks : []).slice(0, 100).flatMap((entry) => {
           if (typeof entry !== "object" || entry === null) return [];
           const link = entry as Partial<MarkupQuantityLink>;
