@@ -323,6 +323,17 @@ export function parseProjectWithReport(text: string): {
     load.repair("repairedReportLogo");
   }
 
+  const elementDefinitionIds = new Set(elementDefinitions.map((definition) => definition.id));
+  for (const layer of project.layers) {
+    for (const item of layer.items) {
+      if (item.elementDefinitionId && !elementDefinitionIds.has(item.elementDefinitionId)) {
+        item.elementDefinitionId = undefined;
+        item.elementParameters = undefined;
+        load.drop("droppedItemElementDefinition");
+      }
+    }
+  }
+
   if (!project.layers.some((layer) => layer.id === project.activeLayerId)) {
     project.activeLayerId =
       project.layers.find((layer) => layer.kind === "measure")?.id ?? project.layers[0].id;
