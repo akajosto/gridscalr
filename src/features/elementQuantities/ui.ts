@@ -289,8 +289,9 @@ export function openMarkupBoqLinkDialog(itemId: string): void {
     link.sign === "deduct" ? "-" : "+",
     link.formula,
     link.trade ?? "",
+    link.measurementRule ?? "",
   ].join(" | ")).join("\n"), 10);
-  body.append(field("BOQ outputs — label | BOQ code | destination unit | + or - | formula | trade", outputText));
+  body.append(field("BOQ outputs — label | BOQ code | destination unit | + or - | formula | trade | measurement note", outputText));
   body.append(el("p", "settings-note",
     "Example: Wall plaster | PL-01 | m² | + | =Measured | Plastering. To convert units, include the conversion in the formula."));
   const parameters: ElementParameterDefinition[] = [{
@@ -329,6 +330,7 @@ export function openMarkupBoqLinkDialog(itemId: string): void {
         sign: output.sign,
         enabled: output.enabled,
         ...(output.trade ? { trade: output.trade } : {}),
+        ...(output.measurementRule ? { measurementRule: output.measurementRule } : {}),
       }] : []);
       store.mutate((next) => {
         for (const layer of next.layers) {
