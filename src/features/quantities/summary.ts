@@ -1,6 +1,8 @@
 import { t, type MessageKey } from "../../i18n";
 import { helpTip } from "../helpTip";
-import type { QuantitySummary, QuantityType, QuantityTypeTotal } from "../../model/quantity";
+import type { QuantityFilters, QuantitySummary, QuantityType, QuantityTypeTotal } from "../../model/quantity";
+import { calculateProjectBoqTotals } from "../../model/elementQuantities";
+import type { Project } from "../../model/types";
 import { formatNumber } from "../../model/units";
 import { el } from "../../ui/dom";
 import { icon } from "../../ui/icons";
@@ -258,4 +260,94 @@ export function renderQuantityTable(
   }
   table.append(foot);
   return table;
+}
+
+
+/** Explicitly linked manual and element sources, netted by BOQ destination. */
+export function renderBoqLinkedTotals(
+  project: Project,
+  filters: QuantityFilters,
+): HTMLElement {
+  const section = el("section", "quantity-boq-section");
+  section.append(el("h3", "quantity-boq-title", t("quantity.boq.title")));
+  let totals: ReturnType<typeof calculateProjectBoqTotals>;
+  try {
+    totals = calculateProjectBoqTotals(project, filters);
+  } catch (error) {
+    const warning = el("p", "quantity-notice");
+    warning.setAttribute("role", "alert");
+    warning.textContent = t("quantity.boq.error", {
+      message: error instanceof Error ? error.message : "Invalid BOQ link",
+    });
+    section.append(warning);
+    return section;
+  }
+  const byId = new Map(totals.map((total) => [total.boqItemId, total]));
+  const registeredIds = new Set(project.boqItems.map((item) => item.id));
+  const rows: Array<{
+    id: string;
+    code: string;
+    description: string;
+    trade: string;
+    unit: string;
+    quantity: number;
+    sources: number;
+  }> = project.boqItems.map((item) => {
+    const total = byId.get(item.id);
+    return {
+      id: item.id,
+      code: item.code,
+      description: item.description,
+      trade: item.trade ?? "",
+      unit: item.unit,
+      quantity: total?.quantity ?? 0,
+      sources: total?.contributions.length ?? 0,
+    };
+  });
+  for (const total of totals) {
+    if (registeredIds.has(total.boqItemId)) continue;
+    rows.push({
+      id: total.boqItemId,
+      code: t("quantity.boq.missing"),
+      description: total.boqItemId,
+      trade: "",
+      unit: total.unit,
+      quantity: total.quantity,
+      sources: total.contributions.length,
+    });
+  }
+  if (!rows.length) {
+    section.append(el("p", "empty-note", t("quantity.boq.noItems")));
+    return section;
+  }
+  const table = el("table", "quantity-table quantity-boq-table");
+  const head = el("thead");
+  const header = el("tr");
+  for (const label of [
+    t("quantity.boq.code"),
+    t("quantity.boq.description"),
+    t("quantity.boq.trade"),
+    t("quantity.boq.unit"),
+    t("quantity.boq.net"),
+    t("quantity.boq.sources"),
+  ]) header.append(el("th", "", label));
+  head.append(header);
+  table.append(head);
+  const body = el("tbody");
+  for (const row of rows) {
+    const tr = el("tr");
+    tr.append(
+      el("td", "quantity-table-name", row.code),
+      el("td", "", row.description),
+      el("td", "", row.trade),
+      el("td", "", row.unit),
+      el("td", "quantity-table-order", formatNumber(row.quantity, 3)),
+      el("td", "", formatNumber(row.sources, 0)),
+    );
+    tr.dataset.boqItemId = row.id;
+    body.append(tr);
+  }
+  table.append(body);
+  section.append(table);
+  return section;
 }
