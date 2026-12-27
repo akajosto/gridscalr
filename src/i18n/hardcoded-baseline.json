@@ -142,6 +142,7 @@
     "MAX expects at least one argument",
     "MIN expects at least one argument",
     "Missing closing parenthesis",
+    "Missing closing parenthesis in IF function",
     "Missing closing parenthesis in function call",
     "NOT expects one argument",
     "ROUND expects one or two arguments",
