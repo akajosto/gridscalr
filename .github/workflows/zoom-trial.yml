@@ -7,6 +7,7 @@ on:
       - integration/zoom-preserving-rebase-2026-12-16
       - feature/count-definitions-and-incremental-counter
       - feature/qs-element-quantity-linking
+      - validation/qs-final-2026-12-27
     paths:
       - ".github/workflows/zoom-trial.yml"
       - "src/**"
