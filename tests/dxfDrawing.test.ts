@@ -376,23 +376,23 @@ describe("DXF drawing conversion", () => {
 
   it("reports unsupported entity types when no supported geometry is present", async () => {
     const unsupported = [
-        "0",
-        "SECTION",
-        "2",
-        "ENTITIES",
-        "0",
-        "INSERT",
-        "2",
-        "DOOR_BLOCK",
-        "10",
-        "0",
-        "20",
-        "0",
-        "0",
-        "ENDSEC",
-        "0",
-        "EOF",
-      ].join("\n");
+      "0",
+      "SECTION",
+      "2",
+      "ENTITIES",
+      "0",
+      "INSERT",
+      "2",
+      "DOOR_BLOCK",
+      "10",
+      "0",
+      "20",
+      "0",
+      "0",
+      "ENDSEC",
+      "0",
+      "EOF",
+    ].join("\n");
     await expect(
       dxfDrawingToPdf(new TextEncoder().encode(unsupported)),
     ).rejects.toThrow(/INSERT/);
