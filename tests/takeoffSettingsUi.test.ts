@@ -495,9 +495,9 @@ describe("takeoff settings Objects layout", () => {
     for (const row of rows) {
       const cell = row.lastElementChild as HTMLElement;
       expect(cell.classList.contains("takeoff-object-actions")).toBe(true);
-      // Measured rows offer move up, move down and delete; a counted object has
-      // no order, so its Actions cell holds the delete control only.
-      const expected = row.classList.contains("takeoff-object-measured") ? 3 : 1;
+      // Measured rows offer move up, move down and delete. Counted rows have
+      // delete plus the optional QS rule editor action.
+      const expected = row.classList.contains("takeoff-object-measured") ? 3 : 2;
       expect(cell.querySelectorAll("button")).toHaveLength(expected);
     }
   });
