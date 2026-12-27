@@ -260,13 +260,21 @@ export function evaluateQuantityFormula(
         if (functionName === "IF") {
           const condition = comparison(evaluate);
           const commaAfterCondition = take();
-          if (!commaAfterCondition || commaAfterCondition.kind !== "operator" || commaAfterCondition.value !== ",") {
+          if (
+            !commaAfterCondition ||
+            commaAfterCondition.kind !== "operator" ||
+            commaAfterCondition.value !== ","
+          ) {
             throw new Error("IF expects three arguments");
           }
           const chooseTrue = evaluate && condition !== 0;
           const whenTrue = comparison(chooseTrue);
           const commaAfterTrue = take();
-          if (!commaAfterTrue || commaAfterTrue.kind !== "operator" || commaAfterTrue.value !== ",") {
+          if (
+            !commaAfterTrue ||
+            commaAfterTrue.kind !== "operator" ||
+            commaAfterTrue.value !== ","
+          ) {
             throw new Error("IF expects three arguments");
           }
           const whenFalse = comparison(evaluate && !chooseTrue);
