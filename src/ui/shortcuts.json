@@ -5,6 +5,7 @@
     "calibrate": "K",
     "length": "L",
     "area": "A",
+    "magic-fill": "Shift+M",
     "count": "C",
     "radius": "Q",
     "diameter": "W",
