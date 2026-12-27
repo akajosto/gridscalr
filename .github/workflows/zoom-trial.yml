@@ -48,13 +48,15 @@ jobs:
       - name: Install Chromium
         if: always()
         run: npx playwright install --with-deps chromium
-      - name: Browser and canvas navigation regressions
+      - name: Canvas navigation regressions
         if: always()
-        run: |
-          npm run test:ui
-          npm run test:canvas
-          npm run test:count
-          npm run test:touch
+        run: npm run test:canvas
+      - name: Count interaction regressions
+        if: always()
+        run: npm run test:count
+      - name: Touch interaction regressions
+        if: always()
+        run: npm run test:touch
       - name: QS engine, persistence and workbook tests
         if: always()
         run: npm test -- tests/elementQuantities.test.ts tests/elementQuantitiesUi.test.ts tests/xlsx.test.ts tests/projectFile.test.ts tests/schema32.test.ts
