@@ -199,7 +199,12 @@ export function openElementDefinitionDialog(countTypeId: string): void {
         ) {
           return "Parameter IDs must be unique.";
         }
-        parseQuantityOutputs(outputs.value, parsedParameters, project.boqItems, existing?.outputs ?? []);
+        parseQuantityOutputs(
+          outputs.value,
+          parsedParameters,
+          project.boqItems,
+          existing?.outputs ?? [],
+        );
       } catch (error) {
         return error instanceof Error ? error.message : "Invalid QS rule.";
       }
