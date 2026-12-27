@@ -4,7 +4,6 @@ import {
   type DxfEntity,
   type DxfPair,
   type Point,
-  type DrawCommand,
   type DxfRgb,
 } from "./dxfEntities";
 import {
