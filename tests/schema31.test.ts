@@ -58,6 +58,7 @@ describe("schema 30 → 31 migration", () => {
       .flatMap((layer) => layer.items)
       .find((item) => item.kind === "area");
     if (!area || area.kind !== "area") throw new Error("schema 30 fixture has no area measurement");
+    area.areaShape = "polygon";
     area.areaContours = [
       {
         id: "schema31-hole",
