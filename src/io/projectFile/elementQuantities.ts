@@ -79,8 +79,9 @@ export function normalizeElementDefinitions(value: unknown): ElementDefinition[]
       });
     const parameterIds = new Set<string>();
     const uniqueParameters = parameters.filter((parameter) => {
-      if (parameterIds.has(parameter.id)) return false;
-      parameterIds.add(parameter.id);
+      const key = parameter.id.toLocaleLowerCase();
+      if (parameterIds.has(key)) return false;
+      parameterIds.add(key);
       return true;
     });
     const outputs = (Array.isArray(raw.outputs) ? raw.outputs : [])
