@@ -1,5 +1,6 @@
 name: Zoom-preserving integration trial
 # QS element quantity, BOQ linking, audit and count regression validation (i18n baseline refreshed)
+# Re-run after preserving original derived drawing cache paths in migration fixtures.
 
 on:
   push:
