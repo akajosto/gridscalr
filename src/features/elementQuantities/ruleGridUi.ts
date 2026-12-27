@@ -23,11 +23,11 @@ function ruleInput(value: string, placeholder: string, ariaLabel: string): HTMLI
   return input;
 }
 
-export function createRuleGridRow(
+export export function createRuleGridRow(
   project: Project,
   initial?: ElementQuantityRule,
   onChange: () => void = () => undefined,
-  onRemove: () => void = () => undefined,
+  onRemove: (element: HTMLTableRowElement) => void = () => undefined,
 ): RuleGridRow {
   const element = el("tr");
   const label = ruleInput(initial?.label ?? "", "Output label", "Output label");
@@ -53,7 +53,7 @@ export function createRuleGridRow(
   const remove = el("button", "btn btn-small btn-ghost", "×");
   remove.type = "button";
   remove.title = "Remove output row";
-  remove.addEventListener("click", onRemove);
+  remove.addEventListener("click", () => onRemove(element));
   const controls: HTMLElement[] = [label, code, unit, sign, formula, trade, note, enabled, remove];
   for (const control of controls) {
     const cell = el("td");
