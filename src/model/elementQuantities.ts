@@ -157,6 +157,22 @@ function tokenize(expression: string): Token[] {
 }
 
 const FORMULA_FUNCTIONS: Record<string, (args: number[]) => number> = {
+  IF: (args) => {
+    if (args.length !== 3) throw new Error("IF expects three arguments");
+    return args[0] !== 0 ? args[1] : args[2];
+  },
+  SUM: (args) => args.reduce((total, value) => total + value, 0),
+  PRODUCT: (args) => args.reduce((total, value) => total * value, 1),
+  ROUNDUP: (args) => {
+    if (args.length < 1 || args.length > 2) throw new Error("ROUNDUP expects one or two arguments");
+    const factor = 10 ** (args[1] ?? 0);
+    return Math.sign(args[0]) * Math.ceil(Math.abs(args[0]) * factor) / factor;
+  },
+  ROUNDDOWN: (args) => {
+    if (args.length < 1 || args.length > 2) throw new Error("ROUNDDOWN expects one or two arguments");
+    const factor = 10 ** (args[1] ?? 0);
+    return Math.sign(args[0]) * Math.floor(Math.abs(args[0]) * factor) / factor;
+  },
   ABS: (args) => {
     if (args.length !== 1) throw new Error("ABS expects one argument");
     return Math.abs(args[0]);
@@ -445,7 +461,7 @@ function matchesBoqQuantityFilters(
   if (filters.layerIds && !filters.layerIds.includes(layer.id)) return false;
   const categoryId = item.categoryId ?? project.settings.quantity.defaultCategoryId;
   if (filters.categoryId && categoryId !== filters.categoryId) return false;
-  const roomFilter = filters.room.trim().toLocaleLowerCase();
+  const roomFilter = (filters.room ?? "").trim().toLocaleLowerCase();
   if (roomFilter && !(item.room ?? "").toLocaleLowerCase().includes(roomFilter)) return false;
   if (!filters.includeHidden && !itemIsVisible(item, layer, hierarchy)) return false;
   return true;
