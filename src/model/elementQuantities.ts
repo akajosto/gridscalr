@@ -126,12 +126,12 @@ function tokenize(expression: string): Token[] {
   let index = 0;
   while (index < expression.length) {
     const rest = expression.slice(index);
-    const whitespace = /^\\s+/.exec(rest);
+    const whitespace = /^\s+/.exec(rest);
     if (whitespace) {
       index += whitespace[0].length;
       continue;
     }
-    const number = /^(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?/i.exec(rest);
+    const number = /^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i.exec(rest);
     if (number) {
       const value = Number(number[0]);
       if (!Number.isFinite(value)) throw new Error("Formula contains a non-finite number");
@@ -175,7 +175,9 @@ const FORMULA_FUNCTIONS: Record<string, (args: number[]) => number> = {
     return Math.sign(args[0]) * Math.ceil(Math.abs(args[0]) * factor) / factor;
   },
   ROUNDDOWN: (args) => {
-    if (args.length < 1 || args.length > 2) throw new Error("ROUNDDOWN expects one or two arguments");
+    if (args.length < 1 || args.length > 2) {
+      throw new Error("ROUNDDOWN expects one or two arguments");
+    }
     const factor = 10 ** (args[1] ?? 0);
     return Math.sign(args[0]) * Math.floor(Math.abs(args[0]) * factor) / factor;
   },
