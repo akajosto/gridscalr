@@ -1,5 +1,5 @@
 import { categoryNameError } from "../../../model/categories";
-import { boqItemsActions, openElementDefinitionDialog } from "../../elementQuantities";
+import { boqItemsButton, openElementDefinitionDialog } from "../../elementQuantities";
 import {
   addCountType,
   countTypeItemCount,
@@ -379,7 +379,7 @@ export function objectsSection(focusId?: string): HTMLElement {
   addRow.append(addName, addKind, addButton);
   add.append(addRow);
 
-  toolbar.append(boqItemsActions(), add);
+  toolbar.append(boqItemsButton(), add);
   sticky.append(toolbar, defaults);
   root.append(sticky, tableWrap, confirm);
   render();
