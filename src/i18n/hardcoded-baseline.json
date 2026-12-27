@@ -68,6 +68,7 @@
     "− Deduct"
   ],
   "src/features/elementQuantities/ui.ts": [
+    "${rule.label}: disabled · no BOQ contribution",
     "A count marker can generate several QS outputs. Use one parameter per line and one output rule per line. Formulas accept spreadsheet-style = expressions, named parameters and functions such as IF, ROUND, ABS, MIN and MAX. Count is a built-in input containing the marker timesing; Measured is reserved for manually linked markup sources.",
     "Add an output row to preview its calculated quantity.",
     "Add output row",
