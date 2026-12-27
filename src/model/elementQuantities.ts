@@ -239,40 +239,62 @@ export function evaluateQuantityFormula(
   const peek = () => tokens[cursor];
   const take = () => tokens[cursor++];
 
-  const additive = (): number => {
-    let value = multiplicative();
+  const additive = (evaluate: boolean): number => {
+    let value = multiplicative(evaluate);
     while (peek()?.kind === "operator" && (peek()!.value === "+" || peek()!.value === "-")) {
       const operator = (take() as Extract<Token, { kind: "operator" }>).value;
-      const right = multiplicative();
-      value = operator === "+" ? value + right : value - right;
+      const right = multiplicative(evaluate);
+      if (evaluate) value = operator === "+" ? value + right : value - right;
     }
-    return value;
+    return evaluate ? value : 0;
   };
 
-  const primary = (): number => {
+  const primary = (evaluate: boolean): number => {
     const token = take();
     if (!token) throw new Error("Formula ended unexpectedly");
-    if (token.kind === "number") return token.value;
+    if (token.kind === "number") return evaluate ? token.value : 0;
     if (token.kind === "identifier") {
       if (peek()?.kind === "operator" && peek()!.value === "(") {
         take();
+        const functionName = token.value.toUpperCase();
+        if (functionName === "IF") {
+          const condition = comparison(evaluate);
+          const commaAfterCondition = take();
+          if (!commaAfterCondition || commaAfterCondition.kind !== "operator" || commaAfterCondition.value !== ",") {
+            throw new Error("IF expects three arguments");
+          }
+          const chooseTrue = evaluate && condition !== 0;
+          const whenTrue = comparison(chooseTrue);
+          const commaAfterTrue = take();
+          if (!commaAfterTrue || commaAfterTrue.kind !== "operator" || commaAfterTrue.value !== ",") {
+            throw new Error("IF expects three arguments");
+          }
+          const whenFalse = comparison(evaluate && !chooseTrue);
+          const close = take();
+          if (!close || close.kind !== "operator" || close.value !== ")") {
+            throw new Error("Missing closing parenthesis in IF function");
+          }
+          return evaluate ? (chooseTrue ? whenTrue : whenFalse) : 0;
+        }
         const args: number[] = [];
         if (!(peek()?.kind === "operator" && peek()!.value === ")")) {
-          args.push(comparison());
+          args.push(comparison(evaluate));
           while (peek()?.kind === "operator" && peek()!.value === ",") {
             take();
-            args.push(comparison());
+            args.push(comparison(evaluate));
           }
         }
         const close = take();
         if (!close || close.kind !== "operator" || close.value !== ")") {
           throw new Error("Missing closing parenthesis in function call");
         }
-        const fn = FORMULA_FUNCTIONS[token.value.toUpperCase()];
+        const fn = FORMULA_FUNCTIONS[functionName];
         if (!fn) throw new Error(`Unsupported formula function: ${token.value}`);
+        if (!evaluate) return 0;
         const result = fn(args);
-        if (!Number.isFinite(result))
+        if (!Number.isFinite(result)) {
           throw new Error(`Formula function ${token.value} returned a non-finite value`);
+        }
         return result;
       }
       const parameterName = Object.keys(parameters).find(
@@ -282,55 +304,57 @@ export function evaluateQuantityFormula(
       if (typeof value !== "number" || !Number.isFinite(value)) {
         throw new Error(`Unknown or invalid parameter: ${token.value}`);
       }
-      return value;
+      return evaluate ? value : 0;
     }
     if (token.kind === "operator" && token.value === "(") {
-      const value = comparison();
+      const value = comparison(evaluate);
       const close = take();
       if (!close || close.kind !== "operator" || close.value !== ")") {
         throw new Error("Missing closing parenthesis");
       }
-      return value;
+      return evaluate ? value : 0;
     }
     if (token.kind === "operator" && (token.value === "+" || token.value === "-")) {
-      const value = primary();
-      return token.value === "-" ? -value : value;
+      const value = primary(evaluate);
+      return evaluate ? (token.value === "-" ? -value : value) : 0;
     }
     throw new Error("Expected a number, parameter or parenthesized expression");
   };
 
-  const power = (): number => {
-    const left = primary();
+  const power = (evaluate: boolean): number => {
+    const left = primary(evaluate);
     if (peek()?.kind === "operator" && peek()!.value === "^") {
       take();
-      return left ** power();
+      const right = power(evaluate);
+      return evaluate ? left ** right : 0;
     }
-    return left;
+    return evaluate ? left : 0;
   };
 
-  const multiplicative = (): number => {
-    let value = power();
+  const multiplicative = (evaluate: boolean): number => {
+    let value = power(evaluate);
     while (peek()?.kind === "operator" && (peek()!.value === "*" || peek()!.value === "/")) {
       const operator = (take() as Extract<Token, { kind: "operator" }>).value;
-      const right = power();
-      if (operator === "/" && right === 0) throw new Error("Division by zero");
-      value = operator === "*" ? value * right : value / right;
+      const right = power(evaluate);
+      if (evaluate && operator === "/" && right === 0) throw new Error("Division by zero");
+      if (evaluate) value = operator === "*" ? value * right : value / right;
     }
-    return value;
+    return evaluate ? value : 0;
   };
 
-  const comparison = (): number => {
-    const left = additive();
+  const comparison = (evaluate: boolean): number => {
+    const left = additive(evaluate);
     const token = peek();
     if (
       !token ||
       token.kind !== "operator" ||
       !["<", ">", "<=", ">=", "=", "<>"].includes(token.value)
     ) {
-      return left;
+      return evaluate ? left : 0;
     }
     const operator = (take() as Extract<Token, { kind: "operator" }>).value;
-    const right = additive();
+    const right = additive(evaluate);
+    if (!evaluate) return 0;
     const matches =
       operator === "<"
         ? left < right
@@ -347,14 +371,13 @@ export function evaluateQuantityFormula(
   };
 
   if (!tokens.length) throw new Error("Formula is empty");
-  const result = comparison();
+  const result = comparison(true);
   if (cursor !== tokens.length) throw new Error("Formula contains an unexpected token");
   if (!Number.isFinite(result)) throw new Error("Formula result is not finite");
   return result;
 }
 
 /** Merge definition defaults with instance overrides without mutating either. */
-export function elementInstanceParameters(
   definition: ElementDefinition,
   instance: ElementInstance,
 ): Record<string, number> {
