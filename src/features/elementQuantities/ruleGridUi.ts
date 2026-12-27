@@ -58,7 +58,17 @@ export function createRuleGridRow(
   remove.type = "button";
   remove.title = "Remove output row";
   remove.addEventListener("click", () => onRemove(element));
-  const controls: HTMLElement[] = [label, code, unit, sign, formula, trade, note, enabled, remove];
+  const controls: HTMLElement[] = [
+    label,
+    code,
+    unit,
+    sign,
+    formula,
+    trade,
+    note,
+    enabled,
+    remove,
+  ];
   for (const control of controls) {
     const cell = el("td");
     cell.append(control);
