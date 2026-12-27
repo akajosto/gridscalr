@@ -18,6 +18,9 @@ const FIXTURES: ReadonlyArray<{ version: number; file: string }> = [
   { version: 27, file: "schema-27.gridscalr" },
   { version: 28, file: "schema-28.gridscalr" },
   { version: 29, file: "schema-29.gridscalr" },
+  { version: 30, file: "schema-30.gridscalr" },
+  { version: 31, file: "schema-31.gridscalr" },
+  { version: 32, file: "schema-32.gridscalr" },
 ];
 
 function fixtureText(file: string): string {
@@ -273,7 +276,7 @@ describe("migration corpus", () => {
     expect(FIXTURES.map((entry) => entry.version)).toEqual(
       Array.from({ length: SCHEMA_VERSION }, (_, index) => index + 1),
     );
-    expect(SCHEMA_VERSION).toBe(29);
+    expect(SCHEMA_VERSION).toBe(32);
   });
 
   for (const { version, file } of FIXTURES) {
