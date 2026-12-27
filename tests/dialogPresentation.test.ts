@@ -218,6 +218,7 @@ describe("order summary presentation", () => {
         "quantity-kpis",
         "quantity-filters",
         "quantity-table-wrap",
+        "quantity-boq-section",
       ]);
       const tableWrap = host.querySelector<HTMLElement>(".quantity-table-wrap");
       expect(tableWrap?.getAttribute("role")).toBe("region");
