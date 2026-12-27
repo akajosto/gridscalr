@@ -13,7 +13,7 @@ import {
 import { countTypeLabel } from "../../model/countTypes";
 import { store } from "../../state/store";
 import { showModal } from "../../ui/dialogs";
-import { el } from "../../ui/dom";
+import { el, option } from "../../ui/dom";
 import { toast } from "../../ui/toast";
 
 function field(label: string, control: HTMLElement): HTMLElement {
@@ -28,6 +28,82 @@ function textarea(value: string, rows: number): HTMLTextAreaElement {
   input.spellcheck = false;
   input.value = value;
   return input;
+}
+
+interface RuleGridRow {
+  element: HTMLTableRowElement;
+  label: HTMLInputElement;
+  code: HTMLSelectElement;
+  unit: HTMLInputElement;
+  sign: HTMLSelectElement;
+  formula: HTMLInputElement;
+  trade: HTMLInputElement;
+  note: HTMLInputElement;
+  enabled: HTMLInputElement;
+}
+
+function ruleInput(value: string, placeholder: string, ariaLabel: string): HTMLInputElement {
+  const input = el("input", "input");
+  input.type = "text";
+  input.value = value;
+  input.placeholder = placeholder;
+  input.setAttribute("aria-label", ariaLabel);
+  return input;
+}
+
+function createRuleGridRow(
+  project: NonNullable<typeof store.project>,
+  initial?: ElementQuantityRule,
+  onChange: () => void = () => undefined,
+  onRemove: () => void = () => undefined,
+): RuleGridRow {
+  const element = el("tr");
+  const label = ruleInput(initial?.label ?? "", "Output label", "Output label");
+  const code = el("select", "select");
+  code.append(option("", "Unlinked", !initial?.boqItemId));
+  for (const item of project.boqItems) {
+    code.append(option(item.code, item.code, item.id === initial?.boqItemId));
+  }
+  const unit = ruleInput(initial?.unit ?? "", "m²", "Output unit");
+  const sign = el("select", "select");
+  sign.append(
+    option("+", "+ Add", initial?.sign !== "deduct"),
+    option("-", "− Deduct", initial?.sign === "deduct"),
+  );
+  const formula = ruleInput(initial?.formula ?? "", "=width*height", "Quantity formula");
+  formula.classList.add("qs-formula-input");
+  const trade = ruleInput(initial?.trade ?? "", "Trade", "Trade");
+  const note = ruleInput(initial?.measurementRule ?? "", "Measurement rule", "Measurement rule");
+  const enabled = el("input");
+  enabled.type = "checkbox";
+  enabled.checked = initial?.enabled ?? true;
+  enabled.setAttribute("aria-label", "Enable output");
+  const remove = el("button", "btn btn-small btn-ghost", "×");
+  remove.type = "button";
+  remove.title = "Remove output row";
+  remove.addEventListener("click", onRemove);
+  const controls: HTMLElement[] = [label, code, unit, sign, formula, trade, note, enabled, remove];
+  for (const control of controls) {
+    const cell = el("td");
+    cell.append(control);
+    element.append(cell);
+    control.addEventListener("input", onChange);
+    control.addEventListener("change", onChange);
+  }
+  return { element, label, code, unit, sign, formula, trade, note, enabled };
+}
+
+function ruleGridLine(row: RuleGridRow): string {
+  return [
+    row.label.value,
+    row.code.value,
+    row.unit.value,
+    row.sign.value,
+    row.formula.value,
+    row.trade.value,
+    row.note.value,
+    row.enabled.checked ? "yes" : "no",
+  ].join(" | ");
 }
 
 function parseParameters(source: string): ElementParameterDefinition[] {
@@ -150,36 +226,106 @@ export function openElementDefinitionDialog(countTypeId: string): void {
     6,
   );
   body.append(field("Parameters — id | label | unit | default value", parameters));
-  const outputs = textarea(
-    (existing?.outputs ?? [])
-      .map((entry) =>
-        [
-          entry.label,
-          project.boqItems.find((item) => item.id === entry.boqItemId)?.code ?? "",
-          entry.unit,
-          entry.sign === "deduct" ? "-" : "+",
-          entry.formula,
-          entry.trade ?? "",
-          entry.measurementRule ?? "",
-          entry.enabled ? "yes" : "no",
-        ].join(" | "),
-      )
-      .join("\n"),
-    10,
-  );
+  const gridWrap = el("div", "takeoff-object-table-wrap");
+  const grid = el("table", "takeoff-object-table qs-rule-grid");
+  const gridHead = el("thead");
+  const gridHeadRow = el("tr");
+  [
+    "Output",
+    "BOQ code",
+    "Unit",
+    "Sign",
+    "Formula",
+    "Trade",
+    "Measurement note",
+    "On",
+    "",
+  ].forEach((heading) => {
+    const th = el("th");
+    th.scope = "col";
+    th.textContent = heading;
+    gridHeadRow.append(th);
+  });
+  gridHead.append(gridHeadRow);
+  const gridBody = el("tbody");
+  grid.append(gridHead, gridBody);
+  gridWrap.append(grid);
+  const preview = el("div", "settings-note qs-formula-preview");
+  const ruleRows: RuleGridRow[] = [];
+  const readOutputs = () => ruleRows.map(ruleGridLine).filter((line) => line.split("|").some((part) => part.trim()));
+  const renderPreview = () => {
+    try {
+      const parsedParameters = parseParameters(parameters.value);
+      const parsed = parseQuantityOutputs(
+        readOutputs().join("\\n"),
+        parsedParameters,
+        project.boqItems,
+        existing?.outputs ?? [],
+      );
+      const values = {
+        Count: 1,
+        ...Object.fromEntries(parsedParameters.map((entry) => [entry.id, entry.defaultValue])),
+      };
+      const lines = parsed.map((rule) => {
+        const result = evaluateQuantityFormula(rule.formula, values);
+        const destination = project.boqItems.find((entry) => entry.id === rule.boqItemId);
+        const sign = rule.sign === "deduct" ? "−" : "+";
+        return `${rule.label}: ${sign}${Math.abs(result).toFixed(3)} ${rule.unit} · ${rule.formula}${destination ? ` → ${destination.code}` : " · unlinked"}`;
+      });
+      preview.textContent = lines.length
+        ? `Live preview using typology defaults and Count = 1:\\n${lines.join("\\n")}`
+        : "Add an output row to preview its calculated quantity.";
+    } catch (error) {
+      preview.textContent = `Formula preview: ${error instanceof Error ? error.message : "Invalid rule"}`;
+    }
+  };
+  const addRuleRow = (initial?: ElementQuantityRule) => {
+    let row!: RuleGridRow;
+    row = createRuleGridRow(
+      project,
+      initial,
+      renderPreview,
+      () => {
+        const index = ruleRows.indexOf(row);
+        if (index >= 0) ruleRows.splice(index, 1);
+        row.element.remove();
+        renderPreview();
+      },
+    );
+    ruleRows.push(row);
+    gridBody.append(row.element);
+  };
+  (existing?.outputs ?? []).forEach((rule) => addRuleRow(rule));
+  if (!ruleRows.length) {
+    addRuleRow({
+      id: "new-output",
+      label: "Element installation",
+      unit: "No.",
+      formula: "=Count",
+      sign: "add",
+      enabled: true,
+    });
+  }
+  const addOutput = el("button", "btn btn-small", "Add output row");
+  addOutput.type = "button";
+  addOutput.addEventListener("click", () => {
+    addRuleRow({
+      id: makeId("rule"),
+      label: "",
+      unit: "",
+      formula: "",
+      sign: "add",
+      enabled: true,
+    });
+    renderPreview();
+  });
   body.append(
-    field(
-      "Outputs — label | BOQ code (blank = unlinked) | unit | + or - | formula | trade | measurement note | enabled (yes/no)",
-      outputs,
-    ),
+    field("QS outputs — edit each output as a spreadsheet-style row", gridWrap),
+    addOutput,
+    preview,
   );
-  body.append(
-    el(
-      "p",
-      "settings-note",
-      "Example: Wall plaster deduction | PL-01 | m² | - | =width*height | Plastering | Deduct full opening area under this project rule | yes. Set no to retain a rule without contributing it.",
-    ),
-  );
+  parameters.addEventListener("input", renderPreview);
+  renderPreview();
   void showModal({
     title: "QS element rules",
     subtitle: label,
@@ -200,7 +346,7 @@ export function openElementDefinitionDialog(countTypeId: string): void {
           return "Parameter IDs must be unique.";
         }
         parseQuantityOutputs(
-          outputs.value,
+          readOutputs().join("\\n"),
           parsedParameters,
           project.boqItems,
           existing?.outputs ?? [],
@@ -215,7 +361,7 @@ export function openElementDefinitionDialog(countTypeId: string): void {
     try {
       const parsedParameters = parseParameters(parameters.value);
       const parsedOutputs = parseQuantityOutputs(
-        outputs.value,
+        readOutputs().join("\\n"),
         parsedParameters,
         store.project?.boqItems ?? [],
         existing?.outputs ?? [],
