@@ -1,5 +1,6 @@
 name: Zoom-preserving integration trial
 # QS element quantity, BOQ linking, audit and count regression validation (i18n baseline refreshed)
+# Independent confirmation of the schema 30-32 cache-path preservation test.
 
 on:
   push:
