@@ -519,6 +519,21 @@ installationsprogrammet (`.msi`, NSIS-installation, `.deb` eller `.dmg`),
 eller öppna filen inifrån GridScalr. GridScalr gör inte anspråk på `.pdf`,
 så ett dubbelklick på en PDF öppnar den bara här efter **Öppna med…**.
 
+### Importera ett ritnings-ZIP-arkiv
+
+I skrivbordsappen väljer du **Arkiv → Importera ritnings-ZIP-arkiv…** medan ett
+projekt är öppet. Arkivet granskas före extrahering; osäkra sökvägar,
+dubbletter, krypterade filer, symboliska länkar och arkiv som överskrider
+importgränserna avvisas. Granska och ändra ordningen på ritningsbladen innan
+importen. PDF- och TIFF-blad använder sin ursprungliga importväg; PNG- och
+JPEG-blad paketeras som en PDF-sida, och geometri från ASCII-DXF konverteras
+till en vektor-PDF. Filer som inte är ritningar hoppas över. Det ursprungliga
+filnamnet behålls i projektet, och konverterade raster- och DXF-källor lagras
+som PDF-filer. DXF-block, skrafferingar, måttsättningar och andra enheter som
+inte stöds kan utelämnas med en varning; konverterad DXF blir monokrom och
+behåller inte CAD-lagerfärger eller linjetjocklekar. Binär DXF stöds inte och
+måste först sparas som ASCII-DXF.
+
 ### Senaste filer
 
 **Arkiv → Öppna senaste** listar de tio senaste projekten och ritningarna.
