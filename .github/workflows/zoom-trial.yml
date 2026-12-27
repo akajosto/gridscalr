@@ -8,6 +8,7 @@ on:
       - feature/count-definitions-and-incremental-counter
       - feature/qs-element-quantity-linking
       - repair/ci-regressions-2026-12-27
+      - validation/ci-regressions-2026-12-27
     paths:
       - ".github/workflows/zoom-trial.yml"
       - "src/**"
