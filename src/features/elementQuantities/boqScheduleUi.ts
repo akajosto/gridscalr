@@ -103,7 +103,10 @@ export function openBoqScheduleDialog(): void {
       for (const contribution of contributions) {
         const boq = project.boqItems.find((entry) => entry.id === contribution.boqItemId);
         const parameters = Object.entries(contribution.parameters)
-          .map(([key, value]) => `${key}=${value}${contribution.inputUnits[key] ? ` ${contribution.inputUnits[key]}` : ""}`)
+          .map(
+            ([key, value]) =>
+              `${key}=${value}${contribution.inputUnits[key] ? ` ${contribution.inputUnits[key]}` : ""}`,
+          )
           .join("; ");
         const row = el("tr");
         cell(row, pageLabel(project, contribution.pageId));
@@ -118,14 +121,16 @@ export function openBoqScheduleDialog(): void {
       }
       status.textContent = `${contributions.length} explicit quantity contributions · ${project.boqItems.length} BOQ items. Unlinked measurements and disabled rules are not included.`;
     } catch (error) {
-      status.textContent = error instanceof Error ? error.message : "Unable to calculate the BOQ schedule.";
+      status.textContent =
+        error instanceof Error ? error.message : "Unable to calculate the BOQ schedule.";
     }
   };
   pageFilter.addEventListener("change", render);
   render();
   void showModal({
     title: "BOQ quantity schedule",
-    subtitle: "User-linked measured quantities and element-generated outputs, with source formulas and signed contributions.",
+    subtitle:
+      "User-linked measured quantities and element-generated outputs, with source formulas and signed contributions.",
     body,
     extraWide: true,
     actions: [{ label: "Close", value: "close" }],
