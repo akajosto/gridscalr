@@ -70,9 +70,7 @@ export function openBoqScheduleDialog(): void {
     "Parameters",
     "Sign",
     "Quantity",
-  ].forEach(
-    (label) => cell(detailHeadRow, label, true),
-  );
+  ].forEach((label) => cell(detailHeadRow, label, true));
   detailHead.append(detailHeadRow);
   const detailBody = el("tbody");
   detailTable.append(detailHead, detailBody);
