@@ -193,7 +193,7 @@ export function openElementDefinitionDialog(countTypeId: string): void {
       if (!name.value.trim()) return "Enter an element typology name.";
       try {
         const parsedParameters = parseParameters(parameters.value);
-        if (new Set(parsedParameters.map((entry) => entry.id)).size !== parsedParameters.length) {
+        if (new Set(parsedParameters.map((entry) => entry.id.toLocaleLowerCase())).size !== parsedParameters.length) {
           return "Parameter IDs must be unique.";
         }
         parseOutputs(outputs.value, parsedParameters, project.boqItems, existing?.outputs ?? []);
