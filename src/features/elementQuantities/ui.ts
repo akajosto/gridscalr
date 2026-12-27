@@ -71,10 +71,16 @@ function parseOutputs(
     .map((line) => line.trim())
     .filter(Boolean)
     .map((line, index) => {
-      const [label, rawCode, unit, rawSign, formula, trade, measurementRule] = line
+      const [label, rawCode, unit, rawSign, formula, trade, measurementRule, rawEnabled] = line
         .split("|")
         .map((part) => part.trim());
-      if (!label || !unit || !formula || !["+", "-"].includes(rawSign ?? "")) {
+      if (
+        !label ||
+        !unit ||
+        !formula ||
+        !["+", "-"].includes(rawSign ?? "") ||
+        (rawEnabled !== undefined && !["yes", "no"].includes(rawEnabled.toLocaleLowerCase()))
+      ) {
         throw new Error(
           `Output line ${index + 1}: use label | BOQ code (or blank) | unit | + or - | formula | trade | measurement note.`,
         );
@@ -162,7 +168,7 @@ export function openElementDefinitionDialog(countTypeId: string): void {
   );
   body.append(
     field(
-      "Outputs — label | BOQ code (blank = unlinked) | unit | + or - | formula | trade | measurement note",
+      "Outputs — label | BOQ code (blank = unlinked) | unit | + or - | formula | trade | measurement note | enabled (yes/no)",
       outputs,
     ),
   );
@@ -170,7 +176,7 @@ export function openElementDefinitionDialog(countTypeId: string): void {
     el(
       "p",
       "settings-note",
-      "Example: Wall plaster deduction | PL-01 | m² | - | =width*height | Plastering | Deduct full opening area under this project rule. Add or edit BOQ destinations using the BOQ item register.",
+      "Example: Wall plaster deduction | PL-01 | m² | - | =width*height | Plastering | Deduct full opening area under this project rule | yes. Set no to retain a rule without contributing it.",
     ),
   );
   void showModal({
@@ -320,7 +326,7 @@ export function openMarkupBoqLinkDialog(itemId: string): void {
   );
   body.append(
     field(
-      "BOQ outputs — label | BOQ code | destination unit | + or - | formula | trade | measurement note",
+      "BOQ outputs — label | BOQ code | destination unit | + or - | formula | trade | measurement note | enabled (yes/no)",
       outputText,
     ),
   );
