@@ -16,6 +16,7 @@ import {
   countSymbol,
 } from "../src/model/countSymbols";
 import { countTypeLabel } from "../src/model/countTypes";
+import { setItemCountType } from "../src/model/commands/itemMeta";
 import { itemLabel, itemMetrics } from "../src/model/measure";
 import { labelAnchorForPoints, measurementLabelParts } from "../src/model/label";
 import { layoutPageLabels, pageLabelSources } from "../src/model/labelLayout";
@@ -144,6 +145,24 @@ describe("count metrics and labels", () => {
 });
 
 describe("count layer and clipboard rules", () => {
+  it("clears QS instance overrides when the count typology changes", () => {
+    const project = makeProject();
+    const layer = layersForKind(project, "measure")[0];
+    addItem(
+      project,
+      layer.id,
+      makeCount({
+        elementDefinitionId: "door",
+        elementParameters: { width: 1.2, height: 2.4 },
+      }),
+    );
+    setItemCountType(project, [{ layerId: layer.id, itemId: "item_count" }], "window");
+    const changed = layer.items.find((item) => item.id === "item_count");
+    expect(changed?.countType).toBe("window");
+    expect(changed?.elementDefinitionId).toBeUndefined();
+    expect(changed?.elementParameters).toBeUndefined();
+  });
+
   it("treats counts as measurements", () => {
     expect(layerKindForItem("count")).toBe("measure");
     expect(toolLayerKind("count")).toBe("measure");
