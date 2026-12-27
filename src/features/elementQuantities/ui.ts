@@ -155,29 +155,22 @@ export function openElementDefinitionDialog(countTypeId: string): void {
   const grid = el("table", "takeoff-object-table qs-rule-grid");
   const gridHead = el("thead");
   const gridHeadRow = el("tr");
-  [
-    "Output",
-    "BOQ code",
-    "Unit",
-    "Sign",
-    "Formula",
-    "Trade",
-    "Measurement note",
-    "On",
-    "",
-  ].forEach((heading) => {
-    const th = el("th");
-    th.scope = "col";
-    th.textContent = heading;
-    gridHeadRow.append(th);
-  });
+  ["Output", "BOQ code", "Unit", "Sign", "Formula", "Trade", "Measurement note", "On", ""].forEach(
+    (heading) => {
+      const th = el("th");
+      th.scope = "col";
+      th.textContent = heading;
+      gridHeadRow.append(th);
+    },
+  );
   gridHead.append(gridHeadRow);
   const gridBody = el("tbody");
   grid.append(gridHead, gridBody);
   gridWrap.append(grid);
   const preview = el("div", "settings-note qs-formula-preview");
   const ruleRows: RuleGridRow[] = [];
-  const readOutputs = () => ruleRows.map(ruleGridLine).filter((line) => line.split("|").some((part) => part.trim()));
+  const readOutputs = () =>
+    ruleRows.map(ruleGridLine).filter((line) => line.split("|").some((part) => part.trim()));
   const renderPreview = () => {
     try {
       const parsedParameters = parseParameters(parameters.value);
@@ -206,18 +199,12 @@ export function openElementDefinitionDialog(countTypeId: string): void {
     }
   };
   const addRuleRow = (initial?: ElementQuantityRule) => {
-    let row!: RuleGridRow;
-    row = createRuleGridRow(
-      project,
-      initial,
-      renderPreview,
-      () => {
-        const index = ruleRows.indexOf(row);
-        if (index >= 0) ruleRows.splice(index, 1);
-        row.element.remove();
-        renderPreview();
-      },
-    );
+    const row = createRuleGridRow(project, initial, renderPreview, (element) => {
+      const index = ruleRows.findIndex((entry) => entry.element === element);
+      if (index >= 0) ruleRows.splice(index, 1);
+      element.remove();
+      renderPreview();
+    });
     ruleRows.push(row);
     gridBody.append(row.element);
   };
