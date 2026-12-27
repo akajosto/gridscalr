@@ -131,10 +131,3 @@ export function openBoqScheduleDialog(): void {
     actions: [{ label: "Close", value: "close" }],
   });
 }
-
-export function boqScheduleButton(): HTMLButtonElement {
-  const button = el("button", "btn btn-small", "BOQ schedule");
-  button.type = "button";
-  button.addEventListener("click", openBoqScheduleDialog);
-  return button;
-}
