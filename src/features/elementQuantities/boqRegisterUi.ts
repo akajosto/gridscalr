@@ -71,6 +71,35 @@ export function openBoqItemsDialog(): void {
         if (parts[0]) ids.add(parts[0]);
         codes.add(parts[1].toLocaleLowerCase());
       }
+      const proposedById = new Map(
+        lines.flatMap((line) => {
+          const [id, code, description, trade, unit] = line.split("|").map((part) => part.trim());
+          return id ? [[id, { code, description, trade, unit }] as const] : [];
+        }),
+      );
+      const linkedDestinations = new Map<string, string>();
+      for (const definition of project.elementDefinitions) {
+        for (const rule of definition.outputs) {
+          if (rule.boqItemId) linkedDestinations.set(rule.boqItemId, `${definition.label} · ${rule.label}`);
+        }
+      }
+      for (const layer of project.layers) {
+        for (const item of layer.items) {
+          for (const link of item.boqLinks ?? []) {
+            linkedDestinations.set(link.boqItemId, `${item.label ?? item.id} · ${link.label}`);
+          }
+        }
+      }
+      for (const [id, source] of linkedDestinations) {
+        const current = project.boqItems.find((item) => item.id === id);
+        const proposed = proposedById.get(id);
+        if (current && !proposed) {
+          return `Cannot remove BOQ item ${current.code}: it is still linked to ${source}. Reassign or unlink the QS rule first.`;
+        }
+        if (current && proposed && current.unit !== proposed.unit) {
+          return `Cannot change unit for BOQ item ${current.code} while linked to ${source}. Update the linked rule and source quantities first.`;
+        }
+      }
       return null;
     },
   }).then((value) => {
