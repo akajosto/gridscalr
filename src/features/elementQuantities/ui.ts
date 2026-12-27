@@ -82,7 +82,7 @@ function parseOutputs(
         (rawEnabled !== undefined && !["yes", "no"].includes(rawEnabled.toLocaleLowerCase()))
       ) {
         throw new Error(
-          `Output line ${index + 1}: use label | BOQ code (or blank) | unit | + or - | formula | trade | measurement note.`,
+          `Output line ${index + 1}: use label | BOQ code (or blank) | unit | + or - | formula | trade | measurement note | yes/no.`,
         );
       }
       const destination = rawCode ? byCode.get(rawCode.toLocaleLowerCase()) : undefined;
@@ -113,7 +113,7 @@ function parseOutputs(
         ...(measurementRule ? { measurementRule } : {}),
         formula,
         sign: rawSign === "-" ? "deduct" : "add",
-        enabled: previous?.enabled ?? true,
+        enabled: rawEnabled === undefined ? (previous?.enabled ?? true) : rawEnabled.toLocaleLowerCase() === "yes",
       };
     });
 }
@@ -161,6 +161,7 @@ export function openElementDefinitionDialog(countTypeId: string): void {
           entry.formula,
           entry.trade ?? "",
           entry.measurementRule ?? "",
+          entry.enabled ? "yes" : "no",
         ].join(" | "),
       )
       .join("\n"),
@@ -319,6 +320,7 @@ export function openMarkupBoqLinkDialog(itemId: string): void {
           link.formula,
           link.trade ?? "",
           link.measurementRule ?? "",
+          link.enabled ? "yes" : "no",
         ].join(" | "),
       )
       .join("\n"),
