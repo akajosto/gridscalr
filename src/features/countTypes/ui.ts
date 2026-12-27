@@ -147,6 +147,7 @@ export function countTypeObjectRows(options: CountTypeRowOptions): HTMLTableRowE
     remove.innerHTML = icon("trash", 14);
     remove.disabled = builtIn;
     remove.addEventListener("click", () => options.onDelete(type.id, label));
+    actions.append(remove);
     if (options.onEditQuantities) {
       const edit = el("button", "icon-btn category-action");
       edit.type = "button";
@@ -156,7 +157,6 @@ export function countTypeObjectRows(options: CountTypeRowOptions): HTMLTableRowE
       edit.addEventListener("click", () => options.onEditQuantities?.(type.id, label));
       actions.append(edit);
     }
-    actions.append(remove);
 
     row.append(nameCell, glyphCell, appliesCell, actions);
     return row;
