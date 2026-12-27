@@ -86,7 +86,7 @@ function expectIntroducedFields(version: number, project: Project): void {
         sourceSha256: "b".repeat(64),
         converterVersion: 1,
         pageCount: 1,
-        relativePath: `schema-${version}.drawings/derived/derived-scan-bbbbbbbb.pdf`,
+        relativePath: "schema-29.drawings/derived/derived-scan-bbbbbbbb.pdf",
       });
     } else {
       expect(scan.embeddedPdf).toBe("JVBERi0xLjQK");
