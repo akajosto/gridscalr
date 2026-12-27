@@ -43,6 +43,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Temporary QS formatting diagnostic
+        run: |
+          npx prettier --write src/model/elementQuantities.ts tests/elementQuantities.test.ts
+          git diff -- src/model/elementQuantities.ts tests/elementQuantities.test.ts
       - name: Local verification gate
         run: npm run check:local
       - name: Install Chromium
