@@ -1,6 +1,6 @@
 import { el } from "../../../ui/dom";
 
-function emptyRow(message: string): HTMLTableRowElement {
+export function emptyRow(message: string): HTMLTableRowElement {
   const row = el("tr", "takeoff-object-empty");
   const cell = el("td");
   cell.colSpan = 4;
