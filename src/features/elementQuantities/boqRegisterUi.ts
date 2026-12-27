@@ -5,6 +5,7 @@ import { store } from "../../state/store";
 import { showModal } from "../../ui/dialogs";
 import { el } from "../../ui/dom";
 import { toast } from "../../ui/toast";
+import { openBoqScheduleDialog } from "./boqScheduleUi";
 
 function field(label: string, control: HTMLElement): HTMLElement {
   const wrapper = el("label", "field");
@@ -125,4 +126,15 @@ export function boqItemsButton(): HTMLButtonElement {
   button.textContent = "BOQ items";
   button.addEventListener("click", openBoqItemsDialog);
   return button;
+}
+
+/** Adjacent BOQ register and live schedule actions for the Takeoff Objects workspace. */
+export function boqItemsActions(): HTMLElement {
+  const actions = el("div", "input-row takeoff-boq-actions");
+  const register = boqItemsButton();
+  const schedule = el("button", "btn btn-small", "BOQ schedule");
+  schedule.type = "button";
+  schedule.addEventListener("click", openBoqScheduleDialog);
+  actions.append(register, schedule);
+  return actions;
 }
