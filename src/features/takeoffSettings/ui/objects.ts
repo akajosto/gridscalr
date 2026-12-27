@@ -382,7 +382,7 @@ export function objectsSection(focusId?: string): HTMLElement {
   addRow.append(addName, addKind, addButton);
   add.append(addRow);
 
-  toolbar.append(boqItemsButton(), boqScheduleButton(), add);
+  toolbar.append(boqItemsActions(), add);
   sticky.append(toolbar, defaults);
   root.append(sticky, tableWrap, confirm);
   render();
