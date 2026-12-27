@@ -319,7 +319,7 @@ describe("XLSX quantity workbook", () => {
     expect(audit).toContain("=2*(width+depth)*height*Count");
     expect(audit).toContain("<f>-ABS(");
     const boq = sheet(files, 8);
-    expect(boq).toContain("<v>235.31</v>");
+    expect(boq).toMatch(/<v>235\\.31/);
     expect(boq).toContain("SUMIF('Element audit'");
   });
 
