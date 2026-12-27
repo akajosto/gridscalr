@@ -214,7 +214,10 @@ describe("DXF drawing conversion", () => {
     expect(result.skippedEntityTypes).toEqual([]);
   });
 
-  it("preserves physical millimetre dimensions when fitting large DXF sheets to PDF limits", async () => {
+  it(
+    "preserves physical millimetre dimensions when fitting large DXF sheets to PDF limits",
+    async () => {
+
     const dxf = [
       "0",
       "SECTION",
