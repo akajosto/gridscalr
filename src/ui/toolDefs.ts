@@ -64,6 +64,7 @@ export const TOOLS: ToolDef[] = [
     id: "magic-fill",
     label: "tool.magicFill",
     icon: "wand-sparkles",
+    shortcut: TOOL_SHORTCUTS["magic-fill"],
     hint: "tool.magicFill.hint",
     group: "measure",
   },
