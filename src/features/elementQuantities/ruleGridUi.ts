@@ -2,7 +2,7 @@ import type { Project } from "../../model/types";
 import type { ElementQuantityRule } from "../../model/elementQuantities";
 import { el, option } from "../../ui/dom";
 
-interface RuleGridRow {
+export interface RuleGridRow {
   element: HTMLTableRowElement;
   label: HTMLInputElement;
   code: HTMLSelectElement;
@@ -23,7 +23,7 @@ function ruleInput(value: string, placeholder: string, ariaLabel: string): HTMLI
   return input;
 }
 
-function createRuleGridRow(
+export function createRuleGridRow(
   project: Project,
   initial?: ElementQuantityRule,
   onChange: () => void = () => undefined,
@@ -65,7 +65,7 @@ function createRuleGridRow(
   return { element, label, code, unit, sign, formula, trade, note, enabled };
 }
 
-function ruleGridLine(row: RuleGridRow): string {
+export function ruleGridLine(row: RuleGridRow): string {
   return [
     row.label.value,
     row.code.value,
