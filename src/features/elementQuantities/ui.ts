@@ -257,7 +257,7 @@ export function openElementDefinitionDialog(countTypeId: string): void {
     try {
       const parsedParameters = parseParameters(parameters.value);
       const parsed = parseQuantityOutputs(
-        readOutputs().join("\\n"),
+        readOutputs().join("\n"),
         parsedParameters,
         project.boqItems,
         existing?.outputs ?? [],
@@ -273,7 +273,7 @@ export function openElementDefinitionDialog(countTypeId: string): void {
         return `${rule.label}: ${sign}${Math.abs(result).toFixed(3)} ${rule.unit} · ${rule.formula}${destination ? ` → ${destination.code}` : " · unlinked"}`;
       });
       preview.textContent = lines.length
-        ? `Live preview using typology defaults and Count = 1:\\n${lines.join("\\n")}`
+        ? `Live preview using typology defaults and Count = 1:\n${lines.join("\n")}`
         : "Add an output row to preview its calculated quantity.";
     } catch (error) {
       preview.textContent = `Formula preview: ${error instanceof Error ? error.message : "Invalid rule"}`;
@@ -346,7 +346,7 @@ export function openElementDefinitionDialog(countTypeId: string): void {
           return "Parameter IDs must be unique.";
         }
         parseQuantityOutputs(
-          readOutputs().join("\\n"),
+          readOutputs().join("\n"),
           parsedParameters,
           project.boqItems,
           existing?.outputs ?? [],
@@ -361,7 +361,7 @@ export function openElementDefinitionDialog(countTypeId: string): void {
     try {
       const parsedParameters = parseParameters(parameters.value);
       const parsedOutputs = parseQuantityOutputs(
-        readOutputs().join("\\n"),
+        readOutputs().join("\n"),
         parsedParameters,
         store.project?.boqItems ?? [],
         existing?.outputs ?? [],
