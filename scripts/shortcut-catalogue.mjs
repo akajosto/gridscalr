@@ -30,6 +30,7 @@ export const DOC_ROWS = [
   ["shortcuts", "Tools", "Calibrate", ["calibrate"]],
   ["shortcuts", "Tools", "Length", ["length"]],
   ["shortcuts", "Tools", "Area", ["area"]],
+  ["shortcuts", "Tools", "Magic Fill", ["magic-fill"]],
   ["shortcuts", "Tools", "Count", ["count"]],
   ["shortcuts", "Tools", "Radius", ["radius"]],
   ["shortcuts", "Tools", "Diameter", ["diameter"]],
