@@ -121,6 +121,7 @@ describe("Markups views", () => {
       "page",
       "layer",
       "value",
+      "scale",
       "countType",
       "category",
       "room",
