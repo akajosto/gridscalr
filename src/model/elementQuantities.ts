@@ -263,14 +263,17 @@ export function evaluateQuantityFormula(
           throw new Error(`Formula function ${token.value} returned a non-finite value`);
         return result;
       }
-      const value = parameters[token.value];
+      const parameterName = Object.keys(parameters).find(
+        (name) => name.toLocaleLowerCase() === token.value.toLocaleLowerCase(),
+      );
+      const value = parameterName ? parameters[parameterName] : undefined;
       if (typeof value !== "number" || !Number.isFinite(value)) {
         throw new Error(`Unknown or invalid parameter: ${token.value}`);
       }
       return value;
     }
     if (token.kind === "operator" && token.value === "(") {
-      const value = additive();
+      const value = comparison();
       const close = take();
       if (!close || close.kind !== "operator" || close.value !== ")") {
         throw new Error("Missing closing parenthesis");
@@ -438,7 +441,11 @@ export function quantityFormulaToExcel(
         if (token.kind !== "identifier") return token.value;
         if (tokens[index + 1]?.kind === "operator" && tokens[index + 1].value === "(")
           return token.value.toUpperCase();
-        const cell = parameterCells[token.value];
+        const cell =
+          parameterCells[token.value] ??
+          Object.entries(parameterCells).find(
+            ([name]) => name.toLocaleLowerCase() === token.value.toLocaleLowerCase(),
+          )?.[1];
         if (!cell || !/^\$?[A-Z]{1,3}\$?[1-9][0-9]*$/i.test(cell)) {
           throw new Error(`Missing or invalid Excel cell mapping for parameter: ${token.value}`);
         }
