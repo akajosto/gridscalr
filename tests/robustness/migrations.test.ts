@@ -290,7 +290,7 @@ describe("migration corpus", () => {
       expect(project.documents[0].name).toBe("Legacy plan.pdf");
       expect(project.pages[0].documentId).toBe(project.documents[0].id);
       expect(project.pages[0].localPage).toBe(1);
-      expect(project.pages[0].state.calibration?.source).toBe("reference");
+      expect(project.pages[0].state.calibration?.source).toBe(version <= 29 ? "reference" : "manual");
       expect(findItem(project, "item_measure")?.kind).toBe("length");
       expect(findItem(project, "item_measure")?.points).toEqual([
         { x: 100, y: 100 },
