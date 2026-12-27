@@ -17,6 +17,10 @@ import type { AreaMode, CountType, MarkupItem } from "../../model/types";
 import { formatNumber } from "../../model/units";
 import { store } from "../../state/store";
 import { appendSpaceSuggestionChip } from "../../features/spaces";
+import {
+  openElementInstanceParametersDialog,
+  openMarkupBoqLinkDialog,
+} from "../../features/elementQuantities";
 import { openTakeoffSettingsDialog } from "../../features/takeoffSettings";
 import { el, option } from "../dom";
 import { toast } from "../toast";
@@ -28,14 +32,18 @@ import type { InspectorContext } from "./context";
  * the title (when enabled) and the aria-label. Semantics are unchanged:
  * the caller opens Takeoff settings > Objects on the selected object.
  */
-function editObjectButton(fullName: string, onClick: () => void): HTMLButtonElement {
+function editObjectButton(
+  fullName: string,
+  onClick: () => void,
+  disabled = false,
+): HTMLButtonElement {
   const button = el(
     "button",
     "btn btn-small takeoff-edit-object",
     t("takeoffSettings.inspector.editObjectShort"),
   );
   button.type = "button";
-  button.disabled = store.readOnly;
+  button.disabled = store.readOnly || disabled;
   button.title = store.readOnly ? t("viewOnly.disabled") : fullName;
   button.setAttribute("aria-label", fullName);
   button.addEventListener("click", onClick);
@@ -243,6 +251,27 @@ export function appendMeasurementQuantities(
     });
     quantityField.append(quantityInput);
     section.append(quantityField);
+
+    const definitionId = item.elementDefinitionId ?? item.countType ?? "other";
+    if (project.elementDefinitions.some((definition) => definition.id === definitionId)) {
+      section.append(
+        editObjectButton(
+          t("takeoffSettings.inspector.editObject", { name: "QS parameters" }),
+          () => openElementInstanceParametersDialog(item.id),
+          locked,
+        ),
+      );
+    }
+  }
+
+  if (project.boqItems.length) {
+    section.append(
+      editObjectButton(
+        t("takeoffSettings.inspector.editObject", { name: "BOQ links" }),
+        () => openMarkupBoqLinkDialog(item.id),
+        locked,
+      ),
+    );
   }
 
   const categoryField = el("label", "field");
