@@ -174,11 +174,11 @@ describe("canvas wheel dispatch", () => {
     const navigation = new NavigationGesture(context);
     const zoomAt = vi.fn();
 
-    const pinch = makeWheel({ ctrlKey: true, deltaY: -20, deltaMode: 0 });
-    navigation.onWheel(pinch, { x: 300, y: 200 }, zoomAt);
-    expect(pinch.defaultPrevented).toBe(true);
-    expect(zoomAt).toHaveBeenCalledWith({ x: 300, y: 200 }, wheelZoomFactor(pinch));
-    expect(wheelZoomFactor(pinch)).toBeGreaterThan(1);
+    const ctrlWheel = makeWheel({ ctrlKey: true, deltaY: -20, deltaMode: 0 });
+    navigation.onWheel(ctrlWheel, { x: 300, y: 200 }, zoomAt);
+    expect(ctrlWheel.defaultPrevented).toBe(true);
+    expect(zoomAt).not.toHaveBeenCalled();
+    expect(store.ui.panY).toBe(40);
     expect(calls.begins).toEqual(["wheel"]);
     expect(calls.ends).toEqual(["wheel"]);
 
@@ -214,12 +214,18 @@ describe("canvas wheel dispatch", () => {
     const harness = makeCanvasHarness({ view: { zoom: 1, panX: 0, panY: 0 } });
     expect(store.ui.activeTool).toBe("select");
 
-    const wheel = harness.wheel({ ctrlKey: true, clientX: 400, clientY: 300, deltaY: -40 });
-    expect(wheel.defaultPrevented).toBe(true);
+    const ctrlWheel = harness.wheel({ ctrlKey: true, clientX: 400, clientY: 300, deltaY: -40 });
+    expect(ctrlWheel.defaultPrevented).toBe(true);
+    expect(harness.zoomAt).not.toHaveBeenCalled();
+    expect(harness.view.zoom).toBe(1);
+    expect(store.ui.panY).toBe(40);
+    expect(store.ui.activeTool).toBe("select");
+
+    const zoomIn = harness.wheel({ clientX: 400, clientY: 300, deltaY: -40 });
+    expect(zoomIn.defaultPrevented).toBe(true);
     expect(harness.zoomAt).toHaveBeenCalledTimes(1);
     expect(harness.view.zoom).toBeGreaterThan(1);
     expect(store.ui.zoom).toBeCloseTo(harness.view.zoom, 6);
-    expect(store.ui.activeTool).toBe("select");
 
     const zoomOut = harness.wheel({ clientX: 400, clientY: 300, deltaY: 40 });
     expect(zoomOut.defaultPrevented).toBe(true);
