@@ -59,7 +59,18 @@ export function openBoqScheduleDialog(): void {
   const detailTable = el("table", "takeoff-object-table");
   const detailHead = el("thead");
   const detailHeadRow = el("tr");
-  ["Page", "BOQ item", "Source", "Output", "Formula", "Parameters", "Sign", "Quantity"].forEach(
+  [
+    "Page",
+    "BOQ item",
+    "Source ID",
+    "Source",
+    "Source type",
+    "Output",
+    "Formula",
+    "Parameters",
+    "Sign",
+    "Quantity",
+  ].forEach(
     (label) => cell(detailHeadRow, label, true),
   );
   detailHead.append(detailHeadRow);
@@ -111,6 +122,8 @@ export function openBoqScheduleDialog(): void {
         const row = el("tr");
         cell(row, pageLabel(project, contribution.pageId));
         cell(row, boq?.code ?? `Missing: ${contribution.boqItemId}`);
+        cell(row, contribution.sourceId);
+        cell(row, contribution.sourceLabel);
         cell(row, contribution.sourceKind === "element" ? "Element marker" : "Measured markup");
         cell(row, contribution.outputLabel);
         cell(row, contribution.formula);
