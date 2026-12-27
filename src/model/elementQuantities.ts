@@ -378,6 +378,7 @@ export function evaluateQuantityFormula(
 }
 
 /** Merge definition defaults with instance overrides without mutating either. */
+export function elementInstanceParameters(
   definition: ElementDefinition,
   instance: ElementInstance,
 ): Record<string, number> {
