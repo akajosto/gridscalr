@@ -128,8 +128,11 @@ describe("element-to-BOQ quantity rules", () => {
       evaluateQuantityFormula("=IF(Width=0,0,Height/Width)", { Width: 2, Height: 2.1 }),
     ).toBeCloseTo(1.05);
     expect(
-      evaluateQuantityFormula("=IF(Width>0,IF(Height>0,Height/Width,0),1/0)", {
-        Width: 0,
+      evaluateQuantityFormula("=IF(Width>0,Height/Width,1/0)", { Width: 2, Height: 2.1 }),
+    ).toBeCloseTo(1.05);
+    expect(
+      evaluateQuantityFormula("=IF(Width>0,IF(Height>0,1/0,0),1/0)", {
+        Width: 1,
         Height: 0,
       }),
     ).toBe(0);
