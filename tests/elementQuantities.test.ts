@@ -121,6 +121,18 @@ describe("element-to-BOQ quantity rules", () => {
     expect(
       evaluateQuantityFormula("=IF(Width>0.9,Width*Height,0)", { Width: 0.9, Height: 2.1 }),
     ).toBe(0);
+    expect(
+      evaluateQuantityFormula("=IF(Width>0,Height/Width,0)", { Width: 0, Height: 2.1 }),
+    ).toBe(0);
+    expect(
+      evaluateQuantityFormula("=IF(Width=0,0,Height/Width)", { Width: 2, Height: 2.1 }),
+    ).toBeCloseTo(1.05);
+    expect(
+      evaluateQuantityFormula("=IF(Width>0,IF(Height>0,Height/Width,0),1/0)", {
+        Width: 0,
+        Height: 0,
+      }),
+    ).toBe(0);
     expect(quantityFormulaToExcel("=ROUND(Width*Height,2)", { Width: "B2", Height: "C2" })).toBe(
       "=ROUND(B2*C2,2)",
     );
