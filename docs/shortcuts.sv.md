@@ -19,6 +19,7 @@ sökning, zoom, export och Spara en kopia fungerar fortfarande.
 | Kalibrera         | `K`          |
 | Längd             | `L`          |
 | Area              | `A`          |
+| Magisk fyllning   | `X`          |
 | Räkna             | `C`          |
 | Radie             | `Q`          |
 | Diameter          | `W`          |
