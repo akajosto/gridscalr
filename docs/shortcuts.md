@@ -13,6 +13,7 @@ In a **View-only** session, shortcuts that would change the project are ignored:
 | Calibrate | `K` |
 | Length | `L` |
 | Area | `A` |
+| Magic Fill | `X` |
 | Count | `C` |
 | Radius | `Q` |
 | Diameter | `W` |
