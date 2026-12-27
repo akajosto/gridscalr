@@ -89,6 +89,10 @@ describe("element-to-BOQ quantity rules", () => {
     expect(evaluateQuantityFormula("=Width * Height * 2", { Width: 0.9, Height: 2.1 })).toBeCloseTo(
       3.78,
     );
+    expect(evaluateQuantityFormula("=IF((WIDTH>0.5),width*HEIGHT,0)", { width: 0.9, Height: 2.1 })).toBeCloseTo(
+      1.89,
+    );
+    expect(quantityFormulaToExcel("=Width*HEIGHT", { width: "B2", height: "C2" })).toBe("=B2*C2");
     expect(quantityFormulaForAudit("Width*Height")).toBe("=Width*Height");
     expect(quantityFormulaToExcel("=Width*Height*2", { Width: "B2", Height: "C2" })).toBe(
       "=B2*C2*2",
