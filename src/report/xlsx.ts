@@ -390,7 +390,7 @@ function elementAuditSheet(project: Project): Sheet {
     );
     let excelFormula: string | undefined;
     try {
-      const positive = quantityFormulaToExcel(contribution.formula, parameterCells);
+      const positive = quantityFormulaToExcel(String(contribution.formula ?? ""), parameterCells);
       excelFormula = contribution.sign === "deduct" ? `=-ABS(${positive.slice(1)})` : positive;
     } catch {
       // Preserve the displayed source formula and cached result if a legacy or
