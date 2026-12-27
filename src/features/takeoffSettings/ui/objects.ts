@@ -21,6 +21,7 @@ import { t } from "../../../i18n";
 import { countTypeObjectRows, deleteCountType } from "../../countTypes";
 import { categoryObjectRows } from "./categoryRows";
 import { objectGroupRow } from "./groupRow";
+import { emptyRow } from "./emptyRow";
 import { objectDefaultsStrip } from "./objectDefaults";
 import {
   categoryFieldLabels,
@@ -391,13 +392,4 @@ export function objectsSection(focusId?: string): HTMLElement {
     requestAnimationFrame(() => requestAnimationFrame(() => focusRow(focusId)));
   }
   return root;
-}
-
-function emptyRow(message: string): HTMLTableRowElement {
-  const row = el("tr", "takeoff-object-empty");
-  const cell = el("td");
-  cell.colSpan = 4;
-  cell.textContent = message;
-  row.append(cell);
-  return row;
 }
