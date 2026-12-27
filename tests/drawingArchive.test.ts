@@ -97,8 +97,8 @@ describe("drawing archive planning", () => {
     );
     expect(() =>
       planDrawingArchive([
-        entry("A.pdf", MAX_DRAWING_SOURCE_BYTES, MAX_DRAWING_SOURCE_BYTES / 200),
-        entry("B.pdf", MAX_DRAWING_SOURCE_BYTES, MAX_DRAWING_SOURCE_BYTES / 200),
+        entry("A.pdf", MAX_DRAWING_SOURCE_BYTES, Math.ceil(MAX_DRAWING_SOURCE_BYTES / 200)),
+        entry("B.pdf", MAX_DRAWING_SOURCE_BYTES, Math.ceil(MAX_DRAWING_SOURCE_BYTES / 200)),
         entry("C.pdf", 1),
       ]),
     ).toThrow(/total uncompressed size limit/i);
