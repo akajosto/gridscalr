@@ -80,7 +80,9 @@ export function openBoqItemsDialog(): void {
       const linkedDestinations = new Map<string, string>();
       for (const definition of project.elementDefinitions) {
         for (const rule of definition.outputs) {
-          if (rule.boqItemId) linkedDestinations.set(rule.boqItemId, `${definition.label} · ${rule.label}`);
+          if (rule.boqItemId) {
+            linkedDestinations.set(rule.boqItemId, `${definition.label} · ${rule.label}`);
+          }
         }
       }
       for (const layer of project.layers) {
