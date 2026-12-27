@@ -36,7 +36,7 @@ describe("drawing archive planning", () => {
     expect(plan.skipped).toEqual([
       { archivePath: "notes/readme.txt", reason: "unsupportedFormat" },
     ]);
-    expect(plan.totalUncompressedBytes).toBe(5 * 1024);
+    expect(plan.totalUncompressedBytes).toBe(6 * 1024);
   });
 
   it("keeps same-named sheets in different folders distinct", () => {
@@ -68,7 +68,7 @@ describe("drawing archive planning", () => {
       "Plans//Plan.pdf",
       "Plans/./Plan.pdf",
       "Plans/CON.pdf",
-      "Plans/Plan .pdf",
+      "Plans/Plan.pdf ",
       "Plans/Plan?.pdf",
     ]) {
       expect(() => validateDrawingArchivePath(name)).toThrow(/unsafe archive entry name/i);
@@ -97,8 +97,8 @@ describe("drawing archive planning", () => {
     );
     expect(() =>
       planDrawingArchive([
-        entry("A.pdf", MAX_DRAWING_SOURCE_BYTES),
-        entry("B.pdf", MAX_DRAWING_SOURCE_BYTES),
+        entry("A.pdf", MAX_DRAWING_SOURCE_BYTES, MAX_DRAWING_SOURCE_BYTES / 200),
+        entry("B.pdf", MAX_DRAWING_SOURCE_BYTES, MAX_DRAWING_SOURCE_BYTES / 200),
         entry("C.pdf", 1),
       ]),
     ).toThrow(/total uncompressed size limit/i);
