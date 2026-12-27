@@ -1,7 +1,6 @@
 import { makeId } from "../../model/calibration";
 import {
   setElementInstanceParameters,
-  setMarkupBoqLinks,
   upsertElementDefinition,
 } from "../../model/commands/elementQuantities";
 import {
@@ -10,9 +9,7 @@ import {
   type ElementDefinition,
   type ElementParameterDefinition,
   type ElementQuantityRule,
-  type MarkupQuantityLink,
 } from "../../model/elementQuantities";
-import { measuredMarkupQuantity } from "../../model/quantity";
 import { countTypeLabel } from "../../model/countTypes";
 import { store } from "../../state/store";
 import { showModal } from "../../ui/dialogs";
@@ -55,7 +52,7 @@ function parseParameters(source: string): ElementParameterDefinition[] {
     });
 }
 
-function parseOutputs(
+export function parseQuantityOutputs(
   source: string,
   parameters: readonly ElementParameterDefinition[],
   boqItems: readonly BoqItemDefinition[],
@@ -202,7 +199,7 @@ export function openElementDefinitionDialog(countTypeId: string): void {
         ) {
           return "Parameter IDs must be unique.";
         }
-        parseOutputs(outputs.value, parsedParameters, project.boqItems, existing?.outputs ?? []);
+        parseQuantityOutputs(outputs.value, parsedParameters, project.boqItems, existing?.outputs ?? []);
       } catch (error) {
         return error instanceof Error ? error.message : "Invalid QS rule.";
       }
@@ -212,7 +209,7 @@ export function openElementDefinitionDialog(countTypeId: string): void {
     if (value !== "save") return;
     try {
       const parsedParameters = parseParameters(parameters.value);
-      const parsedOutputs = parseOutputs(
+      const parsedOutputs = parseQuantityOutputs(
         outputs.value,
         parsedParameters,
         store.project?.boqItems ?? [],
@@ -283,123 +280,5 @@ export function openElementInstanceParametersDialog(itemId: string): void {
     );
     store.mutate((next) => setElementInstanceParameters(next, itemId, parameters), "change");
     toast("QS instance values saved.", "success");
-  });
-}
-
-/** Explicitly link an ordinary measured markup to one or more BOQ destinations. */
-export function openMarkupBoqLinkDialog(itemId: string): void {
-  const project = store.project;
-  if (!project || store.readOnly) return;
-  const found = project.layers
-    .flatMap((layer) => layer.items.map((item) => ({ layer, item })))
-    .find((entry) => entry.item.id === itemId);
-  if (
-    !found ||
-    !["length", "area", "count", "radius", "diameter", "arc", "volume", "angle", "slope"].includes(
-      found.item.kind,
-    )
-  )
-    return;
-  const measured = measuredMarkupQuantity(project, itemId);
-  if (!measured) {
-    toast("This measurement is not currently contributing a calibrated quantity.", "warning");
-    return;
-  }
-  const item = found.item;
-  const existing = item.boqLinks ?? [];
-  const body = el("div", "form-stack");
-  body.append(
-    el(
-      "p",
-      "modal-message",
-      `Source measurement: ${measured.value.toFixed(3)} ${measured.unit}. Use Measured for the geometry quantity and Count for any existing timesing. Each line creates a separate BOQ contribution; choose + or - explicitly.`,
-    ),
-  );
-  const outputText = textarea(
-    existing
-      .map((link) =>
-        [
-          link.label,
-          project.boqItems.find((boq) => boq.id === link.boqItemId)?.code ?? "",
-          link.unit,
-          link.sign === "deduct" ? "-" : "+",
-          link.formula,
-          link.trade ?? "",
-          link.measurementRule ?? "",
-          link.enabled ? "yes" : "no",
-        ].join(" | "),
-      )
-      .join("\n"),
-    10,
-  );
-  body.append(
-    field(
-      "BOQ outputs — label | BOQ code | destination unit | + or - | formula | trade | measurement note | enabled (yes/no)",
-      outputText,
-    ),
-  );
-  body.append(
-    el(
-      "p",
-      "settings-note",
-      "Example: Wall plaster | PL-01 | m² | + | =Measured | Plastering. To convert units, include the conversion in the formula.",
-    ),
-  );
-  const parameters: ElementParameterDefinition[] = [
-    {
-      id: "Measured",
-      label: "Measured quantity",
-      unit: measured.unit,
-      defaultValue: measured.value,
-    },
-  ];
-  void showModal({
-    title: "Link measurement to BOQ",
-    subtitle: item.label ?? item.id,
-    body,
-    extraWide: true,
-    actions: [
-      { label: "Cancel", value: "cancel", ghost: true },
-      { label: "Save BOQ links", value: "save", primary: true },
-    ],
-    onValidate: () => {
-      try {
-        parseOutputs(outputText.value, parameters, project.boqItems, existing);
-      } catch (error) {
-        return error instanceof Error ? error.message : "Invalid BOQ link.";
-      }
-      return null;
-    },
-  }).then((value) => {
-    if (value !== "save") return;
-    try {
-      const outputs = parseOutputs(
-        outputText.value,
-        parameters,
-        store.project?.boqItems ?? [],
-        existing,
-      );
-      const links: MarkupQuantityLink[] = outputs.flatMap((output) =>
-        output.boqItemId
-          ? [
-              {
-                id: output.id,
-                label: output.label,
-                boqItemId: output.boqItemId,
-                unit: output.unit,
-                formula: output.formula,
-                sign: output.sign,
-                enabled: output.enabled,
-                ...(output.trade ? { trade: output.trade } : {}),
-                ...(output.measurementRule ? { measurementRule: output.measurementRule } : {}),
-              },
-            ]
-          : [],
-      );
-      store.mutate((next) => setMarkupBoqLinks(next, itemId, links), "change");
-      toast("BOQ quantity links saved.", "success");
-    } catch (error) {
-      toast(error instanceof Error ? error.message : "Could not save BOQ links.", "warning");
-    }
   });
 }
