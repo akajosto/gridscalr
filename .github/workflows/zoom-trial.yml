@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - integration/zoom-preserving-rebase-2026-12-16
+      - validation/base-integration-2026-12-27
     paths:
       - ".github/workflows/zoom-trial.yml"
       - "src/**"
