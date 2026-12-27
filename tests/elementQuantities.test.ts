@@ -89,9 +89,9 @@ describe("element-to-BOQ quantity rules", () => {
     expect(evaluateQuantityFormula("=Width * Height * 2", { Width: 0.9, Height: 2.1 })).toBeCloseTo(
       3.78,
     );
-    expect(evaluateQuantityFormula("=IF((WIDTH>0.5),width*HEIGHT,0)", { width: 0.9, Height: 2.1 })).toBeCloseTo(
-      1.89,
-    );
+    expect(
+      evaluateQuantityFormula("=IF((WIDTH>0.5),width*HEIGHT,0)", { width: 0.9, Height: 2.1 }),
+    ).toBeCloseTo(1.89);
     expect(quantityFormulaToExcel("=Width*HEIGHT", { width: "B2", height: "C2" })).toBe("=B2*C2");
     expect(quantityFormulaForAudit("Width*Height")).toBe("=Width*Height");
     expect(quantityFormulaToExcel("=Width*Height*2", { Width: "B2", Height: "C2" })).toBe(
@@ -108,7 +108,9 @@ describe("element-to-BOQ quantity rules", () => {
     );
     expect(evaluateQuantityFormula("=MAX(Width,0.75)^2", { Width: 0.9 })).toBeCloseTo(0.81);
     expect(evaluateQuantityFormula("=CEILING(2.11,0.1)", {})).toBeCloseTo(2.2);
-    expect(evaluateQuantityFormula("=AND(Width>0.5,Height>2)", { Width: 0.9, Height: 2.1 })).toBe(1);
+    expect(
+      evaluateQuantityFormula("=AND(Width>0.5,Height>2)", { Width: 0.9, Height: 2.1 }),
+    ).toBe(1);
     expect(evaluateQuantityFormula("=OR(Width>1,Height>2)", { Width: 0.9, Height: 2.1 })).toBe(1);
     expect(evaluateQuantityFormula("=NOT(Width>1)", { Width: 0.9 })).toBe(1);
     expect(evaluateQuantityFormula("=SUM(1,2,3)*PRODUCT(2,3)", {})).toBe(36);
