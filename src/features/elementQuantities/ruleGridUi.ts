@@ -23,7 +23,7 @@ function ruleInput(value: string, placeholder: string, ariaLabel: string): HTMLI
   return input;
 }
 
-export export function createRuleGridRow(
+export function createRuleGridRow(
   project: Project,
   initial?: ElementQuantityRule,
   onChange: () => void = () => undefined,
@@ -45,7 +45,11 @@ export export function createRuleGridRow(
   const formula = ruleInput(initial?.formula ?? "", "=width*height", "Quantity formula");
   formula.classList.add("qs-formula-input");
   const trade = ruleInput(initial?.trade ?? "", "Trade", "Trade");
-  const note = ruleInput(initial?.measurementRule ?? "", "Measurement rule", "Measurement rule");
+  const note = ruleInput(
+    initial?.measurementRule ?? "",
+    "Measurement rule",
+    "Measurement rule",
+  );
   const enabled = el("input");
   enabled.type = "checkbox";
   enabled.checked = initial?.enabled ?? true;
