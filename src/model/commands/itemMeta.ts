@@ -63,6 +63,12 @@ export function setItemCountType(
   }
   return applyItemCommand(project, refs, (item) => {
     if (item.kind !== "count") return false;
+    if (item.countType !== countType) {
+      // QS overrides belong to the selected typology. Never carry dimensions
+      // or an explicit definition reference into a different count type.
+      delete item.elementDefinitionId;
+      delete item.elementParameters;
+    }
     item.countType = countType;
     return true;
   });
