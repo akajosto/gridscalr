@@ -61,9 +61,10 @@ function parseOutputs(
   boqItems: readonly BoqItemDefinition[],
   existing: readonly ElementQuantityRule[],
 ): ElementQuantityRule[] {
-  const values = Object.fromEntries(
-    parameters.map((parameter) => [parameter.id, parameter.defaultValue]),
-  );
+  const values = {
+    Count: 1,
+    ...Object.fromEntries(parameters.map((parameter) => [parameter.id, parameter.defaultValue])),
+  };
   const byCode = new Map(boqItems.map((item) => [item.code.toLocaleLowerCase(), item]));
   return source
     .split(/\r?\n/)
