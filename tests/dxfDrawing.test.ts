@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument, PDFName, PDFNumber } from "pdf-lib";
+import { unzlibSync } from "fflate";
 import { dxfDrawingToPdf } from "../src/io/dxfDrawing";
 
 const SIMPLE_DXF = [
@@ -170,7 +171,41 @@ const SOLID_HATCH_DXF = [
   "EOF",
 ].join("\n");
 
-describe("DXF drawing conversion", () => {
+
+function decodedPdfStreams(bytes: Uint8Array): string {
+  const encoder = new TextEncoder();
+  const streamMarker = encoder.encode("stream\\n");
+  const endMarker = encoder.encode("endstream");
+  const find = (source: Uint8Array, target: Uint8Array, from: number): number => {
+    outer: for (let index = from; index <= source.length - target.length; index += 1) {
+      for (let offset = 0; offset < target.length; offset += 1) {
+        if (source[index + offset] !== target[offset]) continue outer;
+      }
+      return index;
+    }
+    return -1;
+  };
+  const decoded: string[] = [];
+  let cursor = 0;
+  while (true) {
+    const marker = find(bytes, streamMarker, cursor);
+    if (marker < 0) break;
+    const start = marker + streamMarker.length;
+    const end = find(bytes, endMarker, start);
+    if (end < 0) break;
+    let dataEnd = end;
+    if (bytes[dataEnd - 1] === 10) dataEnd -= 1;
+    if (bytes[dataEnd - 1] === 13) dataEnd -= 1;
+    try {
+      decoded.push(new TextDecoder().decode(unzlibSync(bytes.subarray(start, dataEnd))));
+    } catch {
+      // Ignore non-Flate streams; this fixture's page content uses FlateDecode.
+    }
+    cursor = end + endMarker.length;
+  }
+  return decoded.join("\\n");
+}
+\ndescribe("DXF drawing conversion", () => {
   it("converts common ASCII DXF entities into a vector PDF", async () => {
     const result = await dxfDrawingToPdf(new TextEncoder().encode(SIMPLE_DXF));
     expect(new TextDecoder().decode(result.bytes.subarray(0, 5))).toBe("%PDF-");
@@ -261,7 +296,7 @@ describe("DXF drawing conversion", () => {
 
   it("renders SOLID HATCH loops with even-odd holes and preserves ACI grey line colour", async () => {
     const result = await dxfDrawingToPdf(new TextEncoder().encode(SOLID_HATCH_DXF));
-    const pdfText = new TextDecoder().decode(result.bytes);
+    const pdfText = decodedPdfStreams(result.bytes);
     expect(result.renderedHatchCount).toBe(1);
     expect(result.skippedEntityTypes).toEqual([]);
     expect(pdfText).toContain("f*");
