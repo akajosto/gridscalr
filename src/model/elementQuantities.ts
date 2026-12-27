@@ -170,7 +170,9 @@ const FORMULA_FUNCTIONS: Record<string, (args: number[]) => number> = {
   SUM: (args) => args.reduce((total, value) => total + value, 0),
   PRODUCT: (args) => args.reduce((total, value) => total * value, 1),
   ROUNDUP: (args) => {
-    if (args.length < 1 || args.length > 2) throw new Error("ROUNDUP expects one or two arguments");
+    if (args.length < 1 || args.length > 2) {
+      throw new Error("ROUNDUP expects one or two arguments");
+    }
     const factor = 10 ** (args[1] ?? 0);
     return Math.sign(args[0]) * Math.ceil(Math.abs(args[0]) * factor) / factor;
   },
@@ -194,24 +196,32 @@ const FORMULA_FUNCTIONS: Record<string, (args: number[]) => number> = {
     return Math.max(...args);
   },
   ROUND: (args) => {
-    if (args.length < 1 || args.length > 2) throw new Error("ROUND expects one or two arguments");
+    if (args.length < 1 || args.length > 2) {
+      throw new Error("ROUND expects one or two arguments");
+    }
     const factor = 10 ** (args[1] ?? 0);
     return Math.round((args[0] + Number.EPSILON) * factor) / factor;
   },
   CEILING: (args) => {
-    if (args.length < 1 || args.length > 2) throw new Error("CEILING expects one or two arguments");
+    if (args.length < 1 || args.length > 2) {
+      throw new Error("CEILING expects one or two arguments");
+    }
     const step = Math.abs(args[1] ?? 1);
     if (!step) throw new Error("CEILING step cannot be zero");
     return Math.ceil(args[0] / step) * step;
   },
   FLOOR: (args) => {
-    if (args.length < 1 || args.length > 2) throw new Error("FLOOR expects one or two arguments");
+    if (args.length < 1 || args.length > 2) {
+      throw new Error("FLOOR expects one or two arguments");
+    }
     const step = Math.abs(args[1] ?? 1);
     if (!step) throw new Error("FLOOR step cannot be zero");
     return Math.floor(args[0] / step) * step;
   },
   SQRT: (args) => {
-    if (args.length !== 1 || args[0] < 0) throw new Error("SQRT expects one non-negative argument");
+    if (args.length !== 1 || args[0] < 0) {
+      throw new Error("SQRT expects one non-negative argument");
+    }
     return Math.sqrt(args[0]);
   },
 };
@@ -352,7 +362,9 @@ export function elementInstanceParameters(
   for (const parameter of definition.parameters) {
     const override = instance.parameters[parameter.id];
     values[parameter.id] =
-      typeof override === "number" && Number.isFinite(override) ? override : parameter.defaultValue;
+      typeof override === "number" && Number.isFinite(override)
+        ? override
+        : parameter.defaultValue;
   }
   // Count is a built-in formula input sourced from the existing count/timesing
   // field, not another user-maintained dimension.
@@ -413,7 +425,8 @@ export function aggregateBoqQuantities(
     if (existing && existing.unit !== source.unit) {
       throw new Error(`Unit mismatch for BOQ item ${key}: ${existing.unit} and ${source.unit}`);
     }
-    const total = existing ?? { boqItemId: key, unit: source.unit, quantity: 0, contributions: [] };
+    const total =
+      existing ?? { boqItemId: key, unit: source.unit, quantity: 0, contributions: [] };
     total.quantity += source.quantity;
     total.contributions.push({
       sourceId: "id" in source ? source.id : source.sourceId,
@@ -449,7 +462,9 @@ export function quantityFormulaToExcel(
             ([name]) => name.toLocaleLowerCase() === token.value.toLocaleLowerCase(),
           )?.[1];
         if (!cell || !/^\$?[A-Z]{1,3}\$?[1-9][0-9]*$/i.test(cell)) {
-          throw new Error(`Missing or invalid Excel cell mapping for parameter: ${token.value}`);
+          throw new Error(
+            `Missing or invalid Excel cell mapping for parameter: ${token.value}`,
+          );
         }
         return cell;
       })
