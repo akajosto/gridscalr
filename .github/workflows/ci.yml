@@ -92,6 +92,8 @@ jobs:
           cache: npm
 
       - run: npm ci
+      - name: Diagnose Prettier output for DXF regression test
+        run: npx prettier tests/dxfDrawing.test.ts | diff -u tests/dxfDrawing.test.ts - || true
       - run: npm run check:versions
       - run: npm run check:file-budgets
       - run: npm run check:write-sites
