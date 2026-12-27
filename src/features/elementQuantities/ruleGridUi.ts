@@ -45,11 +45,7 @@ export function createRuleGridRow(
   const formula = ruleInput(initial?.formula ?? "", "=width*height", "Quantity formula");
   formula.classList.add("qs-formula-input");
   const trade = ruleInput(initial?.trade ?? "", "Trade", "Trade");
-  const note = ruleInput(
-    initial?.measurementRule ?? "",
-    "Measurement rule",
-    "Measurement rule",
-  );
+  const note = ruleInput(initial?.measurementRule ?? "", "Measurement rule", "Measurement rule");
   const enabled = el("input");
   enabled.type = "checkbox";
   enabled.checked = initial?.enabled ?? true;
@@ -58,17 +54,7 @@ export function createRuleGridRow(
   remove.type = "button";
   remove.title = "Remove output row";
   remove.addEventListener("click", () => onRemove(element));
-  const controls: HTMLElement[] = [
-    label,
-    code,
-    unit,
-    sign,
-    formula,
-    trade,
-    note,
-    enabled,
-    remove,
-  ];
+  const controls: HTMLElement[] = [label, code, unit, sign, formula, trade, note, enabled, remove];
   for (const control of controls) {
     const cell = el("td");
     cell.append(control);
