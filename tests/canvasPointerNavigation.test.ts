@@ -168,7 +168,7 @@ describe("canvas marquee", () => {
 });
 
 describe("canvas wheel dispatch", () => {
-  it("zooms with plain and Ctrl/Cmd wheel, and keeps horizontal wheel for panning", () => {
+  it("zooms with plain wheel, scrolls with Ctrl/Cmd wheel, and pans horizontally", () => {
     const view: Viewport = { page: 1, zoom: 1, panX: 10, panY: 20 };
     const { context, calls } = makeNavigationContext(view);
     const navigation = new NavigationGesture(context);
