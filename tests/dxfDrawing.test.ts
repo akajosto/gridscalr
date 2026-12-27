@@ -217,7 +217,9 @@ describe("DXF drawing conversion", () => {
   it(
     "preserves physical millimetre dimensions when fitting large DXF sheets to PDF limits",
     async () => {
-      const dxf = [   "SECTION",
+      const dxf = [
+        "0",
+        "SECTION",
         "2",
         "HEADER",
         "9",
@@ -244,7 +246,7 @@ describe("DXF drawing conversion", () => {
         "ENDSEC",
         "0",
         "EOF",
-      ].join("\n");
+      ].join("\\n");
       const result = await dxfDrawingToPdf(new TextEncoder().encode(dxf));
       const expectedDrawingWidth = 10_000 * (72 / 25.4);
       expect(result.unitCode).toBe(4);
@@ -255,7 +257,7 @@ describe("DXF drawing conversion", () => {
       const pdf = await PDFDocument.load(result.bytes);
       const page = pdf.getPages()[0];
       const userUnit = page.node.lookup(PDFName.of("UserUnit"), PDFNumber).asNumber();
-    expect(page.getWidth() * userUnit).toBeCloseTo(expectedDrawingWidth + 36, 5);
+      expect(page.getWidth() * userUnit).toBeCloseTo(expectedDrawingWidth + 36, 5);
     },
   );
 
