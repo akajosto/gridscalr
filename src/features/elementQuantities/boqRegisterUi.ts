@@ -39,6 +39,10 @@ export function openBoqItemsDialog(): void {
       "One row per BOQ destination: ID | item code | description | trade | unit. Keep the ID unchanged when editing an existing item.",
     ),
   );
+  const scheduleButton = el("button", "btn btn-small", "BOQ schedule");
+  scheduleButton.type = "button";
+  scheduleButton.addEventListener("click", openBoqScheduleDialog);
+  body.append(scheduleButton);
   const input = textarea(boqText(project.boqItems), 12);
   body.append(field("BOQ items", input));
   void showModal({
@@ -126,15 +130,4 @@ export function boqItemsButton(): HTMLButtonElement {
   button.textContent = "BOQ items";
   button.addEventListener("click", openBoqItemsDialog);
   return button;
-}
-
-/** Adjacent BOQ register and live schedule actions for the Takeoff Objects workspace. */
-export function boqItemsActions(): HTMLElement {
-  const actions = el("div", "input-row takeoff-boq-actions");
-  const register = boqItemsButton();
-  const schedule = el("button", "btn btn-small", "BOQ schedule");
-  schedule.type = "button";
-  schedule.addEventListener("click", openBoqScheduleDialog);
-  actions.append(register, schedule);
-  return actions;
 }
