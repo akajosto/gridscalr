@@ -161,6 +161,12 @@ const FORMULA_FUNCTIONS: Record<string, (args: number[]) => number> = {
     if (args.length !== 3) throw new Error("IF expects three arguments");
     return args[0] !== 0 ? args[1] : args[2];
   },
+  AND: (args) => (args.every((value) => value !== 0) ? 1 : 0),
+  OR: (args) => (args.some((value) => value !== 0) ? 1 : 0),
+  NOT: (args) => {
+    if (args.length !== 1) throw new Error("NOT expects one argument");
+    return args[0] === 0 ? 1 : 0;
+  },
   SUM: (args) => args.reduce((total, value) => total + value, 0),
   PRODUCT: (args) => args.reduce((total, value) => total * value, 1),
   ROUNDUP: (args) => {
