@@ -205,7 +205,8 @@ function decodedPdfStreams(bytes: Uint8Array): string {
   }
   return decoded.join("\n");
 }
-\ndescribe("DXF drawing conversion", () => {
+
+describe("DXF drawing conversion", () => {
   it("converts common ASCII DXF entities into a vector PDF", async () => {
     const result = await dxfDrawingToPdf(new TextEncoder().encode(SIMPLE_DXF));
     expect(new TextDecoder().decode(result.bytes.subarray(0, 5))).toBe("%PDF-");
