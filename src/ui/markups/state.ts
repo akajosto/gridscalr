@@ -8,17 +8,18 @@ export const DEFAULT_HEIGHT = 320;
 const MIN_HEIGHT = 140;
 
 export const COLUMN_WIDTHS: Record<MarkupsColumnId, number> = {
-  name: 14,
+  name: 12,
   type: 6,
   page: 5,
-  layer: 11,
-  value: 6,
+  layer: 10,
+  value: 5,
+  scale: 8,
   countType: 8,
   category: 8,
   room: 6,
   status: 7,
-  created: 10,
-  modified: 10,
+  created: 8,
+  modified: 8,
   visible: 5,
   locked: 4,
 };
