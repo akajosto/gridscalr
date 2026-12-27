@@ -1,9 +1,5 @@
 import { categoryNameError } from "../../../model/categories";
-import {
-  boqItemsButton,
-  boqScheduleButton,
-  openElementDefinitionDialog,
-} from "../../elementQuantities";
+import { boqItemsActions, openElementDefinitionDialog } from "../../elementQuantities";
 import {
   addCountType,
   countTypeItemCount,
