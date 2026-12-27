@@ -192,6 +192,7 @@ export function openElementDefinitionDialog(countTypeId: string): void {
         ...Object.fromEntries(parsedParameters.map((entry) => [entry.id, entry.defaultValue])),
       };
       const lines = parsed.map((rule) => {
+        if (!rule.enabled) return `${rule.label}: disabled · no BOQ contribution`;
         const result = evaluateQuantityFormula(rule.formula, values);
         const destination = project.boqItems.find((entry) => entry.id === rule.boqItemId);
         const sign = rule.sign === "deduct" ? "−" : "+";
