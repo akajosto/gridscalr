@@ -232,9 +232,33 @@ describe("XLSX quantity workbook", () => {
           { id: "height", label: "Height", unit: "m", defaultValue: 2.1 },
         ],
         outputs: [
-          { id: "install", label: "Door installation", unit: "No.", boqItemId: "boq-door", formula: "=Count", sign: "add", enabled: true },
-          { id: "plaster", label: "Door opening deduction", unit: "m2", boqItemId: "boq-plaster", formula: "=width*height*Count", sign: "deduct", enabled: true },
-          { id: "lintel", label: "Door lintel", unit: "m", boqItemId: "boq-lintel", formula: "=width+0.3", sign: "add", enabled: true },
+          {
+            id: "install",
+            label: "Door installation",
+            unit: "No.",
+            boqItemId: "boq-door",
+            formula: "=Count",
+            sign: "add",
+            enabled: true,
+          },
+          {
+            id: "plaster",
+            label: "Door opening deduction",
+            unit: "m2",
+            boqItemId: "boq-plaster",
+            formula: "=width*height*Count",
+            sign: "deduct",
+            enabled: true,
+          },
+          {
+            id: "lintel",
+            label: "Door lintel",
+            unit: "m",
+            boqItemId: "boq-lintel",
+            formula: "=width+0.3",
+            sign: "add",
+            enabled: true,
+          },
         ],
       },
       {
@@ -245,9 +269,33 @@ describe("XLSX quantity workbook", () => {
           { id: "height", label: "Height", unit: "m", defaultValue: 1.0 },
         ],
         outputs: [
-          { id: "install", label: "Window installation", unit: "No.", boqItemId: "boq-window", formula: "=Count", sign: "add", enabled: true },
-          { id: "plaster", label: "Window opening deduction", unit: "m2", boqItemId: "boq-plaster", formula: "=width*height", sign: "deduct", enabled: true },
-          { id: "lintel", label: "Window lintel", unit: "m", boqItemId: "boq-lintel", formula: "=width+0.3", sign: "add", enabled: true },
+          {
+            id: "install",
+            label: "Window installation",
+            unit: "No.",
+            boqItemId: "boq-window",
+            formula: "=Count",
+            sign: "add",
+            enabled: true,
+          },
+          {
+            id: "plaster",
+            label: "Window opening deduction",
+            unit: "m2",
+            boqItemId: "boq-plaster",
+            formula: "=width*height",
+            sign: "deduct",
+            enabled: true,
+          },
+          {
+            id: "lintel",
+            label: "Window lintel",
+            unit: "m",
+            boqItemId: "boq-lintel",
+            formula: "=width+0.3",
+            sign: "add",
+            enabled: true,
+          },
         ],
       },
       {
@@ -258,8 +306,24 @@ describe("XLSX quantity workbook", () => {
           { id: "height", label: "Height", unit: "m", defaultValue: 2.0 },
         ],
         outputs: [
-          { id: "plaster", label: "Empty opening deduction", unit: "m2", boqItemId: "boq-plaster", formula: "=width*height", sign: "deduct", enabled: true },
-          { id: "lintel", label: "Opening lintel", unit: "m", boqItemId: "boq-lintel", formula: "=width+0.3", sign: "add", enabled: true },
+          {
+            id: "plaster",
+            label: "Empty opening deduction",
+            unit: "m2",
+            boqItemId: "boq-plaster",
+            formula: "=width*height",
+            sign: "deduct",
+            enabled: true,
+          },
+          {
+            id: "lintel",
+            label: "Opening lintel",
+            unit: "m",
+            boqItemId: "boq-lintel",
+            formula: "=width+0.3",
+            sign: "add",
+            enabled: true,
+          },
         ],
       },
       {
@@ -271,19 +335,48 @@ describe("XLSX quantity workbook", () => {
           { id: "height", label: "Height", unit: "m", defaultValue: 3 },
         ],
         outputs: [
-          { id: "concrete", label: "Column concrete", unit: "m3", boqItemId: "boq-concrete", formula: "=width*depth*height*Count", sign: "add", enabled: true },
-          { id: "formwork", label: "Column formwork", unit: "m2", boqItemId: "boq-formwork", formula: "=2*(width+depth)*height*Count", sign: "add", enabled: true },
+          {
+            id: "concrete",
+            label: "Column concrete",
+            unit: "m3",
+            boqItemId: "boq-concrete",
+            formula: "=width*depth*height*Count",
+            sign: "add",
+            enabled: true,
+          },
+          {
+            id: "formwork",
+            label: "Column formwork",
+            unit: "m2",
+            boqItemId: "boq-formwork",
+            formula: "=2*(width+depth)*height*Count",
+            sign: "add",
+            enabled: true,
+          },
         ],
       },
     ];
     add(project, "count", { id: "door-001", countType: "door", elementDefinitionId: "door" });
     add(project, "count", { id: "window-001", countType: "window", elementDefinitionId: "window" });
-    add(project, "count", { id: "opening-001", countType: "other", elementDefinitionId: "empty-opening" });
-    add(project, "count", { id: "column-001", countType: "other", elementDefinitionId: "column-rc" });
+    add(project, "count", {
+      id: "opening-001",
+      countType: "other",
+      elementDefinitionId: "empty-opening",
+    });
+    add(project, "count", {
+      id: "column-001",
+      countType: "other",
+      elementDefinitionId: "column-rc",
+    });
     const side = Math.sqrt(240);
     add(project, "area", {
       id: "wall-plaster-manual",
-      points: [{ x: 0, y: 0 }, { x: side, y: 0 }, { x: side, y: side }, { x: 0, y: side }],
+      points: [
+        { x: 0, y: 0 },
+        { x: side, y: 0 },
+        { x: side, y: side },
+        { x: 0, y: side },
+      ],
       scale: { pointsPerMeter: 1, sourceUnit: "m" },
       boqLinks: [
         {
@@ -305,12 +398,20 @@ describe("XLSX quantity workbook", () => {
     expect(total("boq-window")).toBe(1);
     expect(total("boq-concrete")).toBeCloseTo(0.27, 3);
     expect(total("boq-formwork")).toBeCloseTo(3.6, 3);
-    expect(totals.find((entry) => entry.boqItemId === "boq-plaster")?.contributions).toHaveLength(4);
+    expect(totals.find((entry) => entry.boqItemId === "boq-plaster")?.contributions).toHaveLength(
+      4,
+    );
 
     const reopened = parseProject(serializeProject(project));
     expect(reopened.elementDefinitions).toHaveLength(4);
-    expect(reopened.layers.flatMap((layer) => layer.items).find((item) => item.id === "door-001")?.elementDefinitionId).toBe("door");
-    expect(calculateProjectBoqTotals(reopened).find((entry) => entry.boqItemId === "boq-plaster")?.quantity).toBeCloseTo(235.31, 2);
+    expect(
+      reopened.layers.flatMap((layer) => layer.items).find((item) => item.id === "door-001")
+        ?.elementDefinitionId,
+    ).toBe("door");
+    expect(
+      calculateProjectBoqTotals(reopened).find((entry) => entry.boqItemId === "boq-plaster")
+        ?.quantity,
+    ).toBeCloseTo(235.31, 2);
 
     const files = workbook(reopened);
     const audit = sheet(files, 6);
