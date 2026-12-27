@@ -104,6 +104,11 @@ describe("element-to-BOQ quantity rules", () => {
     );
     expect(evaluateQuantityFormula("=MAX(Width,0.75)^2", { Width: 0.9 })).toBeCloseTo(0.81);
     expect(evaluateQuantityFormula("=CEILING(2.11,0.1)", {})).toBeCloseTo(2.2);
+    expect(evaluateQuantityFormula("=AND(Width>0.5,Height>2)", { Width: 0.9, Height: 2.1 })).toBe(1);
+    expect(evaluateQuantityFormula("=OR(Width>1,Height>2)", { Width: 0.9, Height: 2.1 })).toBe(1);
+    expect(evaluateQuantityFormula("=NOT(Width>1)", { Width: 0.9 })).toBe(1);
+    expect(evaluateQuantityFormula("=SUM(1,2,3)*PRODUCT(2,3)", {})).toBe(36);
+    expect(evaluateQuantityFormula("=ROUNDUP(1.231,2)+ROUNDDOWN(1.239,2)", {})).toBeCloseTo(2.47);
     expect(
       evaluateQuantityFormula("=IF(Width>0.9,Width*Height,0)", { Width: 1, Height: 2.1 }),
     ).toBeCloseTo(2.1);
