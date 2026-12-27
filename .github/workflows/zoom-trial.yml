@@ -53,6 +53,9 @@ jobs:
           npm run test:canvas
           npm run test:count
           npm run test:touch
+      - name: QS engine, persistence and workbook tests
+        if: always()
+        run: npm test -- tests/elementQuantities.test.ts tests/xlsx.test.ts tests/projectFile.test.ts tests/schema32.test.ts
       - name: Focused DXF, calibration and viewport tests
         if: always()
         run: npm test -- tests/dxfDrawing.test.ts tests/calibration.test.ts tests/viewport.test.ts
