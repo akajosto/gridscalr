@@ -44,15 +44,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Temporary final QS formatting diagnostic
-        run: |
-          npx prettier --write src/features/elementQuantities/boqScheduleUi.ts tests/elementQuantities.test.ts
-          git diff -- src/features/elementQuantities/boqScheduleUi.ts tests/elementQuantities.test.ts
       - name: Local verification gate
         run: npm run check:local
       - name: Install Chromium
+        if: always()
         run: npx playwright install --with-deps chromium
       - name: Browser and canvas navigation regressions
+        if: always()
         run: |
           npm run test:ui
           npm run test:canvas
