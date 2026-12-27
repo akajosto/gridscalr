@@ -174,7 +174,7 @@ const SOLID_HATCH_DXF = [
 
 function decodedPdfStreams(bytes: Uint8Array): string {
   const encoder = new TextEncoder();
-  const streamMarker = encoder.encode("stream\\n");
+  const streamMarker = encoder.encode("stream\n");
   const endMarker = encoder.encode("endstream");
   const find = (source: Uint8Array, target: Uint8Array, from: number): number => {
     outer: for (let index = from; index <= source.length - target.length; index += 1) {
@@ -203,7 +203,7 @@ function decodedPdfStreams(bytes: Uint8Array): string {
     }
     cursor = end + endMarker.length;
   }
-  return decoded.join("\\n");
+  return decoded.join("\n");
 }
 \ndescribe("DXF drawing conversion", () => {
   it("converts common ASCII DXF entities into a vector PDF", async () => {
