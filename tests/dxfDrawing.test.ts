@@ -300,13 +300,14 @@ describe("DXF drawing conversion", () => {
   it(
     "renders SOLID HATCH loops with even-odd holes and preserves ACI grey line colour",
     async () => {
-    const result = await dxfDrawingToPdf(new TextEncoder().encode(SOLID_HATCH_DXF));
-    const pdfText = decodedPdfStreams(result.bytes);
-    expect(result.renderedHatchCount).toBe(1);
-    expect(result.skippedEntityTypes).toEqual([]);
-    expect(pdfText).toContain("f*");
-    expect(pdfText).toContain("0.4 0.4 0.4 RG");
-  });
+      const result = await dxfDrawingToPdf(new TextEncoder().encode(SOLID_HATCH_DXF));
+      const pdfText = decodedPdfStreams(result.bytes);
+      expect(result.renderedHatchCount).toBe(1);
+      expect(result.skippedEntityTypes).toEqual([]);
+      expect(pdfText).toContain("f*");
+      expect(pdfText).toContain("0.4 0.4 0.4 RG");
+    },
+  );
 
   it("reports unitless DXF files so physical manual scale is not silently assumed", async () => {
     const result = await dxfDrawingToPdf(new TextEncoder().encode(SIMPLE_DXF));
@@ -371,40 +372,40 @@ describe("DXF drawing conversion", () => {
     const straightPdf = await dxfDrawingToPdf(new TextEncoder().encode(straight));
     expect(curvedPdf.entityCount).toBe(1);
     expect(curvedPdf.bytes.byteLength).toBeGreaterThan(straightPdf.bytes.byteLength);
-    },
-  );
+  });
 
   it(
     "reports unsupported entity types when no supported geometry is present",
     async () => {
-    const unsupported = [
-      "0",
-      "SECTION",
-      "2",
-      "ENTITIES",
-      "0",
-      "INSERT",
-      "2",
-      "DOOR_BLOCK",
-      "10",
-      "0",
-      "20",
-      "0",
-      "0",
-      "ENDSEC",
-      "0",
-      "EOF",
-    ].join("\n");
-    await expect(
-      dxfDrawingToPdf(new TextEncoder().encode(unsupported)),
-    ).rejects.toThrow(/INSERT/);
+      const unsupported = [
+        "0",
+        "SECTION",
+        "2",
+        "ENTITIES",
+        "0",
+        "INSERT",
+        "2",
+        "DOOR_BLOCK",
+        "10",
+        "0",
+        "20",
+        "0",
+        "0",
+        "ENDSEC",
+        "0",
+        "EOF",
+      ].join("\n");
+      await expect(
+        dxfDrawingToPdf(new TextEncoder().encode(unsupported)),
+      ).rejects.toThrow(/INSERT/);
     },
   );
 
   it(
     "rejects binary DXF files with a clear conversion requirement",
     async () => {
-    const binary = new TextEncoder().encode("AutoCAD Binary DXF");
-    await expect(dxfDrawingToPdf(binary)).rejects.toThrow(/ASCII DXF/);
-  });
+      const binary = new TextEncoder().encode("AutoCAD Binary DXF");
+      await expect(dxfDrawingToPdf(binary)).rejects.toThrow(/ASCII DXF/);
+    },
+  );
 });
