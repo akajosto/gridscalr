@@ -34,7 +34,7 @@ import { icon } from "./icons";
 import { openDlg, type DlgSection } from "../features/dialogHost";
 import { loadPanelPreferences } from "./preferences";
 import { resetPanelLayout, setInspectorCollapsed, setSidebarCollapsed } from "./sidebar";
-import { filterSettingRows, markSearchable, presetEditor, settingRow } from "./settingsControls";
+import { filterSettingRows, markSearchable, presetEditor, settingRow, switchButton } from "./settingsControls";
 import {
   dialogActions,
   dialogButton,
@@ -85,13 +85,11 @@ function generalSection(): HTMLElement {
     saveAppPreferences({ csvFormat: csvSelect.value as CsvFormat });
   });
 
-  const cadWheelZoom = el("input", "d-input");
-  cadWheelZoom.type = "checkbox";
-  cadWheelZoom.checked = loadAppPreferences().cadWheelZoom;
-  cadWheelZoom.setAttribute("aria-label", t("preferences.zoom.cad"));
-  cadWheelZoom.addEventListener("change", () => {
-    saveAppPreferences({ cadWheelZoom: cadWheelZoom.checked });
-  });
+  const cadWheelZoom = switchButton(
+    t("preferences.zoom.cad"),
+    loadAppPreferences().cadWheelZoom,
+    (checked) => saveAppPreferences({ cadWheelZoom: checked }),
+  );
 
   const themeSelect = el("select", "d-select");
   themeSelect.setAttribute("aria-label", t("preferences.theme"));
@@ -119,7 +117,7 @@ function generalSection(): HTMLElement {
     settingRow(t("language.label"), "", select),
     settingRow(t("preferences.theme"), t("preferences.theme.note"), themeSelect),
     settingRow(t("preferences.csv.format"), t("preferences.csv.note"), csvSelect),
-    settingRow(t("preferences.zoom.cad"), t("preferences.zoom.note"), cadWheelZoom),
+    settingRow(t("preferences.zoom.cad"), t("preferences.zoom.note"), cadWheelZoom.element),
     settingRow(
       t("preferences.toolChest.label"),
       t("preferences.toolChest.note", { user: localizedTokenName("user") }),
