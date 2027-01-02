@@ -23,6 +23,7 @@ import {
 import { legacyTakeoffSettingsTarget, openTakeoffWorkspace } from "../features/takeoffWorkspace";
 import { APP_SHORTCUTS } from "./shortcuts";
 import { t } from "../i18n";
+import { isCadWheelZoomEnabled, toggleCadWheelZoom } from "../canvas/pointer/zoomMode";
 import { fileMenu } from "./menus/fileMenu";
 import { action, separator, type MenuDefinition, type MenuItem } from "./menus/menuItems";
 
@@ -112,6 +113,9 @@ function buildMenus(actions: PanelActions): MenuDefinition[] {
         action(t("menu.view.actualSize"), actions.zoomActual, {
           shortcut: APP_SHORTCUTS.actualSize,
           disabled: !hasProject,
+        }),
+        action("CAD-style wheel zoom", () => toggleCadWheelZoom(), {
+          checked: isCadWheelZoomEnabled(),
         }),
         separator(),
         action(t("menu.view.showGrid"), () => toggleSetting("showGrid"), {
