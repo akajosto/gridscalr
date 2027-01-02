@@ -71,7 +71,7 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   autosave: { enabled: true, intervalSeconds: 15 },
   backups: { retention: DEFAULT_BACKUP_RETENTION },
   performance: { recording: false },
-  cadWheelZoom: false,
+  cadWheelZoom: true,
 };
 
 function isLanguage(value: unknown): value is LanguagePreference {
@@ -171,7 +171,10 @@ export function loadAppPreferences(): AppPreferences {
       autosave: normalizeAutosavePreference(parsed.autosave),
       backups: normalizeBackupPreference(parsed.backups),
       performance: normalizePerformancePreference(parsed.performance),
-      cadWheelZoom: parsed.cadWheelZoom === true,
+      cadWheelZoom:
+        typeof parsed.cadWheelZoom === "boolean"
+          ? parsed.cadWheelZoom
+          : DEFAULT_APP_PREFERENCES.cadWheelZoom,
     };
   } catch {
     return defaultPreferences();
