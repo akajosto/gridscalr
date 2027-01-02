@@ -58,6 +58,8 @@ export interface AppPreferences {
   backups: BackupPreference;
   /** Performance panel and its recorder. */
   performance: PerformancePreference;
+  /** Use CAD-style plain-wheel zoom instead of the standard pan gesture. */
+  cadWheelZoom: boolean;
 }
 
 const PREFERENCES_KEY = "gridscalr.preferences.v1";
@@ -69,6 +71,7 @@ export const DEFAULT_APP_PREFERENCES: AppPreferences = {
   autosave: { enabled: true, intervalSeconds: 15 },
   backups: { retention: DEFAULT_BACKUP_RETENTION },
   performance: { recording: false },
+  cadWheelZoom: false,
 };
 
 function isLanguage(value: unknown): value is LanguagePreference {
@@ -168,6 +171,7 @@ export function loadAppPreferences(): AppPreferences {
       autosave: normalizeAutosavePreference(parsed.autosave),
       backups: normalizeBackupPreference(parsed.backups),
       performance: normalizePerformancePreference(parsed.performance),
+      cadWheelZoom: parsed.cadWheelZoom === true,
     };
   } catch {
     return defaultPreferences();
