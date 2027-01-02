@@ -41,7 +41,6 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
-
       cadWheelZoom: false,
     });
   });
@@ -66,7 +65,6 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
-
       cadWheelZoom: false,
     });
   });
@@ -80,7 +78,6 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
-
       cadWheelZoom: false,
     });
 
@@ -92,7 +89,6 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
-
       cadWheelZoom: false,
     });
   });
@@ -109,7 +105,6 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
-
       cadWheelZoom: false,
     });
   });
@@ -186,7 +181,6 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
-
       cadWheelZoom: false,
     });
     expect(loadAppPreferences()).toEqual(saved);
@@ -199,7 +193,6 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
-
       cadWheelZoom: false,
     });
     expect(loadAppPreferences()).toEqual(next);
@@ -221,7 +214,6 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 30 },
       backups: { retention: 3 },
       performance: { recording: false },
-
       cadWheelZoom: false,
     });
     expect(loadAppPreferences()).toEqual(enabled);
@@ -236,7 +228,6 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 6 },
       performance: { recording: false },
-
       cadWheelZoom: false,
     });
     expect(loadAppPreferences()).toEqual(saved);
