@@ -10,6 +10,8 @@
   "preferences.categories": "Preference categories",
   "preferences.sideLabel": "Categories",
   "preferences.general": "General",
+  "preferences.zoom.cad": "CAD-style mouse-wheel zoom",
+  "preferences.zoom.note": "When enabled, the wheel zooms around the pointer. Shift+wheel and horizontal wheel pan. When off, the wheel pans and Ctrl/Cmd+wheel zooms.",
   "preferences.workspace": "Workspace",
   "preferences.layers": "Layers",
   "preferences.stamps": "Stamps",
