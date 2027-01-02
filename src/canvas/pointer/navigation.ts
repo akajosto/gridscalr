@@ -5,6 +5,7 @@ import { buildLayerHierarchy } from "../../model/layerHierarchy";
 import type { Point } from "../../model/types";
 import type { PageId } from "../../model/types";
 import { store } from "../../state/store";
+import { loadAppPreferences } from "../../io/appPreferences";
 import type { GestureKind } from "../../features/gestureRender";
 import type { Viewport } from "../viewport";
 import type { MarqueeState, PanState } from "./pointerState";
@@ -47,7 +48,12 @@ export class NavigationGesture {
     if (!store.project) return;
     event.preventDefault();
     const factor = wheelZoomFactor(event);
-    if (event.ctrlKey || event.metaKey) {
+    const cadWheelZoom = loadAppPreferences().cadWheelZoom;
+    if (
+      event.ctrlKey ||
+      event.metaKey ||
+      (cadWheelZoom && !event.shiftKey && event.deltaX === 0)
+    ) {
       if (factor !== 1) {
         this.context.beginViewGesture("wheel");
         zoomAt(localPoint, factor);
