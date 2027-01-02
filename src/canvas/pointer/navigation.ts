@@ -9,6 +9,7 @@ import type { GestureKind } from "../../features/gestureRender";
 import type { Viewport } from "../viewport";
 import type { MarqueeState, PanState } from "./pointerState";
 import { wheelZoomFactor } from "./wheel";
+import { isCadWheelZoomEnabled } from "./zoomMode";
 
 export interface NavigationContext {
   viewport(): Viewport;
@@ -47,7 +48,7 @@ export class NavigationGesture {
     if (!store.project) return;
     event.preventDefault();
     const factor = wheelZoomFactor(event);
-    if (event.ctrlKey || event.metaKey) {
+    if (isCadWheelZoomEnabled() || event.ctrlKey || event.metaKey) {
       if (factor !== 1) {
         this.context.beginViewGesture("wheel");
         zoomAt(localPoint, factor);
