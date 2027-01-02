@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NavigationGesture } from "../src/canvas/pointer/navigation";
 import { saveAppPreferences } from "../src/io/appPreferences";
-import { wheelZoomFactor } from "../src/canvas/pointer/wheel";
+import { cadWheelZoomFactor, wheelZoomFactor } from "../src/canvas/pointer/wheel";
 import type { Viewport } from "../src/canvas/viewport";
 import { store } from "../src/state/store";
 import {
@@ -211,7 +211,7 @@ describe("canvas wheel dispatch", () => {
 
     navigation.onWheel(wheel, { x: 173, y: 319 }, zoomAt);
     expect(wheel.defaultPrevented).toBe(true);
-    expect(zoomAt).toHaveBeenCalledWith({ x: 173, y: 319 }, wheelZoomFactor(wheel));
+    expect(zoomAt).toHaveBeenCalledWith({ x: 173, y: 319 }, cadWheelZoomFactor(wheel));
     expect(store.ui.panX).toBe(0);
     expect(store.ui.panY).toBe(0);
     expect(calls.begins).toEqual(["wheel"]);
