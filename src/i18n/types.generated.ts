@@ -12,6 +12,8 @@ export type MessageKey =
   | "preferences.categories"
   | "preferences.sideLabel"
   | "preferences.general"
+  | "preferences.zoom.cad"
+  | "preferences.zoom.note"
   | "preferences.workspace"
   | "preferences.layers"
   | "preferences.stamps"
