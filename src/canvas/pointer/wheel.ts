@@ -20,3 +20,20 @@ export function wheelZoomFactor(event: Pick<WheelEvent, "deltaY" | "deltaMode">)
   const clamped = Math.max(-limit, Math.min(limit, delta));
   return Math.exp(-clamped * sensitivity);
 }
+
+
+const CAD_WHEEL_ZOOM_SENSITIVITY = 0.006;
+const MAX_CAD_WHEEL_ZOOM_LOG = Math.log(1.25);
+
+/** Original fork wheel sensitivity, retained for the opt-in CAD navigation mode. */
+export function cadWheelZoomFactor(
+  event: Pick<WheelEvent, "deltaY" | "deltaMode">,
+): number {
+  const delta = wheelDeltaPixels(event.deltaY, event.deltaMode);
+  if (delta === 0) return 1;
+  const logChange = Math.max(
+    -MAX_CAD_WHEEL_ZOOM_LOG,
+    Math.min(MAX_CAD_WHEEL_ZOOM_LOG, -delta * CAD_WHEEL_ZOOM_SENSITIVITY),
+  );
+  return Math.exp(logChange);
+}
