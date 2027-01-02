@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { wheelDeltaPixels, wheelZoomFactor } from "../src/canvas/pointer/wheel";
+import { cadWheelZoomFactor, wheelDeltaPixels, wheelZoomFactor } from "../src/canvas/pointer/wheel";
 
 describe("wheel zoom", () => {
   it("normalizes line and page deltas to pixels", () => {
@@ -19,6 +19,13 @@ describe("wheel zoom", () => {
     expect(factor).toBeGreaterThan(0.82);
     expect(factor).toBeLessThan(0.85);
     expect(wheelZoomFactor({ deltaY: -100, deltaMode: 0 })).toBeCloseTo(1 / factor, 5);
+  });
+
+  it("preserves the fork's capped CAD wheel sensitivity", () => {
+    expect(cadWheelZoomFactor({ deltaY: -100, deltaMode: 0 })).toBeCloseTo(1.25);
+    expect(cadWheelZoomFactor({ deltaY: 100, deltaMode: 0 })).toBeCloseTo(0.8);
+    expect(cadWheelZoomFactor({ deltaY: -1000, deltaMode: 0 })).toBeCloseTo(1.25);
+    expect(cadWheelZoomFactor({ deltaY: 1000, deltaMode: 0 })).toBeCloseTo(0.8);
   });
 
   it("ignores empty wheel events", () => {
