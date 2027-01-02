@@ -10,6 +10,8 @@
   "preferences.categories": "Inställningskategorier",
   "preferences.sideLabel": "Kategorier",
   "preferences.general": "Allmänt",
+  "preferences.zoom.cad": "CAD-liknande zoom med mushjulet",
+  "preferences.zoom.note": "När detta är aktiverat zoomar mushjulet runt pekaren. Skift+mushjul och horisontellt mushjul panorerar. När det är avstängt panorerar mushjulet och Ctrl/Cmd+mushjul zoomar.",
   "preferences.workspace": "Arbetsyta",
   "preferences.layers": "Lager",
   "preferences.stamps": "Stämplar",
