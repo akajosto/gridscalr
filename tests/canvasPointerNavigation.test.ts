@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NavigationGesture } from "../src/canvas/pointer/navigation";
+import { saveAppPreferences } from "../src/io/appPreferences";
 import { wheelZoomFactor } from "../src/canvas/pointer/wheel";
 import type { Viewport } from "../src/canvas/viewport";
 import { store } from "../src/state/store";
@@ -22,6 +23,7 @@ function makeWheel(init: WheelEventInit): WheelEvent {
 
 beforeEach(() => {
   store.setProject(makePointerProject(), null);
+  saveAppPreferences({ cadWheelZoom: false });
 });
 
 afterEach(() => {
@@ -197,6 +199,28 @@ describe("canvas wheel dispatch", () => {
     expect(store.ui.panY).toBe(20);
     expect(zoomAt).not.toHaveBeenCalled();
     expect(calls.begins).toEqual(["wheel", "wheel", "wheel"]);
+  });
+
+  it("uses CAD-style plain-wheel zoom when the preference is enabled", () => {
+    saveAppPreferences({ cadWheelZoom: true });
+    const view: Viewport = { page: 1, zoom: 1, panX: 10, panY: 20 };
+    const { context, calls } = makeNavigationContext(view);
+    const navigation = new NavigationGesture(context);
+    const zoomAt = vi.fn();
+    const wheel = makeWheel({ deltaY: -80 });
+
+    navigation.onWheel(wheel, { x: 173, y: 319 }, zoomAt);
+    expect(wheel.defaultPrevented).toBe(true);
+    expect(zoomAt).toHaveBeenCalledWith({ x: 173, y: 319 }, wheelZoomFactor(wheel));
+    expect(store.ui.panX).toBe(0);
+    expect(store.ui.panY).toBe(0);
+    expect(calls.begins).toEqual(["wheel"]);
+    expect(calls.ends).toEqual(["wheel"]);
+
+    navigation.onWheel(makeWheel({ shiftKey: true, deltaY: 9 }), { x: 0, y: 0 }, zoomAt);
+    expect(store.ui.panX).toBe(1);
+    expect(store.ui.panY).toBe(20);
+    expect(zoomAt).toHaveBeenCalledTimes(1);
   });
 
   it("zooms and pans through the controller without touching the active tool", () => {
