@@ -9,7 +9,7 @@ import { loadAppPreferences } from "../../io/appPreferences";
 import type { GestureKind } from "../../features/gestureRender";
 import type { Viewport } from "../viewport";
 import type { MarqueeState, PanState } from "./pointerState";
-import { wheelZoomFactor } from "./wheel";
+import { cadWheelZoomFactor, wheelDeltaPixels, wheelZoomFactor } from "./wheel";
 
 export interface NavigationContext {
   viewport(): Viewport;
@@ -46,14 +46,33 @@ export class NavigationGesture {
     zoomAt: (point: Point, factor: number) => void,
   ): void {
     if (!store.project) return;
+    const cadWheelZoom = loadAppPreferences().cadWheelZoom;
+    if (cadWheelZoom) {
+      const deltaY = wheelDeltaPixels(event.deltaY, event.deltaMode);
+      const deltaX = wheelDeltaPixels(event.deltaX, event.deltaMode);
+      const zoom = deltaY !== 0 && !event.shiftKey;
+      const pan = event.shiftKey ? deltaY !== 0 || deltaX !== 0 : deltaY === 0 && deltaX !== 0;
+      if (!zoom && !pan) return;
+      event.preventDefault();
+      if (zoom) {
+        const factor = cadWheelZoomFactor(event);
+        if (factor === 1) return;
+        this.context.beginViewGesture("wheel");
+        zoomAt(localPoint, factor);
+        this.context.endViewGesture("wheel");
+        return;
+      }
+      const dx = event.shiftKey ? deltaY || deltaX : deltaX;
+      const view = this.context.viewport();
+      this.context.beginViewGesture("wheel");
+      store.setView(view.zoom, view.panX - dx, view.panY);
+      this.context.endViewGesture("wheel");
+      return;
+    }
+
     event.preventDefault();
     const factor = wheelZoomFactor(event);
-    const cadWheelZoom = loadAppPreferences().cadWheelZoom;
-    if (
-      event.ctrlKey ||
-      event.metaKey ||
-      (cadWheelZoom && !event.shiftKey && event.deltaX === 0)
-    ) {
+    if (event.ctrlKey || event.metaKey) {
       if (factor !== 1) {
         this.context.beginViewGesture("wheel");
         zoomAt(localPoint, factor);
