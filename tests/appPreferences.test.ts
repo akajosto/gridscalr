@@ -41,7 +41,7 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
-      cadWheelZoom: false,
+      cadWheelZoom: true,
     });
   });
 
@@ -65,7 +65,7 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
-      cadWheelZoom: false,
+      cadWheelZoom: true,
     });
   });
 
@@ -78,7 +78,7 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
-      cadWheelZoom: false,
+      cadWheelZoom: true,
     });
 
     localStorage.setItem("gridscalr.preferences.v1", JSON.stringify({ csvFormat: "interchange" }));
@@ -89,7 +89,7 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
-      cadWheelZoom: false,
+      cadWheelZoom: true,
     });
   });
 
@@ -105,7 +105,7 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
-      cadWheelZoom: false,
+      cadWheelZoom: true,
     });
   });
 
@@ -181,7 +181,7 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
-      cadWheelZoom: false,
+      cadWheelZoom: true,
     });
     expect(loadAppPreferences()).toEqual(saved);
 
@@ -193,7 +193,7 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 3 },
       performance: { recording: false },
-      cadWheelZoom: false,
+      cadWheelZoom: true,
     });
     expect(loadAppPreferences()).toEqual(next);
   });
@@ -214,7 +214,7 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 30 },
       backups: { retention: 3 },
       performance: { recording: false },
-      cadWheelZoom: false,
+      cadWheelZoom: true,
     });
     expect(loadAppPreferences()).toEqual(enabled);
   });
@@ -228,7 +228,7 @@ describe("app preferences", () => {
       autosave: { enabled: true, intervalSeconds: 15 },
       backups: { retention: 6 },
       performance: { recording: false },
-      cadWheelZoom: false,
+      cadWheelZoom: true,
     });
     expect(loadAppPreferences()).toEqual(saved);
 
@@ -236,16 +236,20 @@ describe("app preferences", () => {
     expect(loadAppPreferences().backups).toEqual({ retention: 6 });
   });
 
-  it("persists and validates the CAD wheel zoom preference", () => {
-    const saved = saveAppPreferences({ cadWheelZoom: true });
-    expect(saved.cadWheelZoom).toBe(true);
+  it("persists both CAD wheel zoom states and defaults old preferences to CAD mode", () => {
+    const saved = saveAppPreferences({ cadWheelZoom: false });
+    expect(saved.cadWheelZoom).toBe(false);
+    expect(loadAppPreferences().cadWheelZoom).toBe(false);
+
+    const enabled = saveAppPreferences({ cadWheelZoom: true });
+    expect(enabled.cadWheelZoom).toBe(true);
     expect(loadAppPreferences().cadWheelZoom).toBe(true);
 
     localStorage.setItem(
       "gridscalr.preferences.v1",
       JSON.stringify({ cadWheelZoom: "yes" }),
     );
-    expect(loadAppPreferences().cadWheelZoom).toBe(false);
+    expect(loadAppPreferences().cadWheelZoom).toBe(true);
   });
 
   it("resets to the defaults", () => {
